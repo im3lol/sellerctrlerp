@@ -59,3 +59,7 @@
         reverse_proxy 127.0.0.1:3001
     }
 }
+
+# Other apps on this server (e.g. Buyboxit) keep their site blocks in /opt/caddy-sites/*.caddy,
+# outside this project, so deploying SellerCtrl never removes them. No files = nothing imported.
+import /etc/caddy-sites/*.caddy

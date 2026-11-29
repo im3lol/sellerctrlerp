@@ -23,6 +23,8 @@ services:
     volumes:
       # Mount the directory so replacing Caddyfile during deployment is visible.
       - ../scripts/vps:/etc/caddy:ro
+      # Site blocks of other apps on this server (see the end of Caddyfile).
+      - /opt/caddy-sites:/etc/caddy-sites:ro
       - caddydata:/data
       - caddyconfig:/config
   app:
