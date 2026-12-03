@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { formatErpDate } from "@/lib/erp/dates";
 
 import { Badge } from "@/components/ui/badge";
@@ -62,7 +63,7 @@ export function ExpensesTable({ rows, canPost, canCreate, total, filter }: { row
                   <SelectBox checked={sel.has(r.id)} onChange={() => sel.toggle(r.id)} label={t("تحديد")} />
                 </TableCell>
               )}
-              <TableCell className="font-mono">{r.number}</TableCell>
+              <TableCell className="font-mono"><Link href={`/accounting/expenses/${encodeURIComponent(r.number)}`} className="text-primary hover:underline">{r.number}</Link></TableCell>
               <TableCell>{dt(r.date)}</TableCell>
               <TableCell>{r.category ?? "—"}</TableCell>
               <TableCell>{r.payee ?? "—"}</TableCell>

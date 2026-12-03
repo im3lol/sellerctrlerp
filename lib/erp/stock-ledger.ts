@@ -33,6 +33,10 @@ export const MOVE_REF: Record<string, string> = {
   PURCHASE_INVOICE_VARIANCE_CANCEL: "إلغاء فرق سعر فاتورة",
 };
 
+// Numeric tail of a movement number (SM-2026-0042 → 42): the tie-breaker the totals' lag() uses.
+const SEQ_P = sql.raw(`CASE WHEN split_part(p.number, '-', 3) ~ '^[0-9]+$' THEN split_part(p.number, '-', 3)::numeric ELSE 0 END`);
+const SEQ_M = sql.raw(`CASE WHEN split_part(stock_movements.number, '-', 3) ~ '^[0-9]+$' THEN split_part(stock_movements.number, '-', 3)::numeric ELSE 0 END`);
+
 export type StockLedgerRow = {
   date: Date;
   number: string;
@@ -49,6 +53,8 @@ export type StockLedgerRow = {
   unitCost: number;
   balanceQuantity: number;
   balanceValue: number;
+  /** Goes in the outgoing column: an OUT, or an ADJ that lowered the balance (ADJ quantity is stored unsigned). */
+  isOut: boolean;
 };
 
 export type StockLedgerTotals = { inQty: number; outQty: number; adjNet: number; net: number };
@@ -156,6 +162,13 @@ export async function getStockLedger(orgId: string, filters: StockLedgerFilters)
       unitCost: stockMovements.unitCost,
       balanceQuantity: stockMovements.balanceQuantity,
       balanceValue: stockMovements.balanceValue,
+      // Same previous-row order as the totals' lag() above.
+      isOut: sql<boolean>`(${stockMovements.type} = 'OUT' OR (${stockMovements.type} = 'ADJ' AND ${stockMovements.balanceQuantity} < coalesce((
+        SELECT p.balance_quantity FROM stock_movements p
+        WHERE p.organization_id = ${stockMovements.organizationId}
+          AND p.item_id = ${stockMovements.itemId} AND p.warehouse_id = ${stockMovements.warehouseId}
+          AND (p.created_at, ${SEQ_P}) < (${stockMovements.createdAt}, ${SEQ_M})
+        ORDER BY p.created_at DESC, ${SEQ_P} DESC LIMIT 1), 0)))`,
     })
     .from(stockMovements)
     .leftJoin(items, eq(items.id, stockMovements.itemId))
@@ -201,6 +214,7 @@ export async function getStockLedger(orgId: string, filters: StockLedgerFilters)
       unitCost: Number(r.unitCost),
       balanceQuantity: Number(r.balanceQuantity),
       balanceValue: Number(r.balanceValue),
+      isOut: Boolean(r.isOut),
     };
   });
 

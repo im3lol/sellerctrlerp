@@ -66,7 +66,7 @@ export default async function PrintStockLedgerPage({ searchParams }: { searchPar
             { label: "قيمة الرصيد", align: "end", width: "11%" },
           ],
           rows: rows.map((r) => {
-            const isOut = r.type === "OUT";
+            const isOut = r.isOut;
             return [
               sdt(r.date, locale),
               <span key="n">
