@@ -138,7 +138,7 @@ export default async function StockLedgerPage({ searchParams }: { searchParams: 
                   <TableBody>
                     {rows.map((r, i) => {
                       const mt = MOVE_TYPE[r.type] ?? { label: r.type, tone: "adj" as const };
-                      const isOut = r.type === "OUT";
+                      const isOut = r.isOut;
                       const variant = mt.tone === "in" ? "default" : mt.tone === "out" ? "destructive" : "secondary";
                       return (
                         <TableRow key={i}>

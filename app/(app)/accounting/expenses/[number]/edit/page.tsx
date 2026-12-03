@@ -18,7 +18,7 @@ export default async function EditExpensePage({ params }: { params: Promise<{ nu
     const [exp] = await db.select().from(expenses)
       .where(and(eq(expenses.number, number), eq(expenses.organizationId, orgId))).limit(1);
     if (!exp) notFound();
-    if (exp.status !== "DRAFT") redirect(`/accounting/expenses`);
+    if (exp.status !== "DRAFT") redirect(`/accounting/expenses/${encodeURIComponent(exp.number)}`);
 
     const [expenseAccs, cashAccs, projectRows] = await Promise.all([
       db.select({ id: accounts.id, code: accounts.code, name: accounts.nameAr }).from(accounts)

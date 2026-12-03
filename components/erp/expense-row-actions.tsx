@@ -9,16 +9,16 @@ import { confirmExpenseAction, deleteExpenseAction } from "@/app/actions/erp/exp
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/icon";
 
-export function ExpenseRowActions({ id, number, status, canManage }: { id: string; number: string; status: string; canManage: boolean }) {
+export function ExpenseRowActions({ id, number, status, canManage, afterDelete }: { id: string; number: string; status: string; canManage: boolean; afterDelete?: string }) {
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
   if (!canManage || status !== "DRAFT") return null;
 
-  const run = (fn: () => Promise<{ ok?: boolean; error?: string }>, ok: string) =>
+  const run = (fn: () => Promise<{ ok?: boolean; error?: string }>, ok: string, go?: string) =>
     start(async () => {
       const r = await fn();
-      if (r.ok) { toast.success(ok); router.refresh(); }
+      if (r.ok) { toast.success(ok); if (go) router.push(go); else router.refresh(); }
       else toast.error(r.error ?? t("تعذّر التنفيذ"));
     });
 
@@ -28,7 +28,7 @@ export function ExpenseRowActions({ id, number, status, canManage }: { id: strin
         <Icon name="Check" className="size-4" />{t("تأكيد")}
       </Button>
       <Button size="sm" variant="outline" asChild><Link href={`/accounting/expenses/${encodeURIComponent(number)}/edit`}><Icon name="Pencil" className="size-4" />{t("تعديل")}</Link></Button>
-      <Button size="sm" variant="ghost" disabled={pending} aria-label={t("حذف")} onClick={() => run(() => deleteExpenseAction(id), "تم حذف المسودة")}>
+      <Button size="sm" variant="ghost" disabled={pending} aria-label={t("حذف")} onClick={() => run(() => deleteExpenseAction(id), "تم حذف المسودة", afterDelete)}>
         <Icon name="Trash2" className="size-4 text-destructive" />
       </Button>
     </div>

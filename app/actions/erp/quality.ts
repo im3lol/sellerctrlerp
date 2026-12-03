@@ -93,10 +93,13 @@ export async function decideInspectionAction(input: z.input<typeof decideSchema>
       // meant for. Its confirm posts the movements and keeps the costing consistent.
       const created = await createStockTransferAction({
         date: new Date().toISOString().slice(0, 10),
-        fromWarehouseId: insp.quarantineWarehouseId,
-        toWarehouseId: insp.targetWarehouseId,
         notes: `إفراج فحص ${insp.number} — استلام ${insp.receiptNumber}`,
-        lines: [{ itemId: insp.itemId, quantity: d.passedQty }],
+        lines: [{
+          itemId: insp.itemId,
+          fromWarehouseId: insp.quarantineWarehouseId,
+          toWarehouseId: insp.targetWarehouseId,
+          quantity: d.passedQty,
+        }],
       });
       if (!created.ok || !created.id) return { error: created.error ?? "تعذّر إنشاء تحويل الإفراج" };
 

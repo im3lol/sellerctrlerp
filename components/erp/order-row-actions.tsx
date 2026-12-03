@@ -17,7 +17,7 @@ import { Icon } from "@/components/icon";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { confirm } from "@/components/erp/confirm";
+import { confirm, doneAsQuestion } from "@/components/erp/confirm";
 import { confirmPurge } from "@/components/erp/purge-confirm";
 
 export function OrderRowActions({
@@ -46,7 +46,7 @@ export function OrderRowActions({
 
   const run = (fn: () => Promise<{ ok?: boolean; error?: string }>, ok: string, dest?: string, purgeLabel?: string) => {
     void (async () => {
-      if (!(await (purgeLabel ? confirmPurge(purgeLabel) : confirm({ danger: /حذف|إلغاء/.test(ok) })))) return;
+      if (!(await (purgeLabel ? confirmPurge(purgeLabel) : confirm({ danger: /حذف|إلغاء/.test(ok), description: doneAsQuestion(ok) })))) return;
       start(async () => {
         const r = await fn();
         if (r.ok) { toast.success(ok); if (dest) router.push(dest); router.refresh(); }
@@ -62,7 +62,7 @@ export function OrderRowActions({
    */
   const confirmSales = () =>
     void (async () => {
-      if (!(await confirm({}))) return;
+      if (!(await confirm({ description: t("تأكيد الأمر؟") }))) return;
       start(async () => {
         const r = await confirmSalesOrderAction(orderId);
         if (r.ok) { toast.success("تم تأكيد الأمر"); router.refresh(); return; }

@@ -28,7 +28,8 @@ const wrap = (f: typeof base.success) => (m: Msg, o?: Opts) => f(tr(m), opts(o))
 
 export const toast: typeof base = Object.assign((m: Msg, o?: Opts) => base(tr(m), opts(o)), base, {
   success: wrap(base.success),
-  error: wrap(base.error),
+  // Errors stay 8s (default ~4s): a refusal read at the top of a scrolled form was easy to miss.
+  error: (m: Msg, o?: Opts) => base.error(tr(m), { duration: 8000, ...opts(o) }),
   info: wrap(base.info),
   warning: wrap(base.warning),
   message: wrap(base.message),

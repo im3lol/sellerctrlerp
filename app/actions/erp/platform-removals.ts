@@ -112,7 +112,9 @@ export async function importPlatformRemovalsAction(platformId: string, rowsInput
 //   IGNORE   → nothing to book (e.g. cancelled).
 // Both post via a DRAFT تسوية مخزون the accountant reviews + posts (surplus 4201 / loss 5301),
 // so a returned removal isn't silently booked as income before review.
-export const REMOVAL_OUTCOMES = ["RECEIVED", "DISPOSED", "IGNORE"] as const;
+// Not exported: a "use server" file may only export async functions, and one stray
+// export breaks every action the page bundles (the Amazon import preview crashed on it).
+const REMOVAL_OUTCOMES = ["RECEIVED", "DISPOSED", "IGNORE"] as const;
 export type RemovalOutcome = (typeof REMOVAL_OUTCOMES)[number];
 
 export async function confirmRemovalAction(removalId: string, outcome: RemovalOutcome): Promise<ActionState> {

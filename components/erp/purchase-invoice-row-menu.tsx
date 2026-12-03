@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "@/lib/i18n/toast";
 import { postPurchaseInvoiceAction, deletePurchaseInvoiceAction } from "@/app/actions/erp/purchase-invoices";
 import { DocumentActions, type DocAction } from "@/components/erp/document-actions";
-import { confirm } from "@/components/erp/confirm";
+import { confirm, doneAsQuestion } from "@/components/erp/confirm";
 
 /** Per-row "⋮" quick actions for the purchase invoices list — same action set as
  *  PurchaseInvoiceDetailActions, compacted into a row menu. */
@@ -17,7 +17,7 @@ export function PurchaseInvoiceRowMenu({ id, number, status, canPost, canManage 
 
   const run = (fn: () => Promise<{ ok?: boolean; error?: string }>, ok: string, dest?: string) => {
     void (async () => {
-      if (!(await confirm({ danger: /حذف|إلغاء/.test(ok) }))) return;
+      if (!(await confirm({ danger: /حذف|إلغاء/.test(ok), description: doneAsQuestion(ok) }))) return;
       start(async () => {
         const r = await fn();
         if (r.ok) { toast.success(ok); if (dest) router.push(dest); router.refresh(); }

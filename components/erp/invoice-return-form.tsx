@@ -86,7 +86,7 @@ export function InvoiceReturnForm({
                 <TableHead className="w-24 text-start">{qtyLabel}</TableHead>
                 <TableHead className="w-24 text-start">{t("المرتجع سابقاً")}</TableHead>
                 <TableHead className="w-24 text-start">{t("المتبقّي")}</TableHead>
-                <TableHead className="w-28 text-start">{t("السعر")}</TableHead>
+                <TableHead className="w-28 text-start">{type === "delivery" ? t("التكلفة") : t("السعر")}</TableHead>
                 <TableHead className="w-32 text-start">{t("كمية المرتجع")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -109,7 +109,7 @@ export function InvoiceReturnForm({
         </div>
 
         <div className="flex justify-end text-sm">
-          <div className="text-base font-bold text-primary">{t("إجمالي المرتجع (قبل الضريبة):")} {fmt(total)}</div>
+          <div className="text-base font-bold text-primary">{type === "delivery" ? t("قيمة المرتجع بالتكلفة:") : t("إجمالي المرتجع (قبل الضريبة):")} {fmt(total)}</div>
         </div>
       </CardContent>
     </Card>

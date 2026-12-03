@@ -10,7 +10,7 @@ import { deleteCancelledDocumentAction } from "@/app/actions/erp/doc-purge";
 import { confirmPurge } from "@/components/erp/purge-confirm";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/icon";
-import { confirm } from "@/components/erp/confirm";
+import { confirm, doneAsQuestion } from "@/components/erp/confirm";
 import { DocumentActions, type DocAction } from "@/components/erp/document-actions";
 
 /** DRAFT: post / delete. POSTED: cancel (reverses the revaluation + the GL). */
@@ -21,7 +21,7 @@ export function LandedCostDetailActions({ id, number, status, canManage, canPost
 
   const run = (fn: () => Promise<{ ok?: boolean; error?: string }>, ok: string, dest?: string) => {
     void (async () => {
-      if (!(await confirm({ danger: /حذف|إلغاء/.test(ok) }))) return;
+      if (!(await confirm({ danger: /حذف|إلغاء/.test(ok), description: doneAsQuestion(ok) }))) return;
       start(async () => {
         const r = await fn();
         if (r.ok) { toast.success(ok); if (dest) router.push(dest); router.refresh(); }

@@ -17,6 +17,13 @@ const emit = () => listeners.forEach((l) => l());
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 const getSnapshot = () => state;
 
+/** "تم حذف المسودة" → "حذف المسودة؟": names the action in the dialog instead of a generic question.
+ * ponytail: Arabic only (the success messages are Arabic literals); add per-action keys if English needs it. */
+export const doneAsQuestion = (done: string) => {
+  const m = /^تم (.+)$/.exec(done);
+  return m ? `${m[1]}؟` : undefined;
+};
+
 /** Promise-based confirmation backed by a single mounted <ConfirmHost/>. */
 export function confirm(opts: ConfirmOpts = {}): Promise<boolean> {
   return new Promise((resolve) => {

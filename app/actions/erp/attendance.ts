@@ -9,7 +9,7 @@ import { attendance, employees, users } from "@/db/schema";
 import { authorizeErp, type ActionState } from "@/lib/erp/action-auth";
 import { getActiveOrg } from "@/lib/erp/org";
 import { tryRecordAudit } from "@/lib/erp/audit";
-import { workedSeconds, breakSeconds, validateDay, parseAttendanceCsv, toHours } from "@/lib/erp/attendance";
+import { workedSeconds, validateDay, parseAttendanceCsv, toHours } from "@/lib/erp/attendance";
 import { parseCsv } from "@/lib/erp/csv";
 
 /**
@@ -281,4 +281,3 @@ async function upsertDay(
     });
 }
 
-export { breakSeconds };

@@ -25,7 +25,7 @@ export async function GET(req: Request) {
 
   const headers = ["التاريخ", "الصنف", "الحركة", "المستند", "المستودع", "وارد", "منصرف", "التكلفة", "رصيد الكمية", "قيمة الرصيد"];
   const body = rows.map((r) => {
-    const isOut = r.type === "OUT";
+    const isOut = r.isOut;
     return [
       fmtDate(r.date),
       [r.itemCode, r.itemName].filter(Boolean).join(" — "),

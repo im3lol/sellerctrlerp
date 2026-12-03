@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "@/lib/i18n/toast";
 import { confirmDeliveryAction, deleteDeliveryAction, convertDeliveryToInvoiceAction } from "@/app/actions/erp/deliveries";
 import { DocumentActions, type DocAction } from "@/components/erp/document-actions";
-import { confirm } from "@/components/erp/confirm";
+import { confirm, doneAsQuestion } from "@/components/erp/confirm";
 
 /** Per-row "⋮" quick actions for the deliveries (إذن صرف) list — same action set
  *  as DeliveryDetailActions, compacted into a row menu (no barcode print here). */
@@ -17,7 +17,7 @@ export function DeliveryRowMenu({ id, number, status, canManage }: { id: string;
 
   const run = (fn: () => Promise<{ ok?: boolean; error?: string }>, ok: string, dest?: string) => {
     void (async () => {
-      if (!(await confirm({ danger: /حذف|إلغاء|عكس|مرتجع/.test(ok) }))) return;
+      if (!(await confirm({ danger: /حذف|إلغاء|عكس|مرتجع/.test(ok), description: doneAsQuestion(ok) }))) return;
       start(async () => {
         const r = await fn();
         if (r.ok) { toast.success(ok); if (dest) router.push(dest); router.refresh(); }

@@ -11,7 +11,7 @@ import { confirmPurge } from "@/components/erp/purge-confirm";
 import { Button } from "@/components/ui/button";
 import { DocumentActions, type DocAction } from "@/components/erp/document-actions";
 import { Icon } from "@/components/icon";
-import { confirm } from "@/components/erp/confirm";
+import { confirm, doneAsQuestion } from "@/components/erp/confirm";
 
 /** Draft purchase invoice: post / delete. Posted: a "مرتجع" shortcut. */
 export function PurchaseInvoiceDetailActions({ id, number, status, canPost, canManage }: { id: string; number: string; status: string; canPost: boolean; canManage: boolean }) {
@@ -21,7 +21,7 @@ export function PurchaseInvoiceDetailActions({ id, number, status, canPost, canM
 
   const run = (fn: () => Promise<{ ok?: boolean; error?: string }>, ok: string, dest?: string) => {
     void (async () => {
-      if (!(await confirm({ danger: /حذف|إلغاء|عكس/.test(ok) }))) return;
+      if (!(await confirm({ danger: /حذف|إلغاء|عكس/.test(ok), description: doneAsQuestion(ok) }))) return;
       start(async () => {
         const r = await fn();
         if (r.ok) { toast.success(t(ok)); if (dest) router.push(dest); router.refresh(); }

@@ -211,11 +211,12 @@ export default async function ReceiptDetailPage({ params }: { params: Promise<{ 
         </Card>
 
         {/* Serials are scanned on the draft, before confirming — that is the moment the
-            boxes are actually open. The confirm action refuses if a count doesn't match. */}
-        {grn.status === "DRAFT" && (
+            boxes are actually open. The confirm action refuses if a count doesn't match.
+            After confirm the panel stays, read-only, so the received serials remain visible. */}
+        {grn.status !== "CANCELLED" && (
           <ReceiptSerialsPanel
             receiptId={grn.id}
-            canEdit={can("purchases.receive")}
+            canEdit={grn.status === "DRAFT" && can("purchases.receive")}
             lines={lines
               .filter((l) => l.tracking === "SERIAL" && Number(l.qty) > 0)
               .map((l) => ({ itemId: l.itemId, code: l.code ?? "—", name: l.name ?? "—", quantity: Math.round(Number(l.qty)) }))}
