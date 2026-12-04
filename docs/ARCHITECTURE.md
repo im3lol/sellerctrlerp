@@ -145,8 +145,9 @@ Perpetual, weighted-average cost. **Stock only ever moves through one function**
   takes the remaining value, so empty stock never carries a residual. Movements written
   before this rule may still hold 4-dp values.
 - **Availability / reservations** (`lib/erp/availability.ts`): available = on-hand − reserved,
-  where reserved = undelivered quantity of open sales orders. A sale that would oversell is
-  blocked with a message naming the order that holds the stock.
+  where reserved = undelivered quantity of open sales orders. Saving/confirming an order that
+  exceeds availability warns which orders hold the stock but still reserves; delivery (stock OUT)
+  hard-blocks it because negative stock is rejected.
 
 The GL side (COGS) and the stock side are posted together but by their respective engines —
 `postStockMovement` never touches the GL directly and `postEntry` never touches stock.
