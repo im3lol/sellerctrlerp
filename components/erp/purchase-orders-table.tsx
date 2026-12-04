@@ -53,7 +53,7 @@ export function PurchaseOrdersTable({ rows, canConfirm, canCreate }: { rows: Row
       if (!(await confirm({ title: fill(t("{0} {1} أمر"), [verb, sel.size]), danger: op !== "confirm" }))) return;
       start(async () => {
         const r = await bulkPurchaseOrdersAction(op, [...sel]);
-        if (r.ok) { toast.success(fill(t("تم {0} {1} أمر"), [verb, r.count ?? 0])); setSel(new Set()); router.refresh(); }
+        if (r.ok) { toast.success(fill(t("تم {0} {1} أمر"), [verb, r.count ?? 0])); if (r.skipped?.length) toast.warning(r.skipped.join("؛ "), { duration: 12000 }); setSel(new Set()); router.refresh(); }
         else toast.error(r.error ?? t("تعذّر التنفيذ"));
       });
     })();

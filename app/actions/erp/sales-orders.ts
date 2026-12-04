@@ -359,15 +359,15 @@ async function matchingSalesOrderIds(orgId: string, f: SalesOrdersFilter): Promi
   return (await db.select({ id: salesOrders.id }).from(salesOrders).where(and(...conds))).map((r) => r.id);
 }
 
-export async function bulkSalesOrdersAction(op: "confirm" | "cancel" | "delete" | "deliver", ids: string[], all?: SalesOrdersFilter): Promise<ActionState & { count?: number }> {
+export async function bulkSalesOrdersAction(op: "confirm" | "cancel" | "delete" | "deliver", ids: string[], all?: SalesOrdersFilter): Promise<ActionState & { count?: number; skipped?: string[]; warning?: string }> {
   const auth = await authorizeErp(op === "delete" || op === "deliver" ? "sales.create" : "sales.confirm");
   if ("error" in auth) return auth;
   return withOrgScope(auth.orgId, false, async () => {
     if (all) ids = await matchingSalesOrderIds(auth.orgId, all);
     if (!ids.length) return { error: "لم تحدّد أي أمر" };
 
-    // "All pages" can be thousands of rows — run set-based (same guards as the
-    // per-row branch below) with ONE summary audit instead of looping.
+    // "All pages" can be thousands of rows. Confirm and deliver must loop their
+    // guarded actions; delete and cancel can stay set-based.
     // deliver creates a DRAFT إذن صرف per order, so it must loop the guarded
     // action (which skips anything not CONFIRMED/PARTIALLY_DELIVERED).
     if (all && op === "deliver") {
@@ -382,11 +382,15 @@ export async function bulkSalesOrdersAction(op: "confirm" | "cancel" | "delete" 
     }
     if (all) {
       let count = 0;
+      const skipped: string[] = [];
       if (op === "confirm") {
-        const r = await db.update(salesOrders).set({ status: "CONFIRMED" })
-          .where(and(eq(salesOrders.organizationId, auth.orgId), inArray(salesOrders.id, ids), eq(salesOrders.status, "DRAFT")))
-          .returning({ id: salesOrders.id });
-        count = r.length;
+        const drafts = await db.select({ id: salesOrders.id, number: salesOrders.number }).from(salesOrders)
+          .where(and(eq(salesOrders.organizationId, auth.orgId), inArray(salesOrders.id, ids), eq(salesOrders.status, "DRAFT")));
+        for (const so of drafts) {
+          const r = await confirmSalesOrderAction(so.id);
+          if (r.ok) count++;
+          else skipped.push(`${so.number}: ${r.error ?? "تعذّر التنفيذ"}`);
+        }
       } else if (op === "delete") {
         const r = await db.delete(salesOrders)
           .where(and(eq(salesOrders.organizationId, auth.orgId), inArray(salesOrders.id, ids), eq(salesOrders.status, "DRAFT")))
@@ -403,28 +407,25 @@ export async function bulkSalesOrdersAction(op: "confirm" | "cancel" | "delete" 
           .returning({ id: salesOrders.id });
         count = r.length;
       }
-      await tryRecordAudit({ orgId: auth.orgId, userId: auth.userId, action: op === "confirm" ? "CONFIRM" : op === "cancel" ? "CANCEL" : "DELETE", entityType: "SALES_ORDER", entityId: "bulk", summary: `عملية جماعية (${op}) على ${count} أمر بيع عبر كل الصفحات` });
+      if (op !== "confirm") await tryRecordAudit({ orgId: auth.orgId, userId: auth.userId, action: op === "cancel" ? "CANCEL" : "DELETE", entityType: "SALES_ORDER", entityId: "bulk", summary: `عملية جماعية (${op}) على ${count} أمر بيع عبر كل الصفحات` });
       revalidatePath("/sales/orders");
-      return { ok: true, count };
+      return op === "confirm" ? { ok: true, count, skipped } : { ok: true, count };
     }
 
     let count = 0;
-    const skippedCredit: string[] = [];
+    const skipped: string[] = [];
     for (const id of ids) {
       const [so] = await db.select({
         status: salesOrders.status, number: salesOrders.number,
-        customerId: salesOrders.customerId, totalAmount: salesOrders.totalAmount,
       }).from(salesOrders)
         .where(and(eq(salesOrders.id, id), eq(salesOrders.organizationId, auth.orgId))).limit(1);
       if (!so) continue;
       if (op === "confirm" && so.status === "DRAFT") {
-        // Bulk confirm honours the credit gate too — otherwise selecting every draft is
-        // the way around it. An over-limit order is skipped, never silently confirmed.
-        const blocked = await creditCheckForOrder(auth.orgId, id, so.customerId, Number(so.totalAmount) || 0);
-        if (blocked) { skippedCredit.push(so.number); continue; }
-        await db.update(salesOrders).set({ status: "CONFIRMED" }).where(eq(salesOrders.id, id));
-        await tryRecordAudit({ orgId: auth.orgId, userId: auth.userId, action: "CONFIRM", entityType: "SALES_ORDER", entityId: id, entityNumber: so.number, summary: `تأكيد أمر بيع ${so.number}` });
-        count++;
+        const r = await confirmSalesOrderAction(id);
+        if (r.ok) count++;
+        else {
+          skipped.push(`${so.number}: ${r.error ?? "تعذّر التنفيذ"}`);
+        }
       } else if (op === "cancel" && so.status !== "INVOICED" && so.status !== "CANCELLED") {
         // Same guard as cancelSalesOrderAction: a part-delivered/part-invoiced order
         // carries posted stock/COGS a cancel does not reverse — skip it, don't cancel.
@@ -446,10 +447,7 @@ export async function bulkSalesOrdersAction(op: "confirm" | "cancel" | "delete" 
     }
     revalidatePath("/sales/orders");
     revalidatePath("/sales/deliveries");
-    // Say which orders were left behind — a silently smaller count reads as a bug.
-    return skippedCredit.length
-      ? { ok: true, count, warning: `تم تخطّي ${skippedCredit.length} أمر لتجاوز حد ائتمان العميل: ${skippedCredit.join("، ")}` }
-      : { ok: true, count };
+    return op === "confirm" ? { ok: true, count, skipped } : { ok: true, count };
   });
 }
 
