@@ -138,6 +138,12 @@ Perpetual, weighted-average cost. **Stock only ever moves through one function**
 - `currentStock(orgId, itemId, warehouseId)` returns on-hand qty + weighted-average cost.
 - **Hard invariant:** the GL inventory account (1104) balance always equals the sum of the
   stock ledger's `balance_value`. The `scripts/checks/chk-*` scripts assert this.
+- **Rounding:** every movement's value (`total_cost`, and so `balance_value`) is rounded to
+  2 dp, the same as journal amounts; unit costs and quantities stay at 4 dp. A journal line
+  that moves 1104 because of a stock movement must use the returned `totalCost` (or a sum
+  of them), never its own `qty × cost`. An issue that takes the quantity to exactly 0 also
+  takes the remaining value, so empty stock never carries a residual. Movements written
+  before this rule may still hold 4-dp values.
 - **Availability / reservations** (`lib/erp/availability.ts`): available = on-hand − reserved,
   where reserved = undelivered quantity of open sales orders. A sale that would oversell is
   blocked with a message naming the order that holds the stock.
