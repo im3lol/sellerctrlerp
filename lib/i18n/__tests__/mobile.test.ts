@@ -12,9 +12,9 @@ function files(dir: string): string[] {
 }
 
 describe("Android translation coverage", () => {
-  it("covers static and interpolated product strings in both native apps", () => {
+  it("covers static and interpolated product strings in the native app", () => {
     const missing: string[] = [];
-    for (const app of ["android-app", "mobile-app"]) {
+    for (const app of ["mobile-app"]) {
       for (const path of files(`${app}/app/src/main/java`)) {
         if (path.endsWith("I18n.kt")) continue;
         for (const value of kotlinStrings(readFileSync(path, "utf8"))) {

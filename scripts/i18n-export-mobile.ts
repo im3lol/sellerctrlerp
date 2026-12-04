@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from "fs";
 import { dirname } from "path";
 import { EN } from "@/lib/i18n/en";
 
-for (const app of ["mobile-app", "android-app"]) {
+for (const app of ["mobile-app"]) {
   const out = `${app}/app/src/main/assets/i18n/en.json`;
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(EN));

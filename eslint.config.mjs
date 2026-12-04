@@ -16,10 +16,6 @@ const eslintConfig = defineConfig([
     // bundle, and linting its minified chunks produced half of eslint's error count.
     "**/.next/**",
     "android/**",
-    "mobile/dist/**",
-    // Gradle's generated web assets (mobile/android/app/build/**) — copies of our own
-    // bundle, not source. They were being linted and counted.
-    "mobile/android/**",
   ]),
 
   // Unused-but-intentional, spelled the conventional way: an `_`-prefixed name is a

@@ -26,7 +26,7 @@ function serverFiles(dir: string): string[] {
 
 describe("English UI coverage", () => {
   it("keeps the native mobile dictionary in sync with the web", () => {
-    for (const app of ["mobile-app", "android-app"]) {
+    for (const app of ["mobile-app"]) {
       const mobile = JSON.parse(readFileSync(`${app}/app/src/main/assets/i18n/en.json`, "utf8"));
       const mismatches = [...new Set([...Object.keys(mobile), ...Object.keys(EN)])]
         .filter((key) => mobile[key] !== EN[key]);

@@ -1,5 +1,5 @@
-// Kotlin string inventory / migration. Ignores comments and preserves interpolation.
-// node scripts/i18n-kotlin.mjs [--write-legacy]
+// Kotlin string inventory. Ignores comments and preserves interpolation.
+// node scripts/i18n-kotlin.mjs
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -66,27 +66,14 @@ function files(dir) {
 
 if (process.argv[1]?.endsWith("i18n-kotlin.mjs")) {
   const inventory = new Map();
-  for (const app of ["mobile-app", "android-app"]) {
-    let wrapped = 0;
+  for (const app of ["mobile-app"]) {
     for (const path of files(`${app}/app/src/main/java`)) {
       if (path.endsWith("I18n.kt")) continue;
       let source = readFileSync(path, "utf8");
       const strings = kotlinStrings(source).filter((s) => /[\u0600-\u06ff]/.test(s.text));
       for (const s of strings) inventory.set(s.text, path);
-      if (app === "android-app" && process.argv.includes("--write-legacy")) {
-        let changed = false;
-        for (const s of strings.reverse()) {
-          if (/\btr\(\s*$/.test(source.slice(Math.max(0, s.start - 20), s.start))) continue;
-          source = source.slice(0, s.start) + "tr(" + source.slice(s.start, s.end) + ")" + source.slice(s.end);
-          wrapped++; changed = true;
-        }
-        if (changed) {
-          source = source.replace(/^(package [^\n]+\n)/, "$1\nimport com.sellerctrl.app.tr\n");
-          writeFileSync(path, source);
-        }
-      }
     }
-    console.log(`${app}: ${wrapped} strings wrapped`);
+    console.log(`${app}: Kotlin strings inventoried`);
   }
   writeFileSync("i18n-kotlin-source.json", JSON.stringify([...inventory], null, 2));
   console.log(`${inventory.size} unique Kotlin product strings`);
