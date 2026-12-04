@@ -2072,6 +2072,7 @@ export const EN: Record<string, string> = {
   "لا توجد أرصدة مستحقة للموردين.": "No balances owed to suppliers.",
   "لم يُضبط حساب «بضاعة لم تُفوتر» (2103) في دليل الحسابات.": "The \"goods received not invoiced\" account (2103) isn't set up in the chart of accounts.",
   "مرتجع مشتريات": "Purchase return",
+  "مرتجعات الشراء": "Purchase returns",
   "موردون لديهم مشتريات": "Suppliers with purchases",
   "إجمالي المشتريات": "Total purchases",
   "الذمم المستحقة للموردين": "Payables due to suppliers",
