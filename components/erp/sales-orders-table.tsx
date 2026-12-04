@@ -69,7 +69,7 @@ export function SalesOrdersTable({ rows, canConfirm, canCreate, total, filter }:
       if (!(await confirm({ title: fill(t("{0} {1} أمر"), [verb, int(count)]), danger: op !== "confirm" }))) return;
       start(async () => {
         const r = await bulkSalesOrdersAction(op, allPages ? [] : [...sel], allPages ? filter : undefined);
-        if (r.ok) { toast.success(fill(t("تم {0} {1} أمر"), [verb, int(r.count ?? 0)])); setSel(new Set()); setAllPages(false); router.refresh(); }
+        if (r.ok) { toast.success(fill(t("تم {0} {1} أمر"), [verb, int(r.count ?? 0)])); if (r.skipped?.length) toast.warning(r.skipped.join("؛ "), { duration: 12000 }); if (r.warning) toast.warning(r.warning, { duration: 12000 }); setSel(new Set()); setAllPages(false); router.refresh(); }
         else toast.error(r.error ?? t("تعذّر التنفيذ"));
       });
     })();

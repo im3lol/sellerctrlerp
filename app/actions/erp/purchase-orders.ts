@@ -344,21 +344,22 @@ export async function cancelPurchaseOrderAction(id: string): Promise<ActionState
  * non-invoiced, non-cancelled order) and skipped otherwise. Returns how many
  * actually changed.
  */
-export async function bulkPurchaseOrdersAction(op: "confirm" | "cancel" | "delete", ids: string[]): Promise<ActionState & { count?: number }> {
+export async function bulkPurchaseOrdersAction(op: "confirm" | "cancel" | "delete", ids: string[]): Promise<ActionState & { count?: number; skipped?: string[] }> {
   const auth = await authorizeErp(op === "delete" ? "purchases.create" : "purchases.confirm");
   if ("error" in auth) return auth;
   return withOrgScope(auth.orgId, false, async () => {
     if (!ids.length) return { error: "لم تحدّد أي أمر" };
 
     let count = 0;
+    const skipped: string[] = [];
     for (const id of ids) {
       const [po] = await db.select({ status: purchaseOrders.status, number: purchaseOrders.number }).from(purchaseOrders)
         .where(and(eq(purchaseOrders.id, id), eq(purchaseOrders.organizationId, auth.orgId))).limit(1);
       if (!po) continue;
       if (op === "confirm" && po.status === "DRAFT") {
-        await db.update(purchaseOrders).set({ status: "CONFIRMED" }).where(eq(purchaseOrders.id, id));
-        await tryRecordAudit({ orgId: auth.orgId, userId: auth.userId, action: "CONFIRM", entityType: "PURCHASE_ORDER", entityId: id, entityNumber: po.number, summary: `تأكيد أمر شراء ${po.number}` });
-        count++;
+        const r = await confirmPurchaseOrderAction(id);
+        if (r.ok) count++;
+        else skipped.push(`${po.number}: ${r.error}`);
       } else if (op === "cancel" && po.status !== "INVOICED" && po.status !== "CANCELLED") {
         // Same guard as cancelPurchaseOrderAction: a part-received/part-invoiced order
         // carries posted stock/GRNI a cancel does not reverse — skip it, don't cancel.
@@ -375,7 +376,7 @@ export async function bulkPurchaseOrdersAction(op: "confirm" | "cancel" | "delet
       }
     }
     revalidatePath("/purchases/orders");
-    return { ok: true, count };
+    return { ok: true, count, skipped };
   });
 }
 
