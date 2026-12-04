@@ -31,7 +31,7 @@ services:
       retries: 10
 
   minio:
-    image: minio/minio:latest
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
     container_name: sellerctrl-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -60,7 +60,7 @@ services:
   #                         attachments; reachable ONLY via short-lived presigned URLs
   #                         issued by guarded routes. Never expose this bucket.
   minio-init:
-    image: minio/mc:latest
+    image: pgsty/mc:RELEASE.2026-08-04T00-00-00Z
     depends_on:
       minio:
         condition: service_healthy

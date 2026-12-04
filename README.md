@@ -38,7 +38,7 @@ npm install
 cp .env.example .env
 npx auth secret          # writes AUTH_SECRET; DATABASE_URL default points at local Docker
 
-# 3. Start infra (Postgres :5432, MinIO :9000/:9001, Adminer :8080)
+# 3. Start infra (Postgres :5433, MinIO :9000/:9001, Adminer :8080)
 docker compose -f docker/docker-compose.yml up -d postgres minio minio-init adminer
 
 # 4. Create the schema + demo data
