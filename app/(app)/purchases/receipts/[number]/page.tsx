@@ -2,9 +2,10 @@ import { notFound, redirect } from "next/navigation";
 import { fill } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { and, eq, inArray } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { loadErpPage } from "@/lib/erp/org";
 import { db } from "@/lib/db";
-import { purchaseReceipts, purchaseReceiptLines, suppliers, items, warehouses, purchaseOrders, purchaseInvoices, purchaseReturns, itemCodes, landedCostVouchers, landedCostVoucherLines } from "@/db/schema";
+import { purchaseReceipts, purchaseReceiptLines, suppliers, items, warehouses, purchaseOrders, purchaseInvoices, purchaseReturns, itemCodes, landedCostVouchers, landedCostVoucherLines, unitsOfMeasure } from "@/db/schema";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -19,6 +20,7 @@ import { Field, LinkedDocsCard, UUID_RE, type DocLink } from "@/components/erp/d
 import { DocChatter } from "@/components/erp/doc-chatter";
 import { getDocumentAudit } from "@/lib/erp/audit";
 import { receiptLineCosts } from "@/lib/erp/receipt-cost";
+import { displayQuantity } from "@/lib/erp/item-units";
 
 const qtyf = (v: string | number | null) => Number(v ?? 0).toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 3 });
 const fmt = (v: string | number | null) => Number(v ?? 0).toLocaleString("ar-EG-u-nu-latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -48,15 +50,18 @@ export default async function ReceiptDetailPage({ params }: { params: Promise<{ 
     if (!grn) notFound();
 
     // All independent once `grn` is known — one round-trip.
+    const baseUom = alias(unitsOfMeasure, "receipt_detail_base_uom");
     const [[sup], [wh], lines, [po], [pi], retDocs, audit] = await Promise.all([
       grn.supplierId
         ? db.select({ code: suppliers.code, name: suppliers.nameAr }).from(suppliers).where(eq(suppliers.id, grn.supplierId)).limit(1)
         : Promise.resolve([undefined] as { code: string; name: string }[] | [undefined]),
       db.select({ name: warehouses.nameAr }).from(warehouses).where(eq(warehouses.id, grn.warehouseId)).limit(1),
-      db.select({ id: purchaseReceiptLines.id, itemId: purchaseReceiptLines.itemId, qty: purchaseReceiptLines.quantity, rejected: purchaseReceiptLines.rejectedQty, code: items.code, name: items.nameAr, image: items.image, tracking: items.tracking, wh: warehouses.nameAr })
+      db.select({ id: purchaseReceiptLines.id, itemId: purchaseReceiptLines.itemId, qty: purchaseReceiptLines.quantity, rejected: purchaseReceiptLines.rejectedQty, uomFactor: purchaseReceiptLines.uomFactor, uomLabel: unitsOfMeasure.nameAr, baseUomLabel: baseUom.nameAr, code: items.code, name: items.nameAr, image: items.image, tracking: items.tracking, wh: warehouses.nameAr })
         .from(purchaseReceiptLines)
         .leftJoin(items, eq(items.id, purchaseReceiptLines.itemId))
         .leftJoin(warehouses, eq(warehouses.id, purchaseReceiptLines.warehouseId))
+        .leftJoin(unitsOfMeasure, eq(unitsOfMeasure.id, purchaseReceiptLines.uomId))
+        .leftJoin(baseUom, eq(baseUom.id, items.uomId))
         .where(eq(purchaseReceiptLines.purchaseReceiptId, grn.id)),
       grn.purchaseOrderId
         ? db.select({ number: purchaseOrders.number }).from(purchaseOrders).where(eq(purchaseOrders.id, grn.purchaseOrderId)).limit(1)
@@ -185,7 +190,12 @@ export default async function ReceiptDetailPage({ params }: { params: Promise<{ 
                       <div className="font-mono text-xs text-muted-foreground" dir="ltr">{l.code}</div>
                     </TableCell>
                     <TableCell>{l.wh ?? wh?.name ?? "—"}</TableCell>
-                    <TableCell>{qtyf(l.qty)}</TableCell>
+                    <TableCell>{(() => {
+                      const d = displayQuantity(Number(l.qty), l.uomFactor ? Number(l.uomFactor) : null, l.uomLabel, l.baseUomLabel);
+                      return d.secondary
+                        ? <>{qtyf(d.primary)} {d.primaryLabel} <span className="text-muted-foreground">({d.secondary})</span></>
+                        : qtyf(l.qty);
+                    })()}</TableCell>
                     {anyRejected && <TableCell className={Number(l.rejected) > 0 ? "text-destructive" : "text-muted-foreground"}>{qtyf(l.rejected)}</TableCell>}
                     {canSeeCost && <TableCell className="font-medium tabular-nums">{fmt(goods + landed)}</TableCell>}
                     {canSeeCost && <TableCell className="tabular-nums">{fmt(Number(l.qty) * (goods + landed))}</TableCell>}

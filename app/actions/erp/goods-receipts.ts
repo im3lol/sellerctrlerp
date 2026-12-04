@@ -9,7 +9,8 @@ import { nextDocumentNumber } from "@/lib/erp/sequence";
 import {
   purchaseReceipts, purchaseReceiptLines, purchaseOrders, purchaseOrderLines,
   purchaseInvoices, purchaseInvoiceLines, items, stockMovements, stockMovementBatches, stockBatches,
-  journalEntries, warehouses, stockSerials, qcInspections, organizations} from "@/db/schema";
+  journalEntries, warehouses, stockSerials, qcInspections, organizations, unitsOfMeasure} from "@/db/schema";
+import { alias } from "drizzle-orm/pg-core";
 import { authorizeErp, type ActionState } from "@/lib/erp/action-auth";
 import { inspectedItems, ensureQuarantineWarehouse } from "@/app/actions/erp/quality";
 import { getBaseCurrencyCode, resolveCurrency } from "@/lib/erp/currency";
@@ -32,6 +33,7 @@ export type Pick = { itemId: string; quantity: number; rejectedQty?: number; war
 
 export type ReceivableLine = {
   itemId: string; code: string; name: string; image: string | null; ordered: number; received: number; remaining: number;
+  uomFactor: number | null; uomLabel: string | null; baseUomLabel: string | null;
   stockByWarehouse: Record<string, number>;
   isPerishable: boolean; shelfLifeDays: number | null;
   // For this delivery's OWN landed-cost distribution (value/qty/weight) — see the
@@ -57,9 +59,12 @@ export async function getReceivableOrderLinesAction(purchaseOrderId: string, inc
     if (!po) return { error: "الأمر غير موجود" };
     if (!["CONFIRMED", "PARTIALLY_RECEIVED"].includes(po.status)) return { error: "يمكن الاستلام من أمر مؤكّد أو منفّذ جزئياً فقط" };
 
+    const baseUom = alias(unitsOfMeasure, "receipt_base_uom");
     const ols = await db
-      .select({ itemId: purchaseOrderLines.itemId, quantity: purchaseOrderLines.quantity, receivedQty: purchaseOrderLines.receivedQty, unitPrice: purchaseOrderLines.unitPrice, shippingPerUnit: purchaseOrderLines.shippingPerUnit, code: items.code, name: items.nameAr, image: items.image, isPerishable: items.isPerishable, shelfLifeDays: items.shelfLifeDays, weightKg: items.weightKg })
+      .select({ itemId: purchaseOrderLines.itemId, quantity: purchaseOrderLines.quantity, receivedQty: purchaseOrderLines.receivedQty, unitPrice: purchaseOrderLines.unitPrice, shippingPerUnit: purchaseOrderLines.shippingPerUnit, uomFactor: purchaseOrderLines.uomFactor, uomLabel: unitsOfMeasure.nameAr, baseUomLabel: baseUom.nameAr, code: items.code, name: items.nameAr, image: items.image, isPerishable: items.isPerishable, shelfLifeDays: items.shelfLifeDays, weightKg: items.weightKg })
       .from(purchaseOrderLines).leftJoin(items, eq(items.id, purchaseOrderLines.itemId))
+      .leftJoin(unitsOfMeasure, eq(unitsOfMeasure.id, purchaseOrderLines.uomId))
+      .leftJoin(baseUom, eq(baseUom.id, items.uomId))
       .where(eq(purchaseOrderLines.purchaseOrderId, po.id));
 
     if (new Set(ols.map(l => l.itemId)).size !== ols.length) return { error: "أمر الشراء يحتوي على صنف مكرر؛ وحّد بنوده قبل الاستلام" };
@@ -67,7 +72,7 @@ export async function getReceivableOrderLinesAction(purchaseOrderId: string, inc
       .map((l) => {
         const ordered = Number(l.quantity), received = Number(l.receivedQty);
         return {
-          itemId: l.itemId, code: l.code ?? "", name: l.name ?? "", image: l.image ?? null, ordered, received, remaining: receiptQty(ordered - received), stockByWarehouse: {} as Record<string, number>, isPerishable: Boolean(l.isPerishable), shelfLifeDays: l.shelfLifeDays ?? null,
+          itemId: l.itemId, code: l.code ?? "", name: l.name ?? "", image: l.image ?? null, ordered, received, remaining: receiptQty(ordered - received), uomFactor: l.uomFactor == null ? null : Number(l.uomFactor), uomLabel: l.uomLabel ?? null, baseUomLabel: l.baseUomLabel ?? null, stockByWarehouse: {} as Record<string, number>, isPerishable: Boolean(l.isPerishable), shelfLifeDays: l.shelfLifeDays ?? null,
           unitPrice: Number(l.unitPrice), weightKg: l.weightKg != null ? Number(l.weightKg) : 0, poShippingPerUnit: Number(l.shippingPerUnit),
         };
       })
@@ -118,7 +123,7 @@ export async function createReceiptFromOrderAction(purchaseOrderId: string, pick
     if (!po) return { error: "الأمر غير موجود" };
     if (po.status !== "CONFIRMED" && po.status !== "PARTIALLY_RECEIVED") return { error: "يمكن الاستلام من أمر مؤكّد أو منفّذ جزئياً فقط" };
 
-    const orderLines = await db.select({ id: purchaseOrderLines.id, itemId: purchaseOrderLines.itemId, quantity: purchaseOrderLines.quantity, receivedQty: purchaseOrderLines.receivedQty, shippingPerUnit: purchaseOrderLines.shippingPerUnit, taxAmount: purchaseOrderLines.taxAmount, isPerishable: items.isPerishable, shelfLifeDays: items.shelfLifeDays, code: items.code, name: items.nameAr })
+    const orderLines = await db.select({ id: purchaseOrderLines.id, itemId: purchaseOrderLines.itemId, quantity: purchaseOrderLines.quantity, receivedQty: purchaseOrderLines.receivedQty, uomId: purchaseOrderLines.uomId, uomFactor: purchaseOrderLines.uomFactor, shippingPerUnit: purchaseOrderLines.shippingPerUnit, taxAmount: purchaseOrderLines.taxAmount, isPerishable: items.isPerishable, shelfLifeDays: items.shelfLifeDays, code: items.code, name: items.nameAr })
       .from(purchaseOrderLines).innerJoin(items, eq(items.id, purchaseOrderLines.itemId)).where(eq(purchaseOrderLines.purchaseOrderId, po.id));
     if (new Set(orderLines.map(l => l.itemId)).size !== orderLines.length) return { error: "أمر الشراء يحتوي على صنف مكرر؛ وحّد بنوده قبل الاستلام" };
     if (picks?.some(p => !orderLines.some(l => l.itemId === p.itemId))) return { error: "أحد الأصناف غير موجود في أمر الشراء" };
@@ -138,7 +143,7 @@ export async function createReceiptFromOrderAction(purchaseOrderId: string, pick
       if (okWh.length !== pickWhIds.length) return { error: "مستودع غير صالح في أحد البنود" };
     }
     const pickBy = new Map((picks ?? []).map((p) => [p.itemId, p]));
-    const toReceive: { itemId: string; qty: number; rejected: number; warehouseId: string; batchNo: string | null; expiryDate: Date | null; shippingPerUnit: number; taxPerUnit: number }[] = [];
+    const toReceive: { itemId: string; qty: number; rejected: number; warehouseId: string; batchNo: string | null; expiryDate: Date | null; uomId: string | null; uomFactor: string | null; shippingPerUnit: number; taxPerUnit: number }[] = [];
     for (const l of orderLines) {
       const remaining = receiptQty(Number(l.quantity) - Number(l.receivedQty));
       const p = picks ? pickBy.get(l.itemId) : undefined;
@@ -156,7 +161,7 @@ export async function createReceiptFromOrderAction(purchaseOrderId: string, pick
       // The order's tax is a line amount; spread it the way the discount is spread.
       const orderedQty = Number(l.quantity) || 0;
       const taxPerUnit = capitaliseVat && orderedQty > 0 ? Number(l.taxAmount) / orderedQty : 0;
-      if (want > EPS || rejected > EPS) toReceive.push({ itemId: l.itemId, qty: receiptQty(want), rejected, warehouseId: p?.warehouseId || po.warehouseId, batchNo: p?.batchNo?.trim() || null, expiryDate: p?.expiryDate ? new Date(p.expiryDate) : null, shippingPerUnit: p?.shippingPerUnit ?? Number(l.shippingPerUnit), taxPerUnit });
+      if (want > EPS || rejected > EPS) toReceive.push({ itemId: l.itemId, qty: receiptQty(want), rejected, warehouseId: p?.warehouseId || po.warehouseId, batchNo: p?.batchNo?.trim() || null, expiryDate: p?.expiryDate ? new Date(p.expiryDate) : null, uomId: l.uomId, uomFactor: l.uomFactor, shippingPerUnit: p?.shippingPerUnit ?? Number(l.shippingPerUnit), taxPerUnit });
     }
     if (toReceive.length === 0) return { error: "لا توجد كميات للاستلام" };
 
@@ -177,7 +182,7 @@ export async function createReceiptFromOrderAction(purchaseOrderId: string, pick
         }).returning({ id: purchaseReceipts.id });
         await tx.insert(purchaseReceiptLines).values(toReceive.map((t) => ({
           purchaseReceiptId: grn.id, itemId: t.itemId, warehouseId: t.warehouseId,
-          quantity: String(t.qty), rejectedQty: String(t.rejected), batchNo: t.batchNo, expiryDate: t.expiryDate, shippingPerUnit: String(t.shippingPerUnit), taxPerUnit: String(t.taxPerUnit),
+          quantity: String(t.qty), rejectedQty: String(t.rejected), batchNo: t.batchNo, expiryDate: t.expiryDate, uomId: t.uomId, uomFactor: t.uomFactor, shippingPerUnit: String(t.shippingPerUnit), taxPerUnit: String(t.taxPerUnit),
         })));
         await recordAudit(tx, { orgId: auth.orgId, userId: auth.userId, action: "CREATE", entityType: "GOODS_RECEIPT", entityId: grn.id, entityNumber: number, summary: `حفظ مسودة إذن استلام ${number} من أمر شراء ${po.number}` });
         return { id: grn.id, number };
@@ -229,7 +234,7 @@ export async function updateReceiptDraftAction(receiptId: string, input: {
         const [po] = await tx.select().from(purchaseOrders)
           .where(and(eq(purchaseOrders.id, grn.purchaseOrderId), eq(purchaseOrders.organizationId, auth.orgId))).for("share");
         if (!po || !["CONFIRMED", "PARTIALLY_RECEIVED"].includes(po.status)) throw new Error("يمكن الاستلام من أمر مؤكّد أو منفّذ جزئياً فقط");
-        const orderLines = await tx.select({ itemId: purchaseOrderLines.itemId, quantity: purchaseOrderLines.quantity, received: purchaseOrderLines.receivedQty, shipping: purchaseOrderLines.shippingPerUnit, tax: purchaseOrderLines.taxAmount, isPerishable: items.isPerishable, shelfLifeDays: items.shelfLifeDays })
+        const orderLines = await tx.select({ itemId: purchaseOrderLines.itemId, quantity: purchaseOrderLines.quantity, received: purchaseOrderLines.receivedQty, uomId: purchaseOrderLines.uomId, uomFactor: purchaseOrderLines.uomFactor, shipping: purchaseOrderLines.shippingPerUnit, tax: purchaseOrderLines.taxAmount, isPerishable: items.isPerishable, shelfLifeDays: items.shelfLifeDays })
           .from(purchaseOrderLines).innerJoin(items, eq(items.id, purchaseOrderLines.itemId))
           .where(eq(purchaseOrderLines.purchaseOrderId, po.id)).for("update", { of: purchaseOrderLines });
         if (new Set(orderLines.map(l => l.itemId)).size !== orderLines.length) throw new Error("أمر الشراء يحتوي على صنف مكرر؛ وحّد بنوده قبل الاستلام");
@@ -258,6 +263,7 @@ export async function updateReceiptDraftAction(receiptId: string, input: {
           const values = {
             warehouseId, quantity: String(receiptQty(p.quantity)), rejectedQty: String(receiptQty(p.rejectedQty ?? 0)),
             batchNo: p.batchNo?.trim() || null, expiryDate: p.expiryDate ? new Date(p.expiryDate) : null,
+            uomId: line.uomId, uomFactor: line.uomFactor,
             shippingPerUnit: String(p.shippingPerUnit ?? Number(oldLine?.shippingPerUnit ?? line.shipping)),
             taxPerUnit: oldLine?.taxPerUnit ?? String(org?.capitaliseVat && Number(line.quantity) > 0 ? Number(line.tax) / Number(line.quantity) : 0),
           };

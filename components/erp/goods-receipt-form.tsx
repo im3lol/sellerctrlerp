@@ -15,6 +15,7 @@ import { CellCombobox } from "@/components/erp/cell-combobox";
 import { ItemThumb } from "@/components/erp/item-thumb";
 import { PaginatedTableRows } from "@/components/erp/paginated-table-rows";
 import { selectCls } from "@/lib/utils";
+import { displayQuantity, fromBaseQuantity } from "@/lib/erp/item-units";
 
 type Supplier = { id: string; nameAr: string };
 type Warehouse = { id: string; nameAr: string };
@@ -22,6 +23,12 @@ type OpenOrder = { id: string; number: string; supplierId: string | null; dateLa
 type Line = Omit<ReceivableLine, "received"> & { warehouseId: string; received: string; rejected: string; batchNo: string; expiryDate: string; shippingPerUnit: number; selected: boolean; receivedBefore: number };
 
 const qtyf = (n: number) => n.toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 4 });
+const unitQtyf = (n: number) => n.toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 2 });
+const receiptQtyDisplay = (base: number, line: Pick<ReceivableLine, "uomFactor" | "uomLabel" | "baseUomLabel">) => {
+  const display = displayQuantity(base, line.uomFactor, line.uomLabel, line.baseUomLabel);
+  if (!display.secondary) return qtyf(base);
+  return `${unitQtyf(fromBaseQuantity(base, Number(line.uomFactor)))} ${display.primaryLabel} (${display.secondary})`;
+};
 const addDays = (iso: string, days: number) => { const d = new Date(iso); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };
 
 export function GoodsReceiptForm({
@@ -205,9 +212,9 @@ export function GoodsReceiptForm({
                         {warehouses.map((w) => <option key={w.id} value={w.id}>{t(w.nameAr)}</option>)}
                       </select>
                     </TableCell>
-                    <TableCell className="font-medium">{qtyf(l.remaining)}<span className="mt-1 block text-xs font-normal text-muted-foreground">{t("المطلوب")}: {qtyf(l.ordered)}<br />{t("مُستلم سابقاً")}: {qtyf(l.receivedBefore)}</span></TableCell>
+                    <TableCell className="font-medium">{receiptQtyDisplay(l.remaining, l)}<span className="mt-1 block text-xs font-normal text-muted-foreground">{t("المطلوب")}: {receiptQtyDisplay(l.ordered, l)}<br />{t("مُستلم سابقاً")}: {receiptQtyDisplay(l.receivedBefore, l)}</span></TableCell>
                     <TableCell className="tabular-nums text-muted-foreground">{qtyf(l.stockByWarehouse[l.warehouseId] ?? 0)}</TableCell>
-                    <TableCell><Input className="w-20" aria-label={`${t("الكمية المستلمة")} ${l.code}`} disabled={!l.selected || pending || loading} type="number" step="0.0001" min="0" max={l.remaining} value={l.received} onChange={(e) => setLine(l.itemId, { received: e.target.value })} /></TableCell>
+                    <TableCell><Input className="w-20" aria-label={`${t("الكمية المستلمة")} ${l.code}`} disabled={!l.selected || pending || loading} type="number" step="0.0001" min="0" max={l.remaining} value={l.received} onChange={(e) => setLine(l.itemId, { received: e.target.value })} />{displayQuantity(Number(l.received) || 0, l.uomFactor, l.uomLabel, l.baseUomLabel).secondary && <span className="mt-1 block text-xs text-muted-foreground">= {unitQtyf(fromBaseQuantity(Number(l.received) || 0, Number(l.uomFactor)))} {l.uomLabel}</span>}</TableCell>
                     <TableCell><Input className="w-20" aria-label={`${t("الكمية المرفوضة")} ${l.code}`} disabled={!l.selected || pending || loading} type="number" step="0.0001" min="0" value={l.rejected} onChange={(e) => setLine(l.itemId, { rejected: e.target.value })} /></TableCell>
                     {hasLotFields && <TableCell>{l.isPerishable || l.batchNo ? <Input aria-label={`${t("رقم التشغيلة")} ${l.code}`} className="w-28" disabled={!l.selected || pending || loading} value={l.batchNo} onChange={(e) => setLine(l.itemId, { batchNo: e.target.value })} placeholder={t("اختياري")} /> : <span className="text-muted-foreground">—</span>}</TableCell>}
                     {hasLotFields && <TableCell>{l.isPerishable || l.expiryDate ? <Input aria-label={`${t("تاريخ الصلاحية")} ${l.code}`} className="w-32" disabled={!l.selected || pending || loading} type="date" value={l.expiryDate} onChange={(e) => setLine(l.itemId, { expiryDate: e.target.value })} /> : <span className="text-muted-foreground">—</span>}</TableCell>}
