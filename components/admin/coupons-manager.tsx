@@ -18,7 +18,7 @@ import { selectCls } from "@/lib/utils";
 
 export type Coupon = { id: string; code: string; description: string; discountType: string; value: number; isActive: boolean; maxRedemptions: number | null; redemptions: number; expiresAt: string };
 
-const fmtVal = (c: Coupon, locale: Locale) => c.discountType === "PERCENT" ? `${c.value}%` : locale === "en" ? `${c.value.toLocaleString("en-US")} off` : `${c.value.toLocaleString("ar-EG")} خصم`;
+const fmtVal = (c: Coupon, locale: Locale) => c.discountType === "PERCENT" ? `${c.value}%` : locale === "en" ? `${c.value.toLocaleString("en-US")} off` : `${c.value.toLocaleString("ar-EG-u-nu-latn")} خصم`;
 
 function EditDialog({ coupon, onClose }: { coupon: Coupon | null; onClose: () => void }) {
   const t = useT();

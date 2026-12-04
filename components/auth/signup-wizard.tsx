@@ -18,7 +18,7 @@ import { TRIAL_DAYS } from "@/lib/erp/trial";
 
 export type PlanCard = { id: string; name: string; priceMonthly: number; priceAnnual: number; maxUsers: number | null; storageGb: number | null; modules: string[] };
 
-const egp = (n: number, locale: Locale) => n.toLocaleString(locale === "en" ? "en-US" : "ar-EG");
+const egp = (n: number, locale: Locale) => n.toLocaleString(locale === "en" ? "en-US" : "ar-EG-u-nu-latn");
 const STEPS = ["بيانات الشركة", "الوحدات", "الباقة والتجربة"];
 
 /** Acquisition source: this URL's utm/ref param first, else the first-touch `sc_src`

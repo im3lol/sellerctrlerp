@@ -28,7 +28,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const fmt = (n: number, locale: Locale) => n.toLocaleString(locale === "en" ? "en-US" : "ar-EG");
+const fmt = (n: number, locale: Locale) => n.toLocaleString(locale === "en" ? "en-US" : "ar-EG-u-nu-latn");
 // The count sits at the far end of the row: left in Arabic, right in English.
 const row = (label: string, count: number, href: string, locale: Locale) =>
   `<tr style="border-bottom:1px solid #eee"><td style="padding:10px 0"><a href="${href}" style="color:#1e3a8a;text-decoration:none">${label}</a></td><td style="padding:10px 0;text-align:${locale === "en" ? "right" : "left"};font-weight:bold">${fmt(count, locale)}</td></tr>`;

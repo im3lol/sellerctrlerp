@@ -361,7 +361,7 @@ export function CurrenciesManager({
                   {rates.map((r) => (
                     <tr key={r.id} className="border-t [&>td]:p-3">
                       <td className="font-mono font-semibold">{r.currencyCode}</td>
-                      <td className="text-xs">{formatErpDate(r.date, locale === "en" ? "en-GB" : "ar-EG")}</td>
+                      <td className="text-xs">{formatErpDate(r.date, locale === "en" ? "en-GB" : "ar-EG-u-nu-latn")}</td>
                       <td className="tabular-nums">{Number(r.rate).toFixed(6)}</td>
                     </tr>
                   ))}

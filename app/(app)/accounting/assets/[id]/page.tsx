@@ -15,7 +15,7 @@ import { PrintDocLink } from "@/components/erp/print/print-doc-link";
 
 const fmt = (n: number | string) =>
   Number(n).toLocaleString("ar-EG-u-nu-latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const dt = (d: Date, locale: Locale) => new Date(d).toLocaleDateString(locale === "en" ? "en-GB" : "ar-EG");
+const dt = (d: Date, locale: Locale) => new Date(d).toLocaleDateString(locale === "en" ? "en-GB" : "ar-EG-u-nu-latn");
 
 const CATEGORIES: Record<string, string> = {
   BUILDING: "مباني", VEHICLE: "مركبات", EQUIPMENT: "معدات",

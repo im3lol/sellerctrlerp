@@ -39,7 +39,7 @@ export default async function AdminFeedbackPage() {
 
     const items = rows.map((r) => ({
       ...r,
-      createdAt: r.createdAt.toLocaleDateString(locale === "en" ? "en-GB" : "ar-EG", { year: "numeric", month: "long", day: "numeric" }),
+      createdAt: r.createdAt.toLocaleDateString(locale === "en" ? "en-GB" : "ar-EG-u-nu-latn", { year: "numeric", month: "long", day: "numeric" }),
     }));
 
     const open = items.filter((i) => i.status === "open").length;

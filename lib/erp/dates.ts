@@ -17,9 +17,9 @@ export function parseDate(s: string | null | undefined): Date | null {
 export const ERP_TIME_ZONE = "Africa/Cairo";
 
 export function formatErpDate(value: Date | string | number, locale: Intl.LocalesArgument, options: Intl.DateTimeFormatOptions = {}): string {
-  return new Date(value).toLocaleDateString(locale, { ...options, timeZone: ERP_TIME_ZONE });
+  return new Date(value).toLocaleDateString(locale, { numberingSystem: "latn", ...options, timeZone: ERP_TIME_ZONE });
 }
 
 export function formatErpDateTime(value: Date | string | number, locale: Intl.LocalesArgument, options: Intl.DateTimeFormatOptions = {}): string {
-  return new Date(value).toLocaleString(locale, { ...options, timeZone: ERP_TIME_ZONE });
+  return new Date(value).toLocaleString(locale, { numberingSystem: "latn", ...options, timeZone: ERP_TIME_ZONE });
 }

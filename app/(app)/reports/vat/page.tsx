@@ -46,7 +46,7 @@ async function VatTable({ lines, emptyText }: { lines: VatLine[]; emptyText: str
           {lines.map((l) => (
             <tr key={l.number} className="border-t [&>td]:p-3">
               <td className="font-mono text-xs">{l.number}</td>
-              <td className="text-xs text-muted-foreground">{new Date(l.date).toLocaleDateString(locale === "en" ? "en-GB" : "ar-EG")}</td>
+              <td className="text-xs text-muted-foreground">{new Date(l.date).toLocaleDateString(locale === "en" ? "en-GB" : "ar-EG-u-nu-latn")}</td>
               <td>{l.counterparty}</td>
               <td className="text-end tabular-nums">{fmt(l.netAmount)}</td>
               <td className="text-end tabular-nums text-muted-foreground">{l.taxRate > 0 ? `${l.taxRate}%` : "—"}</td>

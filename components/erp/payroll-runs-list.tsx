@@ -67,9 +67,9 @@ export function PayrollRunsList({ runs }: { runs: Run[] }) {
             <tr key={r.id} className="border-t [&>td]:p-3 [&>td]:align-middle">
               <td className="font-mono text-xs font-medium">{r.number}</td>
               <td className="text-xs">
-                {formatErpDate(r.periodStart, locale === "en" ? "en-GB" : "ar-EG")}
+                {formatErpDate(r.periodStart, locale === "en" ? "en-GB" : "ar-EG-u-nu-latn")}
                 {" — "}
-                {formatErpDate(r.periodEnd, locale === "en" ? "en-GB" : "ar-EG")}
+                {formatErpDate(r.periodEnd, locale === "en" ? "en-GB" : "ar-EG-u-nu-latn")}
               </td>
               <td className="tabular-nums">{money(r.totalGross)}</td>
               <td className="tabular-nums font-medium">{money(r.totalNet)}</td>
@@ -79,7 +79,7 @@ export function PayrollRunsList({ runs }: { runs: Run[] }) {
                 </Badge>
               </td>
               <td className="text-xs text-muted-foreground">
-                {r.postedAt ? formatErpDate(r.postedAt, locale === "en" ? "en-GB" : "ar-EG") : "—"}
+                {r.postedAt ? formatErpDate(r.postedAt, locale === "en" ? "en-GB" : "ar-EG-u-nu-latn") : "—"}
               </td>
               <td>
                 <Link
