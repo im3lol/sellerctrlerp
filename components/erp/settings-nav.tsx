@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { useT } from "@/lib/i18n/client";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/icon";
@@ -14,16 +15,28 @@ import { cn } from "@/lib/utils";
 export function SettingsNav({ groups }: { groups: SettingsGroup[] }) {
   const t = useT();
   const pathname = usePathname();
+  const mobileNavRef = useRef<HTMLDivElement>(null);
   const active = (href: string) => pathname === href || pathname.startsWith(href + "/");
+
+  useEffect(() => {
+    mobileNavRef.current?.querySelector<HTMLElement>("[data-active='true']")?.scrollIntoView({
+      block: "nearest",
+      inline: "center",
+    });
+  }, [pathname]);
 
   return (
     <>
       {/* Mobile: chips */}
-      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:hidden">
-        <Chip href="/settings" label={t("الرئيسية")} icon="Settings" active={pathname === "/settings"} />
-        {groups.flatMap((g) => g.items).map((it) => (
-          <Chip key={it.href} href={it.href} label={t(it.label)} icon={it.icon} active={active(it.href)} newTab={it.newTab} />
-        ))}
+      <div className="relative -mx-1 lg:hidden">
+        <div ref={mobileNavRef} className="flex flex-nowrap gap-1.5 overflow-x-auto px-1 pb-1">
+          <Chip href="/settings" label={t("الرئيسية")} icon="Settings" active={pathname === "/settings"} />
+          {groups.flatMap((g) => g.items).map((it) => (
+            <Chip key={it.href} href={it.href} label={t(it.label)} icon={it.icon} active={active(it.href)} newTab={it.newTab} />
+          ))}
+        </div>
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 start-0 w-8 bg-gradient-to-r from-background rtl:bg-gradient-to-l" />
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l from-background rtl:bg-gradient-to-r" />
       </div>
 
       {/* Desktop: grouped side nav */}
@@ -76,8 +89,9 @@ function Chip({ href, label, icon, active, newTab }: { href: string; label: stri
       href={href}
       target={newTab ? "_blank" : undefined}
       rel={newTab ? "noopener noreferrer" : undefined}
+      data-active={active}
       className={cn(
-        "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+        "flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
         active ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent",
       )}
     >
