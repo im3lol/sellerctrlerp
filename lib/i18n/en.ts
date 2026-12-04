@@ -1287,6 +1287,8 @@ export const EN: Record<string, string> = {
   "عكس الصرف: يعيد البضاعة للمخزون ويعكس التكلفة": "Reverse the issue: returns the goods to stock and reverses the cost",
   "عكس ترحيل هذه التسوية فقط": "Reverse the posting of this adjustment only",
   "عكس مسير الرواتب": "Reverse payroll run",
+  "تعذّر ترحيل مسير الرواتب": "Couldn't post the payroll run",
+  "مسير الرواتب مُرحّل بالفعل": "The payroll run is already posted",
   "على": "on",
   "على المفوتر": "On invoiced",
   "على المُحصَّل": "On collected",
