@@ -31,15 +31,6 @@ export function SyncProgress({ code, label = "المنصة", flags, auditInvento
   const [running, setRunning] = useState(false);
   const started = useRef(false);
 
-  useEffect(() => {
-    if (!open || started.current) return;
-    started.current = true;
-    setRunning(true);
-    setSteps(initial(flags));
-    void run();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
   const set = (key: string, status: Status, detail = "", href?: string, hrefLabel?: string) =>
     setSteps((prev) => prev.map((s) => (s.key === key ? { ...s, status, detail, href, hrefLabel } : s)));
 
@@ -121,6 +112,15 @@ export function SyncProgress({ code, label = "المنصة", flags, auditInvento
     setRunning(false);
     router.refresh(); // one refresh at the end → updates the product-count card
   }
+
+  useEffect(() => {
+    if (!open || started.current) return;
+    started.current = true;
+    setRunning(true);
+    setSteps(initial(flags));
+    void run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const close = () => { started.current = false; onClose(); };
   if (!open) return null;
