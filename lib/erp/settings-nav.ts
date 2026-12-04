@@ -62,6 +62,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       { label: "الذكاء الاصطناعي", desc: "قراءة فواتير الموردين — بمفتاح المنصة أو بمفتاح شركتك", href: "/settings/ai", icon: "Sparkles", capability: "settings.view" },
       { label: "إعداد الحساب", desc: "قائمة خطوات التجهيز الأولي للنظام", href: "/setup", icon: "Rocket", capability: "sales.view", external: true },
       { label: "المستودعات والأصناف", desc: "إدارة الأصناف والمخازن ووحدات القياس", href: "/inventory/items", icon: "Warehouse", capability: "inventory.view", external: true },
+      { label: "وحدات القياس", desc: "الوحدات اللي بتشتري وتبيع بيها (علبة، كرتونة، دستة…)", href: "/settings/units", icon: "Ruler", capability: "inventory.view" },
     ],
   },
 ];
