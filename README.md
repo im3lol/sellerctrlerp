@@ -185,7 +185,7 @@ npm run db:seed      # reseed demo data
   Render product labels and errors with `useT()` (client) or `getT()` (server).
   Use `fill(t("…{0}…"), [value])` for sentences containing values, and the translated
   toast adapter in `lib/i18n/toast.ts`. Keep customer and item names as user data.
-  Run `npm run i18n:mobile` after dictionary changes; both Android apps use the same
+  Run `npm run i18n:mobile` after dictionary changes; the Android app uses the same
   dictionary and translate nested system descriptions as well as interpolated messages.
   Authored academy and release-note paragraphs live in `lib/i18n/content-en.json`;
   add English paragraphs there when publishing new product documentation. Public lesson
