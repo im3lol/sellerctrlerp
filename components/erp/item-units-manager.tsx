@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n/client";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/i18n/toast";
 import { getItemUnitsAction, saveItemUnitsAction, type ItemUnitRow } from "@/app/actions/erp/item-units";
+import { createUnitOfMeasureAction } from "@/app/actions/erp/units-of-measure";
 import { validateUnitSet } from "@/lib/erp/item-units";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -14,6 +15,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/icon";
 import { CellCombobox } from "@/components/erp/cell-combobox";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type Draft = { key: string; uomId: string; label: string; factor: string; isBase: boolean; barcode: string; inUse: boolean };
 
@@ -34,8 +37,11 @@ export function ItemUnitsManager({ itemId, canEdit }: { itemId: string; canEdit:
   const [rows, setRows] = useState<Draft[]>([]);
   const [allUoms, setAllUoms] = useState<{ id: string; label: string }[]>([]);
   const [baseLabel, setBaseLabel] = useState("");
+  const [suggestedBaseUomId, setSuggestedBaseUomId] = useState("");
   const [loading, setLoading] = useState(true);
   const [pending, start] = useTransition();
+  const [newUnitRowKey, setNewUnitRowKey] = useState<string | null>(null);
+  const [newUnitName, setNewUnitName] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -47,16 +53,21 @@ export function ItemUnitsManager({ itemId, canEdit }: { itemId: string; canEdit:
       setRows((r.units ?? []).map(toDraft));
       setAllUoms(r.allUoms ?? []);
       setBaseLabel(r.baseLabel ?? "");
+      setSuggestedBaseUomId(r.suggestedBaseUomId ?? "");
     })();
     return () => { alive = false; };
   }, [itemId, t]);
 
   const addRow = () =>
-    setRows((rs) => [...rs, {
-      key: `new-${Date.now()}`, uomId: "", label: "", factor: "",
-      // The first row a user adds is the base — that is what they almost always mean.
-      isBase: rs.length === 0, barcode: "", inUse: false,
-    }]);
+    setRows((rs) => {
+      const isBase = rs.length === 0;
+      const suggested = isBase ? allUoms.find((u) => u.id === suggestedBaseUomId) : undefined;
+      return [...rs, {
+        key: `new-${Date.now()}`, uomId: suggested?.id ?? "", label: suggested?.label ?? "", factor: isBase ? "1" : "",
+        // The first row a user adds is the base — that is what they almost always mean.
+        isBase, barcode: "", inUse: false,
+      }];
+    });
 
   const patch = (key: string, p: Partial<Draft>) =>
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)));
@@ -65,6 +76,30 @@ export function ItemUnitsManager({ itemId, canEdit }: { itemId: string; canEdit:
 
   const setBase = (key: string) =>
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, isBase: true, factor: "1" } : { ...r, isBase: false })));
+
+  const openNewUnit = (key: string, name: string) => {
+    setNewUnitRowKey(key);
+    setNewUnitName(name);
+  };
+
+  const createUnit = () => {
+    const nameAr = newUnitName.trim();
+    if (!nameAr) return toast.error(t("اكتب اسم الوحدة أولاً"));
+    const rowKey = newUnitRowKey;
+    if (!rowKey) return;
+    start(async () => {
+      const res = await createUnitOfMeasureAction({ nameAr });
+      if (!res.ok || !res.id || !res.label) {
+        toast.error(res.error ?? t("تعذّر الحفظ"));
+        return;
+      }
+      setAllUoms((units) => units.some((unit) => unit.id === res.id) ? units : [...units, { id: res.id!, label: res.label! }]);
+      patch(rowKey, { uomId: res.id, label: res.label });
+      setNewUnitRowKey(null);
+      setNewUnitName("");
+      toast.success(t("تمت إضافة الوحدة"));
+    });
+  };
 
   const save = () => {
     const units = rows
@@ -116,7 +151,7 @@ export function ItemUnitsManager({ itemId, canEdit }: { itemId: string; canEdit:
               <TableHeader>
                 <TableRow>
                   <TableHead className="text-start">{t("الوحدة")}</TableHead>
-                  <TableHead className="text-start">{t("المعامل")}</TableHead>
+                  <TableHead className="text-start">{baseLabel && baseLabel !== "الوحدة الأساسية" ? fill(t("كام {0} في الوحدة"), [baseLabel]) : t("عدد القطع في الوحدة")}</TableHead>
                   <TableHead className="text-start">{t("باركود الوحدة")}</TableHead>
                   <TableHead className="text-start">{t("أساسية")}</TableHead>
                   {canEdit && <TableHead className="w-10" />}
@@ -132,6 +167,8 @@ export function ItemUnitsManager({ itemId, canEdit }: { itemId: string; canEdit:
                           options={allUoms.map((u) => ({ id: u.id, label: u.label }))}
                           onSelect={(id, label) => patch(r.key, { uomId: id, label })}
                           placeholder={t("اختر الوحدة…")}
+                          onCreate={(typed) => openNewUnit(r.key, typed)}
+                          createLabel={t("إضافة وحدة جديدة…")}
                         />
                       ) : (
                         <span className="font-medium">{r.label || "—"}</span>
@@ -187,7 +224,33 @@ export function ItemUnitsManager({ itemId, canEdit }: { itemId: string; canEdit:
             {t("الوحدات المقفولة اتسجّلت عليها مستندات — تعديل معاملها كان هيغيّر كميات محفوظة بأثر رجعي.")}
           </p>
         )}
+        {rows.length === 1 && rows[0].isBase && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            {t("بتشتري الصنف ده بالعلبة أو الكرتونة؟ ضيف الوحدة هنا وحدد فيها كام قطعة.")}
+          </p>
+        )}
       </CardContent>
+      <Dialog open={newUnitRowKey !== null} onOpenChange={(open) => { if (!open) setNewUnitRowKey(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{t("إضافة وحدة جديدة…")}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label>{t("اسم الوحدة بالعربي")}</Label>
+            <Input
+              autoFocus
+              value={newUnitName}
+              placeholder={t("مثال: كرتونة")}
+              onChange={(event) => setNewUnitName(event.target.value)}
+              onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); createUnit(); } }}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setNewUnitRowKey(null)} disabled={pending}>{t("إلغاء")}</Button>
+            <Button onClick={createUnit} disabled={pending}>{pending ? t("جارٍ الحفظ…") : t("حفظ واختيار")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
