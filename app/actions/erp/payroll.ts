@@ -309,42 +309,47 @@ export async function confirmPayrollRunAction(id: string): Promise<ActionState> 
 
     const now = new Date();
 
-    await db.transaction(async (tx) => {
-      // Auto-create standard payroll GL accounts if they don't exist
-      const salaryExpId = await ensureAccount(tx, auth.orgId, "5401", "مرتبات وأجور",       "EXPENSE",   "DEBIT");
-      const benefitsId  = await ensureAccount(tx, auth.orgId, "5402", "بدلات ومزايا",        "EXPENSE",   "DEBIT");
-      const payableId   = await ensureAccount(tx, auth.orgId, "2201", "مرتبات مستحقة الدفع", "LIABILITY", "CREDIT");
-      const deductId    = await ensureAccount(tx, auth.orgId, "2202", "استقطاعات مستحقة",    "LIABILITY", "CREDIT");
+    try {
+      await db.transaction(async (tx) => {
+        // Auto-create standard payroll GL accounts if they don't exist
+        const salaryExpId = await ensureAccount(tx, auth.orgId, "5401", "مرتبات وأجور",       "EXPENSE",   "DEBIT");
+        const benefitsId  = await ensureAccount(tx, auth.orgId, "5402", "بدلات ومزايا",        "EXPENSE",   "DEBIT");
+        const payableId   = await ensureAccount(tx, auth.orgId, "2201", "مرتبات مستحقة الدفع", "LIABILITY", "CREDIT");
+        const deductId    = await ensureAccount(tx, auth.orgId, "2202", "استقطاعات مستحقة",    "LIABILITY", "CREDIT");
 
-      const totalBasic     = n(run.totalGross) - n(run.totalAllowances);
-      const totalAllowance = n(run.totalAllowances);
-      const totalNet       = n(run.totalNet);
-      const totalDed       = n(run.totalDeductions);
+        const totalBasic     = n(run.totalGross) - n(run.totalAllowances);
+        const totalAllowance = n(run.totalAllowances);
+        const totalNet       = n(run.totalNet);
+        const totalDed       = n(run.totalDeductions);
 
-      const postLines = [
-        { accountId: salaryExpId, debit: totalBasic,     credit: 0,            description: "أجور أساسية" },
-        ...(totalAllowance > 0 ? [{ accountId: benefitsId, debit: totalAllowance, credit: 0, description: "بدلات ومزايا" }] : []),
-        { accountId: payableId,   debit: 0,               credit: totalNet,     description: "صافي مستحق للموظفين" },
-        ...(totalDed > 0 ? [{ accountId: deductId, debit: 0, credit: totalDed, description: "استقطاعات ضريبية وتأمينات" }] : []),
-      ];
+        const postLines = [
+          { accountId: salaryExpId, debit: totalBasic,     credit: 0,            description: "أجور أساسية" },
+          ...(totalAllowance > 0 ? [{ accountId: benefitsId, debit: totalAllowance, credit: 0, description: "بدلات ومزايا" }] : []),
+          { accountId: payableId,   debit: 0,               credit: totalNet,     description: "صافي مستحق للموظفين" },
+          ...(totalDed > 0 ? [{ accountId: deductId, debit: 0, credit: totalDed, description: "استقطاعات ضريبية وتأمينات" }] : []),
+        ];
 
-      const period = `${run.periodStart.toLocaleDateString("ar-EG-u-nu-latn", { month: "long", year: "numeric" })}`;
-      const jeId = await postEntry(tx, {
-        orgId: auth.orgId,
-        date: run.paymentDate ?? now,
-        sourceType: "PAYROLL_RUN",
-        sourceId: run.id,
-        description: `مسير الرواتب — ${period}`,
-        journalType: "GENERAL",
-        userId: auth.userId,
-        lines: postLines,
+        const period = `${run.periodStart.toLocaleDateString("ar-EG-u-nu-latn", { month: "long", year: "numeric" })}`;
+        const jeId = await postEntry(tx, {
+          orgId: auth.orgId,
+          date: run.paymentDate ?? now,
+          sourceType: "PAYROLL_RUN",
+          sourceId: run.id,
+          description: `مسير الرواتب — ${period}`,
+          journalType: "GENERAL",
+          userId: auth.userId,
+          lines: postLines,
+        });
+
+        await tx
+          .update(payrollRuns)
+          .set({ status: "POSTED", journalEntryId: jeId, postedById: auth.userId, postedAt: now, updatedAt: now })
+          .where(eq(payrollRuns.id, run.id));
       });
-
-      await tx
-        .update(payrollRuns)
-        .set({ status: "POSTED", journalEntryId: jeId, postedById: auth.userId, postedAt: now, updatedAt: now })
-        .where(eq(payrollRuns.id, run.id));
-    });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "تعذّر ترحيل مسير الرواتب";
+      return { error: msg.includes("unique") || msg.includes("23505") ? "مسير الرواتب مُرحّل بالفعل" : msg };
+    }
 
     revalidatePath("/hr/payroll");
     revalidatePath(`/hr/payroll/${run.number}`);
