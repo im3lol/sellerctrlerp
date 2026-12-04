@@ -422,6 +422,13 @@ export async function reversePurchaseReturnAction(id: string): Promise<ActionSta
               .set({ balanceDue: sql`${purchaseInvoices.balanceDue} + ${total}` })
               .where(and(eq(purchaseInvoices.id, ret.purchaseInvoiceId), eq(purchaseInvoices.organizationId, auth.orgId)));
           }
+          if (ret.purchaseOrderId) {
+            const rLines = await tx.select({ itemId: purchaseReturnLines.itemId, quantity: purchaseReturnLines.quantity }).from(purchaseReturnLines).where(eq(purchaseReturnLines.purchaseReturnId, ret.id));
+            const poLines = await tx.select({ id: purchaseOrderLines.id, itemId: purchaseOrderLines.itemId }).from(purchaseOrderLines).where(eq(purchaseOrderLines.purchaseOrderId, ret.purchaseOrderId));
+            const poByItem = new Map(poLines.map((l) => [l.itemId, l]));
+            for (const l of rLines) { const pol = poByItem.get(l.itemId); if (pol) await tx.update(purchaseOrderLines).set({ invoicedQty: sql`LEAST(${purchaseOrderLines.quantity}, ${purchaseOrderLines.invoicedQty} + ${Number(l.quantity)})` }).where(eq(purchaseOrderLines.id, pol.id)); }
+            await recomputePurchaseOrderStatus(tx, ret.purchaseOrderId);
+          }
         }
         await tx.update(purchaseReturns).set({ status: "CANCELLED" }).where(eq(purchaseReturns.id, ret.id));
         await recordAudit(tx, { orgId: auth.orgId, userId: auth.userId, action: "CANCEL", entityType: "PURCHASE_RETURN", entityId: ret.id, entityNumber: ret.number, summary: `إلغاء مرتجع مشتريات ${ret.number}`, metadata: { total } });
