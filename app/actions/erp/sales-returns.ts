@@ -357,6 +357,18 @@ export async function confirmSalesReturnAction(id: string, opts?: ConfirmReturnO
           }
         }
 
+        // Give the billed quantity back to the order so credited goods can be re-invoiced.
+        if (ret.salesOrderId) {
+          const soLines = await tx.select({ id: salesOrderLines.id, itemId: salesOrderLines.itemId })
+            .from(salesOrderLines).where(eq(salesOrderLines.salesOrderId, ret.salesOrderId));
+          const soByItem = new Map(soLines.map((l) => [l.itemId, l]));
+          for (const l of lines) {
+            const sol = soByItem.get(l.itemId);
+            if (sol) await tx.update(salesOrderLines).set({ invoicedQty: sql`GREATEST(0, ${salesOrderLines.invoicedQty} - ${l.quantity})` }).where(eq(salesOrderLines.id, sol.id));
+          }
+          await recomputeSalesOrderStatus(tx, ret.salesOrderId);
+        }
+
         // The credit note reduces what the customer owes, so it has to move BOTH
         // representations of that debt. customers.balance alone left salesInvoices
         // .balanceDue untouched, so a fully-returned invoice still showed its full
@@ -498,6 +510,16 @@ export async function reverseSalesReturnAction(id: string): Promise<ActionState>
             await tx.update(salesInvoices)
               .set({ balanceDue: sql`${salesInvoices.balanceDue} + ${total}` })
               .where(and(eq(salesInvoices.id, ret.salesInvoiceId), eq(salesInvoices.organizationId, auth.orgId)));
+          }
+          if (ret.salesInvoiceId && ret.salesOrderId) {
+            const rLines = await tx.select({ itemId: salesReturnLines.itemId, quantity: salesReturnLines.quantity }).from(salesReturnLines).where(eq(salesReturnLines.salesReturnId, ret.id));
+            const soLines = await tx.select({ id: salesOrderLines.id, itemId: salesOrderLines.itemId }).from(salesOrderLines).where(eq(salesOrderLines.salesOrderId, ret.salesOrderId));
+            const soByItem = new Map(soLines.map((l) => [l.itemId, l]));
+            for (const l of rLines) {
+              const sol = soByItem.get(l.itemId);
+              if (sol) await tx.update(salesOrderLines).set({ invoicedQty: sql`LEAST(${salesOrderLines.quantity}, ${salesOrderLines.invoicedQty} + ${Number(l.quantity)})` }).where(eq(salesOrderLines.id, sol.id));
+            }
+            await recomputeSalesOrderStatus(tx, ret.salesOrderId);
           }
         }
         await tx.update(salesReturns).set({ status: "CANCELLED" }).where(eq(salesReturns.id, ret.id));
