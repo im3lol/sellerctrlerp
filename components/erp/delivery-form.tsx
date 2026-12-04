@@ -15,7 +15,7 @@ import { CellCombobox } from "@/components/erp/cell-combobox";
 import { PaginatedTableRows } from "@/components/erp/paginated-table-rows";
 import { selectCls } from "@/lib/utils";
 
-type Customer = { id: string; nameAr: string };
+type Customer = { id: string; nameAr: string; code?: string | null };
 type Warehouse = { id: string; nameAr: string };
 type OpenOrder = { id: string; number: string; customerId: string | null; dateLabel: string };
 type Line = DeliverableLine & { warehouseId: string; now: string };
@@ -44,7 +44,7 @@ export function DeliveryForm({
   const mktLabel = channel === "AMAZON" ? "ASIN" : channel === "NOON" ? t("كود نون") : "";
 
   const customerOrders = useMemo(() => openOrders.filter((o) => o.customerId === customerId), [openOrders, customerId]);
-  const customerOptions = useMemo(() => customers.map((c) => ({ id: c.id, label: t(c.nameAr) })), [customers, t]);
+  const customerOptions = useMemo(() => customers.map((c) => ({ id: c.id, label: t(c.nameAr), hint: c.code ?? undefined })), [customers, t]);
   const customerLabelById = useMemo(() => new Map(customerOptions.map((o) => [o.id, o.label])), [customerOptions]);
 
   const onCustomer = (id: string) => { setCustomerId(id); setOrderId(""); setLines([]); };

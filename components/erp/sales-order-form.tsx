@@ -26,7 +26,7 @@ import { lineVat } from "@/lib/erp/vat";
 import { selectCls } from "@/lib/utils";
 import { getCustomerPricesAction } from "@/app/actions/erp/price-lists";
 
-type Customer = { id: string; nameAr: string };
+type Customer = { id: string; nameAr: string; code?: string | null };
 type Item = { id: string; nameAr: string | null; sellPrice: string | null; code?: string | null; image?: string | null };
 // `priceEdited` marks a price the user typed — the customer's price list never
 // overwrites one of those, however the customer or the line changes afterwards.
@@ -104,7 +104,7 @@ export function SalesOrderForm({ customers, items, orgName, vatRate, defaultCust
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickName, setQuickName] = useState("");
   const allCustomers = useMemo(() => [...customers, ...newCustomers], [customers, newCustomers]);
-  const customerOptions = useMemo(() => allCustomers.map((c) => ({ id: c.id, label: t(c.nameAr) })), [allCustomers, t]);
+  const customerOptions = useMemo(() => allCustomers.map((c) => ({ id: c.id, label: t(c.nameAr), hint: c.code ?? undefined })), [allCustomers, t]);
   const customerLabelById = useMemo(() => new Map(customerOptions.map((o) => [o.id, o.label])), [customerOptions]);
 
   const setLine = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));

@@ -23,7 +23,7 @@ import { SortableLineRows } from "@/components/erp/sortable-line-rows";
 import type { ItemSearchResult } from "@/app/actions/erp/item-search";
 import { lineVat } from "@/lib/erp/vat";
 
-type Customer = { id: string; nameAr: string };
+type Customer = { id: string; nameAr: string; code?: string | null };
 type Item = { id: string; nameAr: string | null; sellPrice: string | null; code?: string | null; image?: string | null };
 type Line = { itemId: string; quantity: number; unitPrice: number; discountAmount: number };
 // The line's row-editor id: purely client-side (React key + drag identity for
@@ -65,7 +65,7 @@ export function QuotationForm({ customers, items, orgName, vatRate, initial }: {
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickName, setQuickName] = useState("");
   const allCustomers = useMemo(() => [...customers, ...newCustomers], [customers, newCustomers]);
-  const custOptions = useMemo(() => allCustomers.map((c) => ({ id: c.id, label: t(c.nameAr) })), [allCustomers, t]);
+  const custOptions = useMemo(() => allCustomers.map((c) => ({ id: c.id, label: t(c.nameAr), hint: c.code ?? undefined })), [allCustomers, t]);
   const custLabel = useMemo(() => new Map(custOptions.map((o) => [o.id, o.label])), [custOptions]);
 
   const setLine = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));

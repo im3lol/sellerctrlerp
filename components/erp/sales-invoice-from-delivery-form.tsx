@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { CellCombobox } from "@/components/erp/cell-combobox";
 import { selectCls } from "@/lib/utils";
 
-type Customer = { id: string; nameAr: string };
+type Customer = { id: string; nameAr: string; code?: string | null };
 type BillableDelivery = { id: string; number: string; customerId: string | null; dateLabel: string };
 type CurrencyOption = { code: string; nameAr: string; isBase: boolean; exchangeRate: string };
 
@@ -55,7 +55,7 @@ export function SalesInvoiceFromDeliveryForm({
   };
 
   const customerDeliveries = useMemo(() => deliveries.filter((d) => d.customerId === customerId), [deliveries, customerId]);
-  const customerOptions = useMemo(() => customers.map((c) => ({ id: c.id, label: t(c.nameAr) })), [customers, t]);
+  const customerOptions = useMemo(() => customers.map((c) => ({ id: c.id, label: t(c.nameAr), hint: c.code ?? undefined })), [customers, t]);
   const customerLabelById = useMemo(() => new Map(customerOptions.map((o) => [o.id, o.label])), [customerOptions]);
 
   const onCustomer = (id: string) => { setCustomerId(id); setDeliveryId(""); setPreview(null); };

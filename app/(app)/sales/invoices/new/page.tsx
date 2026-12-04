@@ -12,7 +12,7 @@ export default async function NewSalesInvoicePage() {
   const t = await getT();
   return loadErpPage("sales.create", async ({ orgId }) => {
     const [custRows, org, dns, billed, currRows, rateRows] = await Promise.all([
-      db.select({ id: customers.id, nameAr: customers.nameAr }).from(customers)
+      db.select({ id: customers.id, nameAr: customers.nameAr, code: customers.code }).from(customers)
         .where(eq(customers.organizationId, orgId)).orderBy(asc(customers.code)),
       db.select({ nameAr: organizations.nameAr }).from(organizations).where(eq(organizations.id, orgId)).limit(1),
       db.select({ id: deliveryNotes.id, number: deliveryNotes.number, customerId: deliveryNotes.customerId, date: deliveryNotes.date })

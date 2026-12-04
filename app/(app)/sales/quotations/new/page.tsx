@@ -10,7 +10,7 @@ export default async function NewQuotationPage() {
   const t = await getT();
   return loadErpPage("sales.view", async ({ orgId }) => {
     const [custList, itemList, org] = await Promise.all([
-      db.select({ id: customers.id, nameAr: customers.nameAr }).from(customers)
+      db.select({ id: customers.id, nameAr: customers.nameAr, code: customers.code }).from(customers)
         .where(eq(customers.organizationId, orgId)).orderBy(asc(customers.code)),
       db.select({ id: items.id, nameAr: items.nameAr, sellPrice: items.sellPrice, code: items.code, image: items.image }).from(items)
         .where(and(eq(items.organizationId, orgId), eq(items.isActive, true))).orderBy(asc(items.code)),
