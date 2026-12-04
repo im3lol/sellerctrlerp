@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useT } from "@/lib/i18n/client";
 import { DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
@@ -31,9 +31,13 @@ export function SortableLineRows<T extends { id: string }>({
   clipboard?: LinePaste;
 }) {
   const t = useT();
+  const dndId = useId();
   const [page, setPage] = useState(0);
+  const [accessibilityContainer, setAccessibilityContainer] = useState<Element | null>(null);
   const pages = Math.max(1, Math.ceil(items.length / pageSize));
   const safePage = Math.min(page, pages - 1);
+
+  useEffect(() => { setAccessibilityContainer(document.body); }, []);
 
   // Snap to the page holding the new row when a line is added; clamp back after a shrink.
   const prevLen = useRef(items.length);
@@ -69,7 +73,7 @@ export function SortableLineRows<T extends { id: string }>({
 
   return (
     <>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <DndContext id={dndId} sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} accessibility={{ container: accessibilityContainer ?? undefined }}>
         <SortableContext items={pageItems.map((it) => it.id)} strategy={verticalListSortingStrategy}>
           {pageItems.map((item, i) => {
             const realIndex = start + i;
