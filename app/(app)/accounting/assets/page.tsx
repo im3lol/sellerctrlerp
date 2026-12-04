@@ -14,7 +14,7 @@ import { FilterBar, filterFieldCls } from "@/components/erp/filter-bar";
 
 const fmt = (n: number) =>
   n.toLocaleString("ar-EG-u-nu-latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const dt = (d: Date, locale: Locale) => new Date(d).toLocaleDateString(locale === "en" ? "en-GB" : "ar-EG");
+const dt = (d: Date, locale: Locale) => new Date(d).toLocaleDateString(locale === "en" ? "en-GB" : "ar-EG-u-nu-latn");
 
 const CATEGORIES: Record<string, string> = {
   BUILDING: "مباني", VEHICLE: "مركبات", EQUIPMENT: "معدات",

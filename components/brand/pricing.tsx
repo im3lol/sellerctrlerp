@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 export type PlanCard = { name: string; priceMonthly: number; priceAnnual: number; maxUsers: number | null; storageGb: number | null; modules: string[] };
 
-const egp = (n: number, locale: Locale) => n.toLocaleString(locale === "en" ? "en-US" : "ar-EG");
+const egp = (n: number, locale: Locale) => n.toLocaleString(locale === "en" ? "en-US" : "ar-EG-u-nu-latn");
 // Effective monthly price and % saved when paying annually.
 const effMonthly = (p: PlanCard, annual: boolean) => (annual ? Math.round(p.priceAnnual / 12) : p.priceMonthly);
 const discountPct = (p: PlanCard) => (p.priceMonthly > 0 ? Math.round((1 - p.priceAnnual / (p.priceMonthly * 12)) * 100) : 0);

@@ -21,8 +21,8 @@ import { selectCls } from "@/lib/utils";
 export type PlanCard = { id: string; name: string; priceMonthly: number; priceAnnual: number; enabledModules: string[]; maxUsers: number | null; storageGb: number | null };
 export type Account = { orgName: string; userName: string; email: string };
 
-const egp = (n: number, locale: Locale) => (locale === "en" ? `${n.toLocaleString("en-US")} EGP` : `${n.toLocaleString("ar-EG")} ج.م`);
-const cap = (n: number | null, unit: string, t: T, locale: Locale) => (n == null ? t("بلا حد") : `${n.toLocaleString(locale === "en" ? "en-US" : "ar-EG")} ${t(unit)}`);
+const egp = (n: number, locale: Locale) => (locale === "en" ? `${n.toLocaleString("en-US")} EGP` : `${n.toLocaleString("ar-EG-u-nu-latn")} ج.م`);
+const cap = (n: number | null, unit: string, t: T, locale: Locale) => (n == null ? t("بلا حد") : `${n.toLocaleString(locale === "en" ? "en-US" : "ar-EG-u-nu-latn")} ${t(unit)}`);
 // Effective monthly price + % saved when billed annually.
 const effMonthly = (p: PlanCard, annual: boolean) => (annual ? Math.round(p.priceAnnual / 12) : p.priceMonthly);
 const discountPct = (p: PlanCard) => (p.priceMonthly > 0 ? Math.round((1 - p.priceAnnual / (p.priceMonthly * 12)) * 100) : 0);

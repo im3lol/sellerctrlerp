@@ -121,9 +121,9 @@ function AgingTable({
                   <div className="text-xs text-muted-foreground">{r.partyCode}</div>
                 </td>
                 <td className="font-mono text-xs">{r.number}</td>
-                <td className="text-xs">{formatErpDate(r.date, locale === "en" ? "en-GB" : "ar-EG")}</td>
+                <td className="text-xs">{formatErpDate(r.date, locale === "en" ? "en-GB" : "ar-EG-u-nu-latn")}</td>
                 <td className="text-xs">
-                  {r.dueDate ? formatErpDate(r.dueDate, locale === "en" ? "en-GB" : "ar-EG") : "—"}
+                  {r.dueDate ? formatErpDate(r.dueDate, locale === "en" ? "en-GB" : "ar-EG-u-nu-latn") : "—"}
                 </td>
                 <td className="tabular-nums text-xs">{fmt(r.totalAmount)}</td>
                 <td className="tabular-nums font-semibold">{fmt(r.balanceDue)}</td>

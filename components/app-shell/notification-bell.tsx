@@ -12,7 +12,7 @@ import { useLocale, useT } from "@/lib/i18n/client";
 
 const int = (n: number) => n.toLocaleString("ar-EG-u-nu-latn");
 function ago(iso: string, locale: Locale): string {
-  const rtf = new Intl.RelativeTimeFormat(locale === "en" ? "en" : "ar-EG", { numeric: "auto" });
+  const rtf = new Intl.RelativeTimeFormat(locale === "en" ? "en" : "ar-EG-u-nu-latn", { numeric: "auto" });
   const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
   if (s < 60) return locale === "en" ? "now" : "الآن";
   const m = Math.round(s / 60); if (m < 60) return rtf.format(-m, "minute");

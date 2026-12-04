@@ -38,3 +38,15 @@ describe("ERP display timezone", () => {
     expect(formatErpDate("2026-10-24", "en-GB", { year: "numeric", month: "2-digit", day: "2-digit" })).toBe("24/10/2026");
   });
 });
+
+describe("Latin digits in Arabic", () => {
+  it("formatErpDate never renders Arabic-Indic digits", () => {
+    const s = formatErpDate("2026-02-01T10:00:00Z", "ar-EG");
+    expect(s).toMatch(/2026/);
+    expect(s).not.toMatch(/[٠-٩]/);
+  });
+  it("formatErpDateTime never renders Arabic-Indic digits", () => {
+    const s = formatErpDateTime("2026-02-01T10:00:00Z", "ar-EG", { hour: "2-digit", minute: "2-digit" });
+    expect(s).not.toMatch(/[٠-٩]/);
+  });
+});

@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { initXpayElements } from "@/lib/saas/xpay-elements";
 
 const BRAND_PRIMARY = "#0A33D1"; // ponytail: SellerCtrl blue — matches --primary; change here if the brand color moves
-const egp = (n: number, locale: Locale) => (locale === "en" ? `${n.toLocaleString("en-US")} EGP` : `${n.toLocaleString("ar-EG")} ج.م`);
+const egp = (n: number, locale: Locale) => (locale === "en" ? `${n.toLocaleString("en-US")} EGP` : `${n.toLocaleString("ar-EG-u-nu-latn")} ج.م`);
 
 type Checkout = { confirm: (o: Record<string, unknown>) => Promise<{ type: "success" | "error"; error?: { message?: string } }> };
 type Stashed = { clientSecret: string; publishableKey: string; planName: string; amount: number; interval: string };
