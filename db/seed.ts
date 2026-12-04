@@ -474,12 +474,19 @@ async function main() {
           supplierId: pi.supplierId, warehouseId: pi.warehouseId, purchaseInvoiceId: pi.id, totalAmount: String(total), notes: "صنف غير مطابق",
         }).returning({ id: purchaseReturns.id });
         await tx.insert(purchaseReturnLines).values({ purchaseReturnId: ret.id, itemId: demoItemId, quantity: String(qty), unitPrice: String(price), totalAmount: String(net) });
-        await postStockMovement(tx, { orgId: org.id, itemId: demoItemId, warehouseId: pi.warehouseId, type: "OUT", quantity: qty, unitCost: price, date: new Date(2026, 2, 20), referenceType: "PURCHASE_RETURN", referenceId: ret.id, reason: "مرتجع شراء" });
+        const mv = await postStockMovement(tx, { orgId: org.id, itemId: demoItemId, warehouseId: pi.warehouseId, type: "OUT", quantity: qty, unitCost: price, date: new Date(2026, 2, 20), referenceType: "PURCHASE_RETURN", referenceId: ret.id, reason: "مرتجع شراء" });
+        // Stock leaves at its real cost; the price-vs-cost gap is a purchase-return variance (same as purchase-returns.ts).
+        const cost = r2(mv.totalCost);
+        const variance = r2(net - cost);
         const gl = [
           { accountId: A["2101"], debit: total, credit: 0, description: "إشعار مدين PI-2026-0002" },
-          { accountId: A["1104"], debit: 0, credit: net, description: "إرجاع مخزون PR-2026-0001" },
+          { accountId: A["1104"], debit: 0, credit: cost, description: "إرجاع مخزون PR-2026-0001" },
         ];
         if (tax > 0) gl.push({ accountId: A["1107"], debit: 0, credit: tax, description: "عكس ضريبة مدخلات" });
+        const varGain = A["5302"] ?? A["4201"];
+        const varLoss = A["5302"] ?? A["5301"];
+        if (variance > 0 && varGain) gl.push({ accountId: varGain, debit: 0, credit: variance, description: "فرق سعر مرتجع PR-2026-0001" });
+        else if (variance < 0 && varLoss) gl.push({ accountId: varLoss, debit: -variance, credit: 0, description: "فرق سعر مرتجع PR-2026-0001" });
         await postEntry(tx, { orgId: org.id, date: new Date(2026, 2, 20), sourceType: "PURCHASE_RETURN", sourceId: ret.id, description: "مرتجع مشتريات PR-2026-0001", journalType: "PURCHASE", lines: gl });
         await tx.update(suppliers).set({ balance: sql`${suppliers.balance} - ${total}` }).where(eq(suppliers.id, pi.supplierId));
       });
