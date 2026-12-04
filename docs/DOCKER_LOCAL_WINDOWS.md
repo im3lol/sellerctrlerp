@@ -32,7 +32,8 @@ The local override pins the community-maintained `pgsty/minio` and `pgsty/mc`
 images by digest because the original MinIO images could not be pulled from
 Docker Hub or Quay. See https://hub.docker.com/r/pgsty/minio and
 https://hub.docker.com/r/pgsty/mc for their provenance and compatibility notes.
-Production Compose defaults are unchanged. The local override sets the application
+The base Compose file now uses the same public MinIO-compatible image release tags;
+the local override retains its digest pins. The local override sets the application
 origin to localhost and starts only the requested services.
 
 Review validation: the production build and its TypeScript check passed. Vitest

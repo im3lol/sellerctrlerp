@@ -75,7 +75,8 @@ export default auth((req) => {
     path.startsWith("/sounds"); // static notification chimes — no auth needed
 
   // Keep business screens on the app host; never redirect API calls or POST bodies.
-  if (isMarketingHost && !isPublic && !path.startsWith("/api/") && (!req.method || req.method === "GET" || req.method === "HEAD")) {
+  // Single-host setups (local dev, APP_URL == MARKETING_URL) would redirect to themselves forever.
+  if (isMarketingHost && marketingOrigin.host !== appOrigin.host && !isPublic && !path.startsWith("/api/") && (!req.method || req.method === "GET" || req.method === "HEAD")) {
     return Response.redirect(new URL(path + nextUrl.search, appOrigin), 302);
   }
 
