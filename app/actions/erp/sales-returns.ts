@@ -230,6 +230,7 @@ export async function confirmSalesReturnAction(id: string, opts?: ConfirmReturnO
             .where(and(eq(salesReturns.deliveryNoteId, dn.id), eq(salesReturns.status, "POSTED")));
           const returnedByItem = new Map<string, number>();
           for (const l of prior) returnedByItem.set(l.itemId, (returnedByItem.get(l.itemId) ?? 0) + Number(l.quantity));
+          let restockCost = 0;
           for (const l of rLines) {
             const remaining = (deliveredByItem.get(l.itemId) ?? 0) - (returnedByItem.get(l.itemId) ?? 0);
             if (Number(l.quantity) > remaining + 1e-9) throw new Error("الكمية المرتجعة أكبر من المتبقّي للصنف");
@@ -241,7 +242,8 @@ export async function confirmSalesReturnAction(id: string, opts?: ConfirmReturnO
             // a write-off books no IN — the cost becomes a 5301 loss below.
             if (plan.kind === "RESTOCK") {
               const wh = plan.warehouseId || whByItem.get(l.itemId) || dn.warehouseId;
-              await postStockMovement(tx, { orgId: auth.orgId, itemId: l.itemId, warehouseId: wh, type: "IN", quantity: q, unitCost: costOf(l), date: d, referenceType: "SALES_RETURN", referenceId: ret.id, reason: `مرتجع إذن صرف ${dn.number}` });
+              const r = await postStockMovement(tx, { orgId: auth.orgId, itemId: l.itemId, warehouseId: wh, type: "IN", quantity: q, unitCost: costOf(l), date: d, referenceType: "SALES_RETURN", referenceId: ret.id, reason: `مرتجع إذن صرف ${dn.number}` });
+              restockCost = round2(restockCost + r.totalCost);
             }
             const sol = soByItem.get(l.itemId);
             if (sol) await tx.update(salesOrderLines).set({ deliveredQty: sql`GREATEST(0, ${salesOrderLines.deliveredQty} - ${q})` }).where(eq(salesOrderLines.id, sol.id));
@@ -249,8 +251,8 @@ export async function confirmSalesReturnAction(id: string, opts?: ConfirmReturnO
           // RESTOCK: cost returns to inventory (Dr 1104 / Cr 5101, reversing COGS).
           // WRITE_OFF: cost is a damaged-goods loss (Dr 5301 / Cr 5101) — no inventory added.
           await postEntry(tx, { orgId: auth.orgId, date: d, sourceType: "SALES_RETURN", sourceId: ret.id, description: `مرتجع إذن صرف ${dn.number}`, journalType: "GENERAL", userId: auth.userId, lines: [
-            { accountId: plan.kind === "RESTOCK" ? A["1104"] : A["5301"], debit: net, credit: 0, description: plan.kind === "RESTOCK" ? `إرجاع مخزون ${ret.number}` : `تالف مرتجع ${ret.number}` },
-            { accountId: A["5101"], debit: 0, credit: net, description: `عكس ت.ب.م ${ret.number}` },
+            { accountId: plan.kind === "RESTOCK" ? A["1104"] : A["5301"], debit: plan.kind === "RESTOCK" ? restockCost : net, credit: 0, description: plan.kind === "RESTOCK" ? `إرجاع مخزون ${ret.number}` : `تالف مرتجع ${ret.number}` },
+            { accountId: A["5101"], debit: 0, credit: plan.kind === "RESTOCK" ? restockCost : net, description: `عكس ت.ب.م ${ret.number}` },
           ] });
           if (dn.salesOrderId) await recomputeSalesOrderStatus(tx, dn.salesOrderId);
           await tx.update(salesReturns).set({ status: "POSTED" }).where(eq(salesReturns.id, ret.id));

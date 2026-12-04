@@ -14,6 +14,7 @@ import {caseEvidence}from "./evidence";
 import {normalizeCode}from "@/lib/erp/amazon-import";
 import {physicalReceiptCapacity}from "./physical-proof";
 import {originalReceiptCost}from "./original-cost";
+import {round2}from "@/lib/erp/money";
 
 export type ReceiptDecision={lineId:string;quantity:string;movementId:string;warehouseId:string;
  condition:"SELLABLE"|"QUARANTINE"|"WRITE_OFF";location:"AMAZON"|"LOCAL";
@@ -103,13 +104,14 @@ export async function applyReturnReceipt(orgId:string,userId:string,caseId:strin
     notes:`Return workflow stock ${caseId}; original issue ${movement.id}; ${d.evidence}`});
   await db.insert(salesReturnLines).values({salesReturnId:id,itemId:line.itemId,quantity:d.quantity,unitPrice:String(cost),totalAmount:String(value)});
   const documents:{type:string;id:string}[]=[{type:"STOCK_RETURN",id}];
-  if(d.condition!=="WRITE_OFF"){
+  let restockCost=value;if(d.condition!=="WRITE_OFF"){
     const r=await postStockMovement(scope.tx,{orgId,itemId:line.itemId,warehouseId:d.warehouseId,type:"IN",quantity,unitCost:cost,date,
       batchNo:`return-receipt:${id}`,expiryDate:lots[0]?.expiryDate??null,referenceType:"SALES_RETURN",referenceId:id,reason:`Return receipt ${number}`});
+    restockCost=round2(r.totalCost);
     documents.push({type:"STOCK_MOVEMENT",id:r.movementId});
   }
   if(value){const jv=await postEntry(scope.tx,{orgId,date,sourceType:"SALES_RETURN",sourceId:id,description:`Stock receipt ${number}`,userId,
-    lines:[{accountId:d.condition==="WRITE_OFF"?A["5301"]:A["1104"],debit:value,credit:0},{accountId:A["5101"],debit:0,credit:value}]});documents.push({type:"JOURNAL",id:jv});}
+    lines:[{accountId:d.condition==="WRITE_OFF"?A["5301"]:A["1104"],debit:d.condition==="WRITE_OFF"?value:restockCost,credit:0},{accountId:A["5101"],debit:0,credit:d.condition==="WRITE_OFF"?value:restockCost}]});documents.push({type:"JOURNAL",id:jv});}
   return {state:{...state,lines:state.lines.map(l=>l.id===line.id?{...l,receivedQuantity:d.notReceived?l.receivedQuantity:decimal(scaled(l.receivedQuantity)+scaled(d.quantity)),
     waivedQuantity:d.notReceived?decimal(scaled(l.waivedQuantity)+scaled(d.quantity)):l.waivedQuantity,
     writtenOffQuantity:d.condition==="WRITE_OFF"?decimal(scaled(l.writtenOffQuantity)+scaled(d.quantity)):l.writtenOffQuantity}:l)},documents};

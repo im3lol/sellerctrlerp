@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
-import { round4 } from "@/lib/erp/money";
+import { round2, round4 } from "@/lib/erp/money";
 import { db } from "@/lib/db";
 import { stockMovements, stockBatches, stockMovementBatches, items, fiscalPeriods,warehouses } from "@/db/schema";
 import { nextDocumentNumber } from "@/lib/erp/sequence";
@@ -69,6 +69,20 @@ export type StockResult = {
   /** Which batches this movement touched (signed quantity per batch). */
   batchAllocations: BatchAllocation[];
 };
+
+/** Finalize a stock movement in whole piasters while preserving 4-dp quantities. */
+export function finalizeStockValueMovement(priorQty: number, priorValue: number, signedQty: number, valueDelta: number) {
+  const newQty = round4(priorQty + signedQty);
+  // A final issue must consume any piaster residual so zero stock has zero value.
+  const finalValueDelta = signedQty < 0 && Math.abs(newQty) < 1e-9 ? -priorValue : round2(valueDelta);
+  return {
+    valueDelta: finalValueDelta,
+    totalCost: round2(Math.abs(finalValueDelta)),
+    balanceQuantity: newQty,
+    balanceValue: round2(priorValue + finalValueDelta),
+  };
+}
+
 /** Next stock-movement number SM-YYYY-NNNN for the org (atomic). */
 async function nextNumber(tx: Tx, orgId: string, year: number): Promise<string> {
   return nextDocumentNumber(tx, orgId, "SM", year);
@@ -221,10 +235,10 @@ export async function postStockMovement(tx: Tx, input: StockInput): Promise<Stoc
     signedQty = Math.abs(input.quantity);
     if (input.allocations?.length) {
       inboundPinned = await loadPinned(tx, input.allocations); // restore exact lots at their cost
-      valueDelta = round4(inboundPinned.reduce((s, p) => s + p.qty * p.unitCost, 0));
+      valueDelta = round2(inboundPinned.reduce((s, p) => s + p.qty * p.unitCost, 0));
     } else {
       intakeCost = input.unitCost;
-      valueDelta = round4(signedQty * intakeCost);
+      valueDelta = round2(signedQty * intakeCost);
     }
     recordedUnitCost = signedQty > 0 ? round4(valueDelta / signedQty) : 0;
   } else if (input.type === "REVALUE") {
@@ -232,7 +246,7 @@ export async function postStockMovement(tx: Tx, input: StockInput): Promise<Stoc
     // Landed costs land here — freight billed after the goods were received has to
     // reach BOTH the ledger's balance_value and the lots, or the GL == ledger
     // reconciliation (/inventory/valuation) breaks.
-    const delta = round4(input.valueDelta ?? 0);
+    const delta = round2(input.valueDelta ?? 0);
     if (!delta) throw new Error("قيمة إعادة التقييم مطلوبة");
     if (priorQty <= 1e-9) throw new Error("لا يوجد مخزون متاح لتحميل التكلفة عليه");
     if (priorValue + delta < -1e-9) throw new Error("إعادة التقييم تجعل قيمة المخزون سالبة");
@@ -245,27 +259,28 @@ export async function postStockMovement(tx: Tx, input: StockInput): Promise<Stoc
     signedQty = -out;
     // FIFO lot costing: value = Σ(consumed lot qty × that lot's cost).
     outPlan = input.allocations?.length ? await loadPinned(tx, input.allocations) : await fefoPlan(tx, input.orgId, input.itemId, input.warehouseId, out);
-    const v = round4(outPlan.reduce((s, p) => s + p.qty * p.unitCost, 0));
-    valueDelta = -v;
-    recordedUnitCost = out > 1e-9 ? round4(v / out) : 0;
+    valueDelta = -round2(outPlan.reduce((s, p) => s + p.qty * p.unitCost, 0));
+    recordedUnitCost = out > 1e-9 ? round4(Math.abs(valueDelta) / out) : 0;
   } else {
     // ADJ: signed delta. Increase valued at unitCost (or WAC); decrease at FIFO lot cost.
     signedQty = input.quantity;
     if (signedQty >= 0) {
       intakeCost = input.unitCost ?? wac;
-      valueDelta = round4(signedQty * intakeCost);
-      recordedUnitCost = intakeCost;
+      valueDelta = round2(signedQty * intakeCost);
+      recordedUnitCost = signedQty > 0 ? round4(valueDelta / signedQty) : 0;
     } else {
       const out = -signedQty;
       outPlan = await fefoPlan(tx, input.orgId, input.itemId, input.warehouseId, out);
-      const v = round4(outPlan.reduce((s, p) => s + p.qty * p.unitCost, 0));
-      valueDelta = -v;
-      recordedUnitCost = round4(v / out);
+      valueDelta = -round2(outPlan.reduce((s, p) => s + p.qty * p.unitCost, 0));
+      recordedUnitCost = round4(Math.abs(valueDelta) / out);
     }
   }
 
-  const newQty = round4(priorQty + signedQty);
-  const newValue = round4(priorValue + valueDelta);
+  const finalValue = finalizeStockValueMovement(priorQty, priorValue, signedQty, valueDelta);
+  valueDelta = finalValue.valueDelta;
+  if (signedQty < 0) recordedUnitCost = round4(Math.abs(valueDelta) / Math.abs(signedQty));
+  const newQty = finalValue.balanceQuantity;
+  const newValue = finalValue.balanceValue;
   const number = await nextNumber(tx, input.orgId, input.date.getFullYear());
 
   const [row] = await tx
@@ -278,7 +293,7 @@ export async function postStockMovement(tx: Tx, input: StockInput): Promise<Stoc
       warehouseId: input.warehouseId,
       quantity: String(Math.abs(signedQty)),
       unitCost: String(round4(recordedUnitCost)),
-      totalCost: String(round4(Math.abs(valueDelta))),
+      totalCost: String(finalValue.totalCost),
       balanceQuantity: String(newQty),
       balanceValue: String(newValue),
       referenceType: input.referenceType ?? null,
@@ -339,7 +354,7 @@ export async function postStockMovement(tx: Tx, input: StockInput): Promise<Stoc
   return {
     movementId: row.id,
     unitCost: round4(recordedUnitCost),
-    totalCost: round4(Math.abs(valueDelta)),
+    totalCost: finalValue.totalCost,
     balanceQuantity: newQty,
     balanceValue: newValue,
     batchAllocations,
