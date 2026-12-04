@@ -1,10 +1,11 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { fill } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { and, eq } from "drizzle-orm";
 import { loadErpPage } from "@/lib/erp/org";
 import { db } from "@/lib/db";
-import { purchaseReturns, purchaseReturnLines, suppliers, items, purchaseInvoices, purchaseReceipts } from "@/db/schema";
+import { purchaseReturns, purchaseReturnLines, suppliers, items, purchaseInvoices, purchaseReceipts, journalEntries } from "@/db/schema";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -39,6 +40,15 @@ export default async function PurchaseReturnDetailPage({ params }: { params: Pro
     const [ret] = await db.select().from(purchaseReturns)
       .where(and(eq(purchaseReturns.number, raw), eq(purchaseReturns.organizationId, orgId))).limit(1);
     if (!ret) notFound();
+
+    const entries = ret.status === "POSTED"
+      ? await db.select({ number: journalEntries.number }).from(journalEntries)
+        .where(and(
+          eq(journalEntries.organizationId, orgId),
+          eq(journalEntries.sourceType, "PURCHASE_RETURN"),
+          eq(journalEntries.sourceId, ret.id),
+        ))
+      : [];
 
     const [[sup], lines, [pi], [grn], audit] = await Promise.all([
       ret.supplierId
@@ -81,6 +91,9 @@ export default async function PurchaseReturnDetailPage({ params }: { params: Pro
           <Field label={t("الحالة")}><Badge variant={st.variant}>{t(st.label)}</Badge></Field>
           <Field label={t("التاريخ")}>{dt(ret.date)}</Field>
           <Field label={t("الإجمالي")}>{fmt(ret.totalAmount)}</Field>
+          {entries.length > 0 && <Field label={t("القيد")}><div className="flex flex-col gap-1">{entries.map((entry) => (
+            <Link key={entry.number} href={`/accounting/journal/${encodeURIComponent(entry.number)}`} className="font-mono text-primary hover:underline" dir="ltr">{entry.number}</Link>
+          ))}</div></Field>}
         </div>
 
         <Card>

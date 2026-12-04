@@ -1,10 +1,11 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { fill } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { loadErpPage } from "@/lib/erp/org";
 import { db } from "@/lib/db";
-import { salesReturns, salesReturnLines, customers, items, salesInvoices, deliveryNotes, warehouses } from "@/db/schema";
+import { salesReturns, salesReturnLines, customers, items, salesInvoices, deliveryNotes, warehouses, journalEntries } from "@/db/schema";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -40,6 +41,15 @@ export default async function SalesReturnDetailPage({ params }: { params: Promis
     const [ret] = await db.select().from(salesReturns)
       .where(and(eq(salesReturns.number, raw), eq(salesReturns.organizationId, orgId))).limit(1);
     if (!ret) notFound();
+
+    const entries = ret.status === "POSTED"
+      ? await db.select({ number: journalEntries.number }).from(journalEntries)
+        .where(and(
+          eq(journalEntries.organizationId, orgId),
+          inArray(journalEntries.sourceType, ["SALES_RETURN", "SALES_RETURN_COGS"]),
+          eq(journalEntries.sourceId, ret.id),
+        ))
+      : [];
 
     const [[cust], lines, [si], [dn], audit] = await Promise.all([
       ret.customerId
@@ -90,6 +100,9 @@ export default async function SalesReturnDetailPage({ params }: { params: Promis
           <Field label={t("التاريخ")}>{dt(ret.date)}</Field>
           <Field label={t("الإجمالي")}>{fmt(ret.totalAmount)}</Field>
           <Field label={t("المصدر")}>{ret.channel ? ({ AMAZON: "أمازون", NOON: "نون", SHOPIFY: "شوبيفاي" } as Record<string, string>)[ret.channel] ?? ret.channel : "يدوي"}</Field>
+          {entries.length > 0 && <Field label={t("القيد")}><div className="flex flex-col gap-1">{entries.map((entry) => (
+            <Link key={entry.number} href={`/accounting/journal/${encodeURIComponent(entry.number)}`} className="font-mono text-primary hover:underline" dir="ltr">{entry.number}</Link>
+          ))}</div></Field>}
           {ret.disposition && (
             <Field label={t("حالة البضاعة")}>
               <Badge variant="outline" className={ret.disposition !== "SELLABLE" ? "border-destructive/40 text-destructive" : "border-emerald-500/40 text-emerald-600"}>
