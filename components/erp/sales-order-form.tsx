@@ -80,6 +80,10 @@ export function SalesOrderForm({ customers, items, orgName, vatRate, defaultCust
       ? initialLines.map((l) => ({ ...newLine(), itemId: l.itemId, quantity: l.quantity, unitPrice: l.unitPrice, discountAmount: l.discountAmount }))
       : [newLine()],
   );
+  // Keep an in-progress quantity as text so clearing the field does not immediately
+  // render the numeric fallback (0) back into it before the next keystroke.
+  const [quantityDrafts, setQuantityDrafts] = useState<Record<string, string>>({});
+  const setLine = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
 
   // Editing: load each seeded line's warehouse stock once so the warehouse picker shows
   // options + on-hand, keeping the stored warehouse selected.
@@ -107,7 +111,16 @@ export function SalesOrderForm({ customers, items, orgName, vatRate, defaultCust
   const customerOptions = useMemo(() => allCustomers.map((c) => ({ id: c.id, label: t(c.nameAr), hint: c.code ?? undefined })), [allCustomers, t]);
   const customerLabelById = useMemo(() => new Map(customerOptions.map((o) => [o.id, o.label])), [customerOptions]);
 
-  const setLine = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
+  const normalizeQuantity = (value: string) => Math.max(0, Math.trunc(Number(value) || 0));
+  const commitQuantity = (i: number, id: string) => {
+    const value = quantityDrafts[id];
+    if (value === undefined) return;
+    setLine(i, { quantity: normalizeQuantity(value) });
+    setQuantityDrafts((drafts) => {
+      const { [id]: _removed, ...rest } = drafts;
+      return rest;
+    });
+  };
   const clipboard = useLinePaste({ rows: lines, setRows: setLines, newRow: newLine, context: customerId,
     columns: [{ key: "itemId", kind: "item" }, { key: "quantity", kind: "number", integer: true }, { key: "unitPrice", kind: "number" }, { key: "discountAmount", kind: "number" }],
     apply: (row, values, item) => ({ ...row,
@@ -201,14 +214,17 @@ export function SalesOrderForm({ customers, items, orgName, vatRate, defaultCust
   }, [lines, vatRate, applyVat, shippingAmount]);
 
   const submit = () => {
+    const normalizedLines = lines.map((l) => quantityDrafts[l.id] === undefined
+      ? l
+      : { ...l, quantity: normalizeQuantity(quantityDrafts[l.id]) });
     if (!customerId) return toast.error("اختر العميل");
     if (channel !== "MANUAL" && !externalOrderId.trim()) return toast.error("أدخل رقم الطلب");
-    if (lines.some((l) => !l.itemId)) return toast.error("اختر الصنف في كل بند");
+    if (normalizedLines.some((l) => !l.itemId)) return toast.error("اختر الصنف في كل بند");
     start(async () => {
       const body = {
         customerId, date, dueDate: dueDate || undefined, notes,
         channel, externalOrderId: externalOrderId.trim() || undefined, shippingAmount: Number(shippingAmount) || 0,
-        lines: lines.map((l) => ({ itemId: l.itemId, warehouseId: l.warehouseId || undefined, quantity: l.quantity, unitPrice: l.unitPrice, discountAmount: l.discountAmount, taxAmount: lineTax(l, vatRate, applyVat), exempt: false })),
+        lines: normalizedLines.map((l) => ({ itemId: l.itemId, warehouseId: l.warehouseId || undefined, quantity: l.quantity, unitPrice: l.unitPrice, discountAmount: l.discountAmount, taxAmount: lineTax(l, vatRate, applyVat), exempt: false })),
       };
       const r = isEdit ? await updateSalesOrderAction(initial!.id, body) : await createSalesOrderAction(body);
       if (r.ok) {
@@ -340,7 +356,11 @@ export function SalesOrderForm({ customers, items, orgName, vatRate, defaultCust
                         />
                       </TableCell>
                       <TableCell className={`tabular-nums ${onHand <= 0 ? "text-destructive" : "text-muted-foreground"}`}>{l.itemId ? qtyf(onHand) : "—"}</TableCell>
-                      <TableCell><Input data-paste-column="quantity" type="number" step="1" min="1" className="w-20 text-base" value={l.quantity} onChange={(e) => setLine(i, { quantity: Math.max(0, Math.trunc(Number(e.target.value) || 0)) })} /></TableCell>
+                      <TableCell><Input data-paste-column="quantity" type="number" step="1" min="1" className="w-20 text-base" value={quantityDrafts[l.id] ?? l.quantity} onChange={(e) => {
+                        const value = e.target.value;
+                        setQuantityDrafts((drafts) => ({ ...drafts, [l.id]: value }));
+                        if (value) setLine(i, { quantity: normalizeQuantity(value) });
+                      }} onBlur={() => commitQuantity(i, l.id)} /></TableCell>
                       <TableCell>
                         <Input data-paste-column="unitPrice" type="number" step="0.01" className="w-28 text-base" value={l.unitPrice} onChange={(e) => setLine(i, { unitPrice: Number(e.target.value), priceEdited: true })} />
                         {/* Say where the number came from — a price that changes by itself is a support call. */}
