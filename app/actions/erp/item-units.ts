@@ -35,7 +35,7 @@ export type ItemUnitRow = {
 
 /** The units defined for one item, plus the org's unit list for the picker. */
 export async function getItemUnitsAction(itemId: string): Promise<
-  ActionState & { units?: ItemUnitRow[]; allUoms?: { id: string; label: string }[]; baseLabel?: string }
+  ActionState & { units?: ItemUnitRow[]; allUoms?: { id: string; label: string }[]; baseLabel?: string; suggestedBaseUomId?: string }
 > {
   const auth = await authorizeErp("inventory.view");
   if ("error" in auth) return auth;
@@ -53,17 +53,20 @@ export async function getItemUnitsAction(itemId: string): Promise<
         .leftJoin(unitsOfMeasure, eq(unitsOfMeasure.id, itemUnits.uomId))
         .where(and(eq(itemUnits.itemId, itemId), eq(itemUnits.organizationId, auth.orgId)))
         .orderBy(asc(itemUnits.factor)),
-      db.select({ id: unitsOfMeasure.id, label: unitsOfMeasure.nameAr }).from(unitsOfMeasure)
+      db.select({ id: unitsOfMeasure.id, label: unitsOfMeasure.nameAr, code: unitsOfMeasure.code }).from(unitsOfMeasure)
         .where(and(eq(unitsOfMeasure.organizationId, auth.orgId), eq(unitsOfMeasure.isActive, true)))
         .orderBy(asc(unitsOfMeasure.code)),
       ]);
 
     const used = await unitsInUse(auth.orgId, itemId);
     const baseLabel = allUoms.find((u) => u.id === item.uomId)?.label ?? "الوحدة الأساسية";
+    const suggestedBaseUomId = item.uomId
+      ?? allUoms.find((u) => u.code === "PCS" || u.label === "قطعة")?.id;
 
     return {
       ok: true,
       baseLabel,
+      suggestedBaseUomId,
       allUoms,
       units: rows.map((r) => ({
         id: r.id, uomId: r.uomId, label: r.label ?? "—",
@@ -132,6 +135,10 @@ export async function saveItemUnitsAction(input: z.input<typeof saveSchema>): Pr
 
     try {
       await db.transaction(async (tx) => {
+        if (!item.uomId && base) {
+          await tx.update(items).set({ uomId: base.uomId })
+            .where(and(eq(items.id, itemId), eq(items.organizationId, auth.orgId)));
+        }
         await tx.delete(itemUnits).where(and(eq(itemUnits.itemId, itemId), eq(itemUnits.organizationId, auth.orgId)));
         if (units.length) {
           await tx.insert(itemUnits).values(units.map((u) => ({
