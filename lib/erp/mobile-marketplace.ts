@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, max, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { fbaReimbursements, inventoryAuditLines, inventoryAudits, items, marketplaceSettlementTxns, platformOffers, platformReturns, salesPlatforms, warehouses } from "@/db/schema";
+import { inventoryAuditLines, inventoryAudits, marketplaceSettlementTxns, platformReturns, salesPlatforms, warehouses } from "@/db/schema";
 import { getReimbursementsForReview } from "@/lib/erp/reimbursements-core";
 import { getFbaPlanInputs, getFbaSources } from "@/lib/erp/fba-plan-data";
 import { planFbaShipment } from "@/lib/erp/fba-plan";
@@ -28,50 +28,6 @@ export async function getAmazonPlatform(orgId: string, code: string): Promise<Am
     .limit(1);
   if (!platform || platform.integrationType !== "amazon") return null;
   return platform;
-}
-
-/** Same Buy Box read model as the web workspace, serialized for the native client. */
-export async function getMobileBuyBox(orgId: string, platform: Pick<AmazonPlatform, "code">) {
-  const rows = await db
-    .select({
-      itemId: platformOffers.itemId,
-      name: items.nameAr,
-      sku: platformOffers.sku,
-      myPrice: platformOffers.myPrice,
-      buyBoxPrice: platformOffers.buyBoxPrice,
-      lowestPrice: platformOffers.lowestPrice,
-      offerCount: platformOffers.offerCount,
-      isWinner: platformOffers.isWinner,
-      lostSince: platformOffers.lostSince,
-    })
-    .from(platformOffers)
-    .innerJoin(items, eq(items.id, platformOffers.itemId))
-    .where(and(eq(platformOffers.organizationId, orgId), eq(platformOffers.channel, platform.code)))
-    .orderBy(
-      sql`case when ${platformOffers.isWinner} = false then 0 when ${platformOffers.isWinner} is null then 1 else 2 end`,
-      asc(platformOffers.lostSince),
-      asc(items.nameAr),
-    );
-  const [{ checked }] = await db
-    .select({ checked: max(platformOffers.checkedAt) })
-    .from(platformOffers)
-    .where(and(eq(platformOffers.organizationId, orgId), eq(platformOffers.channel, platform.code)));
-
-  const normalized = rows.map((row) => ({
-    ...row,
-    name: row.name ?? row.sku,
-    myPrice: row.myPrice == null ? null : Number(row.myPrice),
-    buyBoxPrice: row.buyBoxPrice == null ? null : Number(row.buyBoxPrice),
-    lowestPrice: row.lowestPrice == null ? null : Number(row.lowestPrice),
-    lostSince: row.lostSince?.toISOString() ?? null,
-  }));
-  const lost = normalized.filter((row) => row.isWinner === false).length;
-  const won = normalized.filter((row) => row.isWinner === true).length;
-  return {
-    checkedAt: checked?.toISOString() ?? null,
-    summary: { lost, won, unavailable: normalized.length - lost - won },
-    rows: normalized,
-  };
 }
 
 const clampDays = (value: string | null, fallback: number, min: number, maxValue: number) => {
@@ -127,7 +83,7 @@ export async function getMobileFbaPlan(orgId: string, platform: AmazonPlatform, 
  * when the caller lacks inventory.view, exactly as the web health page does. */
 export async function getMobileAmazonHealth(orgId: string, platform: AmazonPlatform, canViewInventory: boolean) {
   const count = (query: Promise<{ rows: { n: number }[] }>) => query.then((result) => Number(result.rows[0]?.n ?? 0));
-  const [unmatched, failedSyncs, unposted, returns, reimbursements, lostBuyBox, audit, fbaNeeds] = await Promise.all([
+  const [unmatched, failedSyncs, unposted, returns, reimbursements, audit, fbaNeeds] = await Promise.all([
     count(db.execute(sql`SELECT count(*)::int n FROM unmatched_orders WHERE organization_id = ${orgId} AND channel = ${platform.code} AND status = 'PENDING'`)),
     count(db.execute(sql`SELECT count(*)::int n FROM (
       SELECT DISTINCT ON (kind) status FROM sync_runs
@@ -136,7 +92,6 @@ export async function getMobileAmazonHealth(orgId: string, platform: AmazonPlatf
     count(db.execute(sql`SELECT count(*)::int n FROM marketplace_settlement_txns WHERE organization_id = ${orgId} AND channel = ${platform.code} AND status = 'Released' AND journal_entry_id IS NULL`)),
     count(db.execute(sql`SELECT count(*)::int n FROM sales_returns WHERE organization_id = ${orgId} AND channel = ${platform.code} AND status = 'DRAFT'`)),
     count(db.execute(sql`SELECT count(*)::int n FROM fba_reimbursements WHERE organization_id = ${orgId} AND status = 'PENDING'`)),
-    count(db.execute(sql`SELECT count(*)::int n FROM platform_offers WHERE organization_id = ${orgId} AND channel = ${platform.code} AND is_winner = false`)),
     canViewInventory
       ? db.select({ withDiff: inventoryAudits.withDiff, lost: inventoryAudits.lost, damaged: inventoryAudits.damaged, at: inventoryAudits.createdAt })
         .from(inventoryAudits)
@@ -159,7 +114,6 @@ export async function getMobileAmazonHealth(orgId: string, platform: AmazonPlatf
     { key: "sync", title: "مزامنات متوقفة", count: failedSyncs, detail: "آخر محاولة لنوع مزامنة فشلت خلال 7 أيام." },
     { key: "settlements", title: "تسويات غير مرحّلة", count: unposted, detail: "حركات محررة من Amazon لم تُرحّل للحسابات بعد." },
     ...(canViewInventory ? [{ key: "fba", title: "شحن FBA مطلوب", count: fbaNeeds, detail: "أصناف قد تنفد قبل وصول شحنة جديدة." }] : []),
-    { key: "buy_box", title: "Buy Box مفقود", count: lostBuyBox, detail: "بائع آخر يملك الـBuy Box في منتجات مراقبة." },
     { key: "returns", title: "مرتجعات معلقة", count: returns, detail: "مرتجعات Amazon في مسودة وتحتاج قرارًا." },
     { key: "reimbursements", title: "تعويضات معلقة", count: reimbursements, detail: "تعويضات Amazon لم تُسجّل بعد." },
     ...(canViewInventory ? [{ key: "audit", title: "فروق تدقيق FBA", count: latestAudit?.withDiff ?? 1, detail: latestAudit ? "فرق بين رصيد Amazon والنظام." : "لا يوجد تدقيق Amazon مكتمل بعد." }] : []),
