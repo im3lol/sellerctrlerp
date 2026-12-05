@@ -326,14 +326,6 @@ remain visible while editing. CANCELLED vouchers and zero allocations do not
 hide untouched lines. Metadata includes older receipts so search is not limited
 to the newest 200; at most 200 receipts may be loaded into a single voucher.
 
-Buy Box monitoring keeps all seven data columns in a horizontally scrollable table,
-with full wrapped product names, 56–64px contained images, internal item codes and
-seller SKUs. Status badges and loss timestamps are separate to avoid clipping.
-The application layout also includes inactive Amazon platforms that have saved
-offers in the active company; these receive a monitoring-only navigation shortcut.
-This does not activate the platform, enable synchronization or bypass permissions.
-Active Amazon navigation is identified by integration type (including custom codes).
-
 ### Partial goods receipts and editable drafts
 
 `/purchases/orders/<number>/receive` opens the same goods receipt form as the new

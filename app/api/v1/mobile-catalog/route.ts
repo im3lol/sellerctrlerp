@@ -48,7 +48,6 @@ export async function GET(req: Request) {
     return [
       { label: "لوحة أمازون", href: base, icon: "Store", group: "أدوات أمازون" },
       { label: "صحة أمازون", href: `${base}/health`, icon: "HeartPulse", group: "أدوات أمازون" },
-      { label: "مراقبة Buy Box", href: `${base}/buy-box`, icon: "Trophy", group: "أدوات أمازون" },
       { label: "خطة FBA", href: `${base}/fba-plan`, icon: "Boxes", group: "أدوات أمازون" },
       { label: "مزامنة أمازون", href: `${base}/import`, icon: "RefreshCw", group: "المزامنة والتسويات" },
       { label: "دفعات أمازون", href: `${base}/payouts`, icon: "Landmark", group: "المزامنة والتسويات" },
