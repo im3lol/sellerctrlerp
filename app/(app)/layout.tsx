@@ -1,6 +1,6 @@
 
 import { getLocale } from "@/lib/i18n/server";
-import { and, asc, eq, or, sql } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { fill } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { cookies } from "next/headers";
@@ -10,7 +10,7 @@ import { getEnabledModules, ALL_MODULES } from "@/lib/erp/entitlements";
 import { requireUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import { withOrgScope } from "@/lib/db-scope";
-import { salesPlatforms, organizations, platformOffers } from "@/db/schema";
+import { salesPlatforms, organizations } from "@/db/schema";
 import { Sidebar, NAV_COLLAPSED_COOKIE } from "@/components/app-shell/sidebar";
 import { Topbar } from "@/components/app-shell/topbar";
 import { OnboardingTour } from "@/components/app-shell/onboarding-tour";
@@ -49,11 +49,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     org ? getMemberAccess(org.id, user) : Promise.resolve({ role: null, permissions: new Set<string>() }),
     org ? withOrgScope(org.id, false, () =>
         db.select({ id: salesPlatforms.id, name: salesPlatforms.name, code: salesPlatforms.code, integrationType: salesPlatforms.integrationType, isActive: salesPlatforms.isActive }).from(salesPlatforms)
-          .where(and(eq(salesPlatforms.organizationId, org.id), or(eq(salesPlatforms.isActive, true),
-            and(eq(salesPlatforms.integrationType, "amazon"), sql`exists (
-              select 1 from ${platformOffers} where ${platformOffers.organizationId} = ${org.id}
-                and ${platformOffers.channel} = ${salesPlatforms.code}
-            )`))))
+          .where(and(eq(salesPlatforms.organizationId, org.id), eq(salesPlatforms.isActive, true)))
           .orderBy(asc(salesPlatforms.name)))
       : Promise.resolve([] as { id: string; name: string; code: string }[]),
     org ? db.select({ hidden: organizations.navHidden, deletion: organizations.deletionRequestedAt }).from(organizations)

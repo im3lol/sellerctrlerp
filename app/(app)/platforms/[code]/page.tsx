@@ -246,7 +246,6 @@ export default async function PlatformDetailPage({ params, searchParams }: { par
                 <div className="flex shrink-0 items-center gap-3 text-sm">
                   <Link href={`/platforms/${platform.code.toLowerCase()}/health`} className="text-primary hover:underline">{t("صحة أمازون ←")}</Link>
                   <Link href={`/platforms/${platform.code.toLowerCase()}/fba-plan`} className="text-primary hover:underline">{t("خطة شحن FBA ←")}</Link>
-                  <Link href={`/platforms/${platform.code.toLowerCase()}/buy-box`} className="text-primary hover:underline">{t("مراقبة الـBuy Box ←")}</Link>
                   {audit && <Link href="/inventory/reconciliation" className="text-primary hover:underline">{t("التقرير الكامل ←")}</Link>}
                 </div>
               </div>

@@ -51,7 +51,7 @@ export default async function AmazonHealthPage({ params }: { params: Promise<{ c
     }
 
     const n = (q: Promise<{ rows: { n: number }[] }>) => q.then((r) => Number(r.rows[0]?.n ?? 0));
-    const [unmatched, failedSyncs, unposted, returns, reimbursements, lostBuyBox, [audit], fbaNeeds] = await Promise.all([
+    const [unmatched, failedSyncs, unposted, returns, reimbursements, [audit], fbaNeeds] = await Promise.all([
       n(db.execute(sql`SELECT count(*)::int n FROM unmatched_orders WHERE organization_id = ${orgId} AND channel = 'AMAZON' AND status = 'PENDING'`)),
       // Sync kinds whose LATEST run failed — a failure the next run already recovered from isn't news.
       n(db.execute(sql`SELECT count(*)::int n FROM (
@@ -61,7 +61,6 @@ export default async function AmazonHealthPage({ params }: { params: Promise<{ c
       n(db.execute(sql`SELECT count(*)::int n FROM marketplace_settlement_txns WHERE organization_id = ${orgId} AND channel = 'AMAZON' AND status = 'Released' AND journal_entry_id IS NULL`)),
       n(db.execute(sql`SELECT count(*)::int n FROM sales_returns WHERE organization_id = ${orgId} AND status = 'DRAFT' AND channel = 'AMAZON'`)),
       n(db.execute(sql`SELECT count(*)::int n FROM fba_reimbursements WHERE organization_id = ${orgId} AND status = 'PENDING'`)),
-      n(db.execute(sql`SELECT count(*)::int n FROM platform_offers WHERE organization_id = ${orgId} AND channel = 'AMAZON' AND is_winner = false`)),
       canViewInventory ? db.select({ withDiff: inventoryAudits.withDiff, lost: inventoryAudits.lost, damaged: inventoryAudits.damaged, at: inventoryAudits.createdAt })
         .from(inventoryAudits)
         .where(and(eq(inventoryAudits.organizationId, orgId), eq(inventoryAudits.provider, "amazon"), eq(inventoryAudits.status, "OK")))
@@ -80,7 +79,6 @@ export default async function AmazonHealthPage({ params }: { params: Promise<{ c
       { icon: "RefreshCwOff", title: "مزامنات واقفة", count: failedSyncs, ok: "كل أنواع المزامنة آخر مرة نجحت", bad: "نوع مزامنة آخر محاولة ليه فشلت — افتح صفحة المنصة وشوف السبب", href: back, action: "صفحة أمازون" },
       { icon: "FileClock", title: "حركات تسوية مش مترحّلة", count: unposted, ok: "كل التسويات المفرج عنها مترحّلة للحسابات", bad: "حركات من كشف أمازون لسه ماتسجّلتش في الحسابات", href: `${back}/statements`, action: "كشف أمازون" },
       ...(canViewInventory ? [{ icon: "Truck", title: "أصناف محتاجة شحن لأمازون", count: fbaNeeds, ok: "المخزون عند أمازون مكفّي", bad: "أصناف خلصت أو هتخلص قبل ما شحنة توصل", href: `${back}/fba-plan`, action: "خطة الشحن" }] : []),
-      { icon: "Trophy", title: "خسرت الـBuy Box", count: lostBuyBox, ok: "كسبان الـBuy Box على كل اللي بتراقبه", bad: "بائع تاني واخد الـBuy Box — راجع السعر", href: `${back}/buy-box`, action: "مراقبة Buy Box", tone: "warn" },
       { icon: "Undo2", title: "مرتجعات مستنية قرارك", count: returns, ok: "مفيش مرتجعات معلّقة", bad: "مرتجعات أمازون مستنية تقرر استلمتها ولا لأ", href: "/sales/marketplace-returns", action: "المرتجعات" },
       { icon: "HandCoins", title: "تعويضات مستنية تسجيل", count: reimbursements, ok: "كل تعويضات أمازون متسجّلة", bad: "تعويضات من أمازون لسه ماتسجّلتش", href: "/sales/marketplace-reimbursements", action: "التعويضات", tone: "warn" },
       ...(canViewInventory ? [audit

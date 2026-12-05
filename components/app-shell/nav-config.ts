@@ -51,7 +51,7 @@ export const NAV: NavSection[] = [
   {
     // Cross-cutting hub: platforms/channels tie sales + inventory + accounts together.
     // Amazon has a deeper operational surface than a normal sales channel, so its live
-    // entry expands into its daily tools (in NavList). This keeps Buy Box, FBA, sync and
+    // entry expands into its daily tools (in NavList). This keeps FBA, sync and
     // settlement work one click away without leaking Amazon-only rows to other channels.
     heading: "المنصات",
     color: "bg-violet-500",
