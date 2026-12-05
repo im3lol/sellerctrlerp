@@ -19,7 +19,6 @@ const RETURNS_MS = 12 * 60 * 60 * 1000; // FBA returns report — twice a day is
 const FINANCE_MS = 24 * 60 * 60 * 1000; // reimbursements + ledger — daily
 const FEES_MS = 7 * 24 * 60 * 60 * 1000; // fee estimates — weekly (also on-demand button)
 const AUDIT_MS = 24 * 60 * 60 * 1000; // FBA inventory audit — daily, so the shipment plan reads fresh numbers
-const OFFERS_MS = 24 * 60 * 60 * 1000; // Buy Box watch — daily
 
 /**
  * Enqueue the due sync jobs for every autoSync connection: an incremental
@@ -34,7 +33,7 @@ export async function enqueueDueSyncs(now = Date.now()): Promise<{ orders: numbe
     await db.update(syncRuns).set({ status: "FAILED", finishedAt: new Date(), error: "توقّف غير متوقّع" })
       // DISCOVERY/IMPORT/INVENTORY were missing, so a product sync that died stayed
       // RUNNING for good — seven Noon discovery runs had sat there for up to 14 days.
-      .where(and(inArray(syncRuns.kind, ["ORDERS", "SETTLEMENTS", "RETURNS", "REMOVALS", "REIMBURSEMENTS", "LEDGER", "PRICING", "DISCOVERY", "IMPORT", "INVENTORY", "OFFERS"]), eq(syncRuns.status, "RUNNING"),
+      .where(and(inArray(syncRuns.kind, ["ORDERS", "SETTLEMENTS", "RETURNS", "REMOVALS", "REIMBURSEMENTS", "LEDGER", "PRICING", "DISCOVERY", "IMPORT", "INVENTORY"]), eq(syncRuns.status, "RUNNING"),
         sql`${syncRuns.startedAt} < now() - interval '${sql.raw(String(STALE_MIN))} minutes'`));
 
     const creds = await db.select({
@@ -143,10 +142,6 @@ export async function enqueueDueSyncs(now = Date.now()): Promise<{ orders: numbe
       if (conn?.fetchInventoryDetail && !(await isRunning(c.orgId, "INVENTORY")) && !(await backedOff(c.orgId, c.provider, "INVENTORY"))) {
         const last = await lastRunAt(c.orgId, c.provider, "INVENTORY");
         if (last && due(last, AUDIT_MS) && (await enqueue(QUEUES.inventory, base))) feeds++;
-      }
-      // Buy Box watch: daily for every connection that can read prices. Read-only.
-      if (conn?.fetchOffers && !(await isRunning(c.orgId, "OFFERS")) && !(await backedOff(c.orgId, c.provider, "OFFERS"))) {
-        if (due(await lastRunAt(c.orgId, c.provider, "OFFERS"), OFFERS_MS) && (await enqueue(QUEUES.offers, base))) feeds++;
       }
     }
     return { orders, discovery, settlements, feeds, total: creds.length };
