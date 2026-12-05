@@ -45,8 +45,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.sellerctrl.app.ServiceLocator
-import com.sellerctrl.app.data.BuyBoxDto
-import com.sellerctrl.app.data.BuyBoxRowDto
 import com.sellerctrl.app.data.FbaPlanDto
 import com.sellerctrl.app.data.FbaPlanRowDto
 import com.sellerctrl.app.data.AmazonHealthDto
@@ -65,7 +63,6 @@ fun AmazonHubScreen(nav: NavController, code: String) {
     val tools = listOf(
         tr("المزامنة اليومية") to (tr("اسحب المنتجات والأوامر والتسويات أو نفّذ تدقيق FBA") to "amazon_sync/$code"),
         tr("صحة Amazon") to (tr("الطلبات والتسويات والتنبيهات التي تحتاج متابعة") to "amazon_health/$code"),
-        tr("مراقبة Buy Box") to (tr("الأسعار والمنافسة وحالة الفوز لكل منتج") to "buy_box/$code"),
         tr("خطة FBA") to (tr("المخزون الحالي والمبيعات واقتراح إعادة التوريد") to "fba_plan/$code"),
         tr("مطابقة FBA") to (tr("قارن رصيد Amazon برصيد النظام وأنشئ مسودة تسوية عند الحاجة") to "fba_reconciliation/$code"),
         tr("الدفعات والرسوم والمرتجعات") to (tr("استورد وعالج التسويات، المرتجعات، وتعويضات FBA") to "amazon_operations/$code"),
@@ -308,57 +305,6 @@ fun AmazonHealthScreen(nav: NavController, code: String) {
                 }
             }
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun BuyBoxScreen(nav: NavController, code: String) {
-    var data by remember { mutableStateOf<BuyBoxDto?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    suspend fun refresh() {
-        error = null
-        runCatching { ServiceLocator.repo.buyBox(code) }.onSuccess { data = it }.onFailure { error = tr("تعذّر تحميل بيانات الـBuy Box") }
-    }
-    LaunchedEffect(code) { refresh() }
-    Scaffold(topBar = {
-        TopAppBar(title = { Text(tr("مراقبة الـBuy Box")) }, navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("رجوع")) } }, actions = { IconButton(onClick = { scope.launch { refresh() } }) { Icon(Icons.Filled.Refresh, tr("تحديث")) } })
-    }) { pad ->
-        val value = data
-        when {
-            value == null && error == null -> Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            error != null -> Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) { Text(error!!, color = MaterialTheme.colorScheme.error) }
-            else -> LazyColumn(Modifier.fillMaxSize().padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text(value!!.platform.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline) }
-                item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BuyBoxKpi(tr("خسرته"), value!!.summary.lost, Color(0xFFDC2626), Modifier.weight(1f))
-                    BuyBoxKpi(tr("معاك"), value!!.summary.won, Color(0xFF059669), Modifier.weight(1f))
-                    BuyBoxKpi(tr("غير ظاهر"), value!!.summary.unavailable, Color(0xFF64748B), Modifier.weight(1f))
-                } }
-                item { Text(tr("المنتجات"), style = MaterialTheme.typography.titleMedium) }
-                if (value!!.rows.isEmpty()) item { EmptyState(tr("لا توجد قراءة بعد. حدّث بيانات Amazon من الموقع أولًا.")) }
-                items(value!!.rows, key = { it.itemId }) { BuyBoxRow(it) }
-                value!!.checkedAt?.let { stamp -> item { Text(tr("آخر تحديث: $stamp"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline) } }
-            }
-        }
-    }
-}
-
-@Composable private fun BuyBoxKpi(label: String, count: Int, color: Color, modifier: Modifier) = AppCard(modifier, border = null) {
-    Column(Modifier.padding(12.dp)) { Text(count.toString(), style = MaterialTheme.typography.titleLarge, color = color, fontWeight = FontWeight.Bold); Text(label, style = MaterialTheme.typography.labelSmall) }
-}
-
-@Composable private fun BuyBoxRow(row: BuyBoxRowDto) = AppCard(Modifier.fillMaxWidth()) {
-    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(row.name, style = MaterialTheme.typography.titleSmall)
-        Text(row.sku, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(tr("سعري: ${row.myPrice?.let(::money) ?: "—"}"), style = MaterialTheme.typography.bodySmall)
-            Text("Buy Box: ${row.buyBoxPrice?.let(::money) ?: "—"}", style = MaterialTheme.typography.bodySmall)
-        }
-        val label = when (row.isWinner) { true -> tr("معاك"); false -> tr("خسرته"); null -> tr("غير ظاهر") }
-        Text(label, style = MaterialTheme.typography.labelMedium, color = when (row.isWinner) { true -> Color(0xFF059669); false -> Color(0xFFDC2626); null -> MaterialTheme.colorScheme.outline })
     }
 }
 

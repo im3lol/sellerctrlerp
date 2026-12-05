@@ -81,7 +81,6 @@ class Repo(val store: TokenStore) {
     }
 
     suspend fun catalog(): CatalogDto = api.catalog().data
-    suspend fun buyBox(code: String): BuyBoxDto = api.buyBox("api/v1/platforms/$code/buy-box").data
     suspend fun fbaPlan(code: String, sourceId: String? = null, windowDays: Int = 30, transitDays: Int = 14, coverDays: Int = 30): FbaPlanDto {
         val query = listOfNotNull(
             sourceId?.let { "source=$it" }, "window=$windowDays", "transit=$transitDays", "cover=$coverDays",

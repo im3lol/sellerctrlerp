@@ -165,7 +165,6 @@ object MobileRouteRegistry {
         val parts = href.trimEnd('/').split('/').filter { it.isNotBlank() }
         if (parts.size == 3 && parts[0] == "platforms" && parts[2] == "health") "amazon_health/${parts[1]}"
         else if (parts.size == 2 && parts[0] == "platforms" && parts[1] == "amazon") "amazon_hub/amazon"
-        else if (parts.size == 3 && parts[0] == "platforms" && parts[2] == "buy-box") "buy_box/${parts[1]}"
         else if (parts.size == 3 && parts[0] == "platforms" && parts[2] == "fba-plan") "fba_plan/${parts[1]}"
         else if (parts.size == 3 && parts[0] == "platforms" && parts[2] == "import") "amazon_sync/${parts[1]}"
         else if (parts.size == 3 && parts[0] == "platforms" && parts[2] in setOf("payouts", "fees", "statements", "verify", "reimbursements")) "amazon_operations/${parts[1]}"
