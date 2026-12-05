@@ -66,7 +66,6 @@ private fun AppNavHost(nav: androidx.navigation.NavHostController, start: String
         composable("amazon_hub/{code}") { entry -> AmazonHubScreen(nav, entry.arguments?.getString("code") ?: "amazon") }
         composable("amazon_health/{code}") { entry -> AmazonHealthScreen(nav, entry.arguments?.getString("code") ?: "amazon") }
         composable("amazon_operations/{code}") { entry -> AmazonOperationsScreen(nav, entry.arguments?.getString("code") ?: "amazon") }
-        composable("buy_box/{code}") { entry -> BuyBoxScreen(nav, entry.arguments?.getString("code") ?: "amazon") }
         composable("fba_plan/{code}") { entry -> FbaPlanScreen(nav, entry.arguments?.getString("code") ?: "amazon") }
         composable("fba_reconciliation/{code}") { entry -> FbaReconciliationScreen(nav, entry.arguments?.getString("code") ?: "amazon") }
         composable("amazon_sync/{code}") { entry -> AmazonSyncScreen(nav, entry.arguments?.getString("code") ?: "amazon") }

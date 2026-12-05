@@ -20,14 +20,6 @@ import retrofit2.http.Url
 
 // --- Amazon marketplace (same live calculations as the web workspace) ---
 @Serializable data class AmazonPlatformDto(val code: String, val name: String, val fbaWarehouseId: String? = null, val fbaWarehouseName: String? = null)
-@Serializable data class BuyBoxSummaryDto(val lost: Int = 0, val won: Int = 0, val unavailable: Int = 0)
-@Serializable data class BuyBoxRowDto(
-    val itemId: String, val name: String, val sku: String, val myPrice: Double? = null,
-    val buyBoxPrice: Double? = null, val lowestPrice: Double? = null, val offerCount: Int = 0,
-    val isWinner: Boolean? = null, val lostSince: String? = null,
-)
-@Serializable data class BuyBoxDto(val platform: AmazonPlatformDto, val checkedAt: String? = null, val summary: BuyBoxSummaryDto = BuyBoxSummaryDto(), val rows: List<BuyBoxRowDto> = emptyList())
-@Serializable data class BuyBoxResp(val data: BuyBoxDto)
 @Serializable data class FbaSourceDto(val id: String, val name: String)
 @Serializable data class FbaParamsDto(val windowDays: Int = 30, val transitDays: Int = 14, val coverDays: Int = 30)
 @Serializable data class FbaPlanRowDto(
@@ -284,9 +276,6 @@ interface Api {
 
     @GET("api/v1/mobile-catalog")
     suspend fun catalog(): CatalogResp
-
-    @GET
-    suspend fun buyBox(@Url url: String): BuyBoxResp
 
     @GET
     suspend fun fbaPlan(@Url url: String): FbaPlanResp
