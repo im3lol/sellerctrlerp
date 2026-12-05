@@ -229,7 +229,6 @@ export async function GET(req: Request) {
         if (n.overdueAR) lines.push(row(fill(t("⏰ فواتير بيع متأخرة ({0})"), [fmt(n.overdueTotal, loc)]), n.overdueAR, `${origin}/accounting/aging`, loc));
         if (n.overdueAP) lines.push(row(fill(t("⏰ فواتير شراء متأخرة ({0})"), [fmt(n.overdueAPTotal, loc)]), n.overdueAP, `${origin}/accounting/aging`, loc));
         if (n.lowStock) lines.push(item("📦 أصناف تحت حد الطلب", n.lowStock, "/inventory/reorder"));
-        if (n.lostBuyBox) lines.push(item("🏆 أصناف خسرت الـBuy Box", n.lostBuyBox, "/platforms/amazon/buy-box"));
         if (n.expiring) lines.push(item("📅 أصناف قرب/بعد انتهاء الصلاحية", n.expiring, "/inventory/expiry"));
         if (lines.length === 0) continue;
 
