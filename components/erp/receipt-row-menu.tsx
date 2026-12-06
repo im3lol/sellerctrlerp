@@ -51,6 +51,7 @@ export function ReceiptRowMenu({ id, number, status, canManage, canReceive }: { 
   if (canManage) {
     if (status === "RECEIVED" || status === "INVOICED") {
       if (status === "RECEIVED") items.push({ label: "تحويل لفاتورة", icon: "FileText", disabled: pending, onSelect: bill });
+      items.push({ label: "تكاليف استيراد", icon: "Ship", onSelect: () => router.push(`/purchases/landed-costs/new?receipt=${encodeURIComponent(id)}`) });
       items.push({ label: "مرتجع (إرجاع للمخزن)", icon: "Undo2", danger: true, disabled: pending, onSelect: () => router.push(`/purchases/receipts/${encoded}/return`) });
     }
   }

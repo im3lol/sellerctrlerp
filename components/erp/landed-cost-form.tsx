@@ -35,7 +35,7 @@ export type LandedCostInitial = {
   method: "value" | "qty" | "weight" | "manual";
   shipping: number; customs: number; insurance: number; other: number; selection: VoucherSelection[];
 };
-export function LandedCostForm({ suppliers, receipts, initial }: { suppliers: Supplier[]; receipts: Receipt[]; initial?: LandedCostInitial }) {
+export function LandedCostForm({ suppliers, receipts, initial, receiptId }: { suppliers: Supplier[]; receipts: Receipt[]; initial?: LandedCostInitial; /** Opened from a receipt: start with it picked. */ receiptId?: string }) {
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -152,6 +152,14 @@ export function LandedCostForm({ suppliers, receipts, initial }: { suppliers: Su
 
   const toggle = (id: string) =>
     setPickedAll(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
+  // Opened from a receipt's «تكاليف استيراد» action: select its supplier and the receipt.
+  useEffect(() => {
+    const r = !initialRef.current && receiptId ? receipts.find((x) => x.id === receiptId) : undefined;
+    if (!r?.supplierId) return;
+    setSupplierId(r.supplierId);
+    setPickedAll([r.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on open
+  }, []);
 
   const submit = () => {
     if (!supplierId) return toast.error("اختر المورّد");
