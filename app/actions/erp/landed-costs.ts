@@ -51,18 +51,12 @@ export async function getLandedCostReceiptsAction(): Promise<
       .select({ id: purchaseReceipts.id, number: purchaseReceipts.number, date: purchaseReceipts.date, supplierId: purchaseReceipts.supplierId, supplierName: suppliers.nameAr,
         // A partially costed receipt must remain available for its untouched products.
         // Draft allocations reserve a line too; reversed/cancelled vouchers do not.
+        // Only vouchers count: the order's shipping (the seller's domestic freight on the
+        // supplier invoice) is a separate cost from import charges.
         fullyCosted: sql<boolean>`not exists (
           select 1 from ${purchaseReceiptLines} prl
           where prl.purchase_receipt_id = ${purchaseReceipts.id}
             and prl.quantity > ${EPS}
-            and not exists (
-              select 1 from ${purchaseReceiptLines} costed
-              where costed.purchase_receipt_id = prl.purchase_receipt_id
-                and costed.item_id = prl.item_id
-                and coalesce(costed.warehouse_id, ${purchaseReceipts.warehouseId}) = coalesce(prl.warehouse_id, ${purchaseReceipts.warehouseId})
-                and costed.quantity > ${EPS}
-                and costed.shipping_per_unit <> 0
-            )
             and not exists (
               select 1 from ${landedCostVoucherLines} lcvl
               join ${landedCostVouchers} lcv on lcv.id = lcvl.voucher_id
@@ -106,7 +100,7 @@ export async function getLandedCostBasisAction(receiptIds: string[]): Promise<Ac
     const rows = await db
       .select({
         purchaseReceiptId: purchaseReceiptLines.purchaseReceiptId, itemId: purchaseReceiptLines.itemId,
-        quantity: purchaseReceiptLines.quantity, receiptShipping: purchaseReceiptLines.shippingPerUnit, lineWarehouseId: purchaseReceiptLines.warehouseId,
+        quantity: purchaseReceiptLines.quantity, lineWarehouseId: purchaseReceiptLines.warehouseId,
         code: items.code, name: items.nameAr, image: items.image, weightKg: items.weightKg,
       })
       .from(purchaseReceiptLines)
@@ -158,7 +152,8 @@ export async function getLandedCostBasisAction(receiptIds: string[]): Promise<Ac
         unitPrice: grn.purchaseOrderId ? (priceByKey.get(`${grn.purchaseOrderId}|${r.itemId}`) ?? 0) : 0,
         weightKg: r.weightKg != null ? Number(r.weightKg) : 0,
         onHand: onHand.get(`${r.itemId}|${wh}`) ?? 0,
-        previousPerUnit: Number(r.receiptShipping), vouchers: [],
+        // Prior import charges only (filled from posted vouchers below); order shipping is not one.
+        previousPerUnit: 0, vouchers: [],
       };
     }).filter((l) => l.quantity > EPS);
 
@@ -166,10 +161,8 @@ export async function getLandedCostBasisAction(receiptIds: string[]): Promise<Ac
     const grouped = new Map<string, LcBasisLine>();
     for (const line of lines) {
       const key = landedLineKey(line), prev = grouped.get(key);
-      if (prev) {
-        prev.previousPerUnit = (prev.previousPerUnit * prev.quantity + line.previousPerUnit * line.quantity) / (prev.quantity + line.quantity);
-        prev.quantity += line.quantity;
-      } else grouped.set(key, { ...line });
+      if (prev) prev.quantity += line.quantity;
+      else grouped.set(key, { ...line });
     }
     for (const line of grouped.values()) {
       const matches = history.filter(h => h.receiptId === line.purchaseReceiptId && h.itemId === line.itemId && h.warehouseId === line.warehouseId);
