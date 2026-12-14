@@ -86,8 +86,8 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
           }
         />
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Card className="lg:col-span-1">
+        <div className="grid gap-6 lg:grid-cols-4">
+          <Card className="self-start lg:col-span-1">
             <CardContent className="p-4">
               <div className="aspect-square w-full overflow-hidden rounded-xl border bg-muted/40">
                 {item.image
@@ -98,14 +98,21 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
             </CardContent>
           </Card>
 
-          <div className="space-y-4 lg:col-span-2">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t("الاسم")}>{t(item.nameAr ?? "—")}</Field>
-              <Field label={t("سعر البيع")}>{money(item.sellPrice)}</Field>
-              <Field label={t("حد إعادة الطلب")}>{qf(item.minStock)}</Field>
-              <Field label={t("الرصيد الكلي")}>{qf(totalQty)}</Field>
-              <Field label={t("محجوز لأوامر")}>{qf(av?.reserved ?? 0)}</Field>
+          <div className="space-y-4 lg:col-span-3">
+            {/* The name is the page title; the fields start with what the seller acts on. Stock
+                is flagged against the reorder point the same way the items list flags it. */}
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label={t("الرصيد الكلي")}>
+                {totalQty <= 0
+                  ? <span className="font-semibold text-destructive">{qf(totalQty)} {t("· نفد")}</span>
+                  : Number(item.minStock) > 0 && totalQty <= Number(item.minStock)
+                    ? <span className="font-semibold text-amber-700 dark:text-amber-400">{qf(totalQty)} {t("· منخفض")}</span>
+                    : qf(totalQty)}
+              </Field>
               <Field label={t("المتاح للبيع")}><span className={(av?.available ?? totalQty) <= 0 ? "text-destructive font-semibold" : "font-semibold"}>{qf(av?.available ?? totalQty)}</span></Field>
+              <Field label={t("محجوز لأوامر")}>{qf(av?.reserved ?? 0)}</Field>
+              <Field label={t("حد إعادة الطلب")}>{qf(item.minStock)}</Field>
+              <Field label={t("سعر البيع")}>{money(item.sellPrice)}</Field>
               <Field label={t("قيمة المخزون")}>{money(totalVal)}</Field>
               {item.brand && <Field label={t("العلامة التجارية")}>{item.brand}</Field>}
               {/* The number is the truth; the catalogue's own wording is only a fallback for

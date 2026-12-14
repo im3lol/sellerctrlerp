@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ClipboardPaste } from "lucide-react";
 import { useT } from "@/lib/i18n/client";
 import { fill } from "@/lib/i18n";
 import { toast } from "@/lib/i18n/toast";
@@ -61,5 +62,17 @@ export function useLinePaste<T>({ rows, setRows, columns, newRow, apply, prepare
 
 export function LinePasteHint({ busy = false }: { busy?: boolean }) {
   const t = useT();
-  return <p className="text-xs text-muted-foreground" role="status">{t(busy ? "جارٍ التحقق من البيانات…" : "الصق من Excel في أول خلية للأكواد أو الكميات أو الأسعار (حتى 300 صف). الأعمدة تتبع ترتيب حقول الإدخال، مع تجاهل الوحدة والمستودع والقيم المحسوبة. الخلايا الفارغة لا تغيّر القيم الحالية.")}</p>;
+  // One short line; the rules open on demand so the hint doesn't push the lines down.
+  return (
+    <div className="text-xs text-muted-foreground" aria-live="polite">
+      {busy ? <p>{t("جارٍ التحقق من البيانات…")}</p> : (
+        <details>
+          <summary className="inline-flex cursor-pointer select-none items-center gap-1.5 hover:text-foreground">
+            <ClipboardPaste className="size-3.5" aria-hidden />{t("تقدر تلصق البنود من Excel (حتى 300 صف)")}
+          </summary>
+          <p className="mt-1 max-w-prose">{t("الصق من Excel في أول خلية للأكواد أو الكميات أو الأسعار (حتى 300 صف). الأعمدة تتبع ترتيب حقول الإدخال، مع تجاهل الوحدة والمستودع والقيم المحسوبة. الخلايا الفارغة لا تغيّر القيم الحالية.")}</p>
+        </details>
+      )}
+    </div>
+  );
 }

@@ -127,7 +127,7 @@ ${t("التأكيد هيتسجّل في سجل المراجعة كتجاوز ب�
   // Partially executed: continue fulfilling (rest stays as backorder).
   if (status === "PARTIALLY_DELIVERED" || status === "PARTIALLY_RECEIVED") {
     return (
-      <Button size="sm" variant="outline" disabled={pending} onClick={() => router.push(fulfillPath)}>
+      <Button size="sm" disabled={pending} onClick={() => router.push(fulfillPath)}>
         <Icon name={isSales ? "Truck" : "PackageCheck"} className="size-4" />{isSales ? t("متابعة التسليم") : t("متابعة الاستلام")}
       </Button>
     );
@@ -136,47 +136,51 @@ ${t("التأكيد هيتسجّل في سجل المراجعة كتجاوز ب�
   // Fully delivered/received but not invoiced — bill from the delivery/receipt.
   if (status === "DELIVERED" || status === "RECEIVED") return null;
 
-  // CONFIRMED: actions dropdown — create the next document or cancel.
+  // CONFIRMED: the next step (create the delivery/receipt) is a visible primary button;
+  // the rest — shortcuts, reopen, cancel — sit in the actions menu.
+  const fulfillLabel = isSales ? t("إنشاء إذن صرف") : t("إنشاء إذن استلام");
+  const fulfillIcon = isSales ? "Truck" : "PackageCheck";
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button size="sm" variant="outline" disabled={pending}>
-          {t("إجراءات")}<Icon name="ChevronDown" className="size-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        {isSales && (
-          <>
-            <DropdownMenuItem className="font-medium text-emerald-700 focus:text-emerald-700"
-              onClick={() => run(() => fulfillOrderAction(orderId), "تم تنفيذ الدورة: إذن صرف + فاتورة مُرحّلة")}>
-              <Icon name="Zap" className="size-4" />{t("الدورة الكاملة (صرف + فاتورة)")}
+    <div className="flex flex-wrap gap-2">
+      <Button size="sm" disabled={pending} onClick={() => router.push(fulfillPath)}>
+        <Icon name={fulfillIcon} className="size-4" />{fulfillLabel}
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button size="sm" variant="outline" disabled={pending}>
+            {t("إجراءات")}<Icon name="ChevronDown" className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          {isSales && (
+            <>
+              <DropdownMenuItem className="font-medium text-emerald-700 focus:text-emerald-700"
+                onClick={() => run(() => fulfillOrderAction(orderId), "تم تنفيذ الدورة: إذن صرف + فاتورة مُرحّلة")}>
+                <Icon name="Zap" className="size-4" />{t("الدورة الكاملة (صرف + فاتورة)")}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+            </>
+          )}
+          {/* Purchases have ONE cycle (أمر ← إذن استلام ← فاتورة) — the direct-to-invoice
+              shortcut is sales-only, where no goods-receipt step exists. */}
+          {isSales && (
+            <DropdownMenuItem
+              onClick={() => run(() => convertSalesOrderToInvoiceAction(orderId), "تم التحويل إلى فاتورة (مسودة)", invoiceDest)}>
+              <Icon name="FileText" className="size-4" />{t("إنشاء فاتورة بيع")}
             </DropdownMenuItem>
-            <DropdownMenuSeparator />
-          </>
-        )}
-        <DropdownMenuItem onClick={() => router.push(fulfillPath)}>
-          <Icon name={isSales ? "Truck" : "PackageCheck"} className="size-4" />
-          {isSales ? t("إنشاء إذن صرف") : t("إنشاء إذن استلام")}
-        </DropdownMenuItem>
-        {/* Purchases have ONE cycle (أمر ← إذن استلام ← فاتورة) — the direct-to-invoice
-            shortcut is sales-only, where no goods-receipt step exists. */}
-        {isSales && (
+          )}
           <DropdownMenuItem
-            onClick={() => run(() => convertSalesOrderToInvoiceAction(orderId), "تم التحويل إلى فاتورة (مسودة)", invoiceDest)}>
-            <Icon name="FileText" className="size-4" />{t("إنشاء فاتورة بيع")}
+            onClick={() => run(() => isSales ? revertSalesOrderToDraftAction(orderId) : revertPurchaseOrderToDraftAction(orderId), "تم إعادة فتح الأمر كمسودة")}>
+            <Icon name="Undo2" className="size-4" />{t("إعادة فتح كمسودة")}
           </DropdownMenuItem>
-        )}
-        <DropdownMenuItem
-          onClick={() => run(() => isSales ? revertSalesOrderToDraftAction(orderId) : revertPurchaseOrderToDraftAction(orderId), "تم إعادة فتح الأمر كمسودة")}>
-          <Icon name="Undo2" className="size-4" />{t("إعادة فتح كمسودة")}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          className="text-destructive focus:text-destructive"
-          onClick={() => run(() => isSales ? cancelSalesOrderAction(orderId) : cancelPurchaseOrderAction(orderId), "تم إلغاء الأمر")}>
-          <Icon name="X" className="size-4" />{t("إلغاء الأمر")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            className="text-destructive focus:text-destructive"
+            onClick={() => run(() => isSales ? cancelSalesOrderAction(orderId) : cancelPurchaseOrderAction(orderId), "تم إلغاء الأمر")}>
+            <Icon name="X" className="size-4" />{t("إلغاء الأمر")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }

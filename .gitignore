@@ -99,3 +99,4 @@ dbbackups/
 /scripts/vps/rewrite-storage-urls*
 /scripts/vps/build-stage.sh
 /scripts/vps/install-proxy.sh
+.impeccable/

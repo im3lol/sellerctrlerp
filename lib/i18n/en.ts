@@ -8884,4 +8884,6 @@ export const EN: Record<string, string> = {
   "مبلغ التعويض مربوط بالفعل بمطالبة أخرى.": "The source or wallet amount is already allocated",
   "«وصل إلى مخزني» لازم يكون على مخزن من مخازنك، مش مخزن أمازون أو نون. لو المنتج رجع لأمازون اختر «رجع إلى مخزن أمازون».": "A local receipt cannot enter a marketplace warehouse",
   "Redis لا يرد": "Redis is not responding",
+  "· نفد": "· Out of stock",
+  "تقدر تلصق البنود من Excel (حتى 300 صف)": "Paste lines from Excel (up to 300 rows)",
 };
