@@ -5,6 +5,12 @@
     "node": ">=22 <23"
   },
   "private": true,
+  "imports": {
+    "#i18n-en": {
+      "browser": "./lib/i18n/en-loader.browser.ts",
+      "default": "./lib/i18n/en-loader.ts"
+    }
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
