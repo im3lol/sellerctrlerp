@@ -1,4 +1,5 @@
-import { EN } from "@/lib/i18n/en";
+// Server: the full dictionary. Browser: filled on demand (see en-loader.browser.ts).
+import { EN } from "#i18n-en";
 
 /**
  * Translation, keyed by the Arabic source string.
@@ -70,6 +71,8 @@ const firstWord = (s: string) => s.trimStart().split(/\s+/, 1)[0] ?? "";
  *  bucketed by its first word (or "" when it starts with a slot), most specific first. */
 function patterns(): Map<string, Pattern[]> {
   if (index) return index;
+  // Browser, before the dictionary arrives: don't cache an empty index.
+  if (Object.keys(EN).length === 0) return new Map();
   index = new Map();
   for (const [key, en] of Object.entries(EN)) {
     if (!key.includes("{")) continue;
