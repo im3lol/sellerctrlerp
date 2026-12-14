@@ -62,7 +62,7 @@ export default async function SalesOrderDetailPage({ params }: { params: Promise
       so.customerId
         ? db.select({ code: customers.code, name: customers.nameAr }).from(customers).where(eq(customers.id, so.customerId)).limit(1)
         : Promise.resolve([undefined] as { code: string; name: string }[] | [undefined]),
-      db.select({ id: salesOrderLines.id, itemId: salesOrderLines.itemId, qty: salesOrderLines.quantity, unitPrice: salesOrderLines.unitPrice, discount: salesOrderLines.discountAmount, tax: salesOrderLines.taxAmount, total: salesOrderLines.totalAmount, code: items.code, name: items.nameAr, image: items.image })
+      db.select({ id: salesOrderLines.id, itemId: salesOrderLines.itemId, qty: salesOrderLines.quantity, delivered: salesOrderLines.deliveredQty, invoiced: salesOrderLines.invoicedQty, unitPrice: salesOrderLines.unitPrice, discount: salesOrderLines.discountAmount, tax: salesOrderLines.taxAmount, total: salesOrderLines.totalAmount, code: items.code, name: items.nameAr, image: items.image })
         .from(salesOrderLines).leftJoin(items, eq(items.id, salesOrderLines.itemId)).where(eq(salesOrderLines.salesOrderId, so.id)),
       db.select({ id: deliveryNotes.id, number: deliveryNotes.number, invoiceId: deliveryNotes.salesInvoiceId })
         .from(deliveryNotes).where(eq(deliveryNotes.salesOrderId, so.id)),
@@ -116,6 +116,14 @@ export default async function SalesOrderDetailPage({ params }: { params: Promise
     const settleFees = settle.reduce((s, r) => s + r.fees, 0);
 
     const st = STATUS[so.status] ?? { label: so.status, variant: "secondary" as const };
+    // Once confirmed, the question on an order is "what is left to deliver and bill" —
+    // show it per line. Drafts and cancelled orders have nothing in flight.
+    const showProgress = so.status !== "DRAFT" && so.status !== "CANCELLED";
+    const progress = (done: string, of: string) => {
+      const d = Number(done), q = Number(of);
+      const tone = d >= q ? "text-emerald-700 dark:text-emerald-400" : d > 0 ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground";
+      return <span className={`whitespace-nowrap tabular-nums ${tone}`}>{fill(t("{0} من {1}"), [qty(d), qty(q)])}</span>;
+    };
     const canManage = can("sales.create");
     const [approval, me] = await Promise.all([getEntityApproval(orgId, so.id), requireUser()]);
 
@@ -161,6 +169,8 @@ export default async function SalesOrderDetailPage({ params }: { params: Promise
                 <TableRow>
                   <TableHead className="text-start">{t("الصنف")}</TableHead>
                   <TableHead className="text-start">{t("الكمية")}</TableHead>
+                  {showProgress && <TableHead className="text-start">{t("المُسلَّم")}</TableHead>}
+                  {showProgress && <TableHead className="text-start">{t("المفوتر")}</TableHead>}
                   <TableHead className="text-start">{t("السعر")}</TableHead>
                   <TableHead className="text-start">{t("الخصم")}</TableHead>
                   <TableHead className="text-start">{t("الضريبة")}</TableHead>
@@ -183,7 +193,7 @@ export default async function SalesOrderDetailPage({ params }: { params: Promise
                           <div className="mt-1 flex flex-wrap items-center gap-1">
                             <span className="font-mono text-[11px] text-muted-foreground">{l.code}</span>
                             {codesByItem.get(l.itemId ?? "")?.map((c) => (
-                              <Badge key={c.type + c.code} variant="outline" className="gap-1 text-[10px]">
+                              <Badge key={c.type + c.code} variant="outline" className="gap-1 text-[11px]">
                                 <span className="text-muted-foreground">{t(c.type)}</span>
                                 <span className="font-mono" dir="ltr">{c.code}</span>
                               </Badge>
@@ -193,6 +203,8 @@ export default async function SalesOrderDetailPage({ params }: { params: Promise
                       </div>
                     </TableCell>
                     <TableCell>{qty(l.qty)}</TableCell>
+                    {showProgress && <TableCell>{progress(l.delivered, l.qty)}</TableCell>}
+                    {showProgress && <TableCell>{progress(l.invoiced, l.qty)}</TableCell>}
                     <TableCell>{fmt(l.unitPrice)}</TableCell>
                     <TableCell>{fmt(l.discount)}</TableCell>
                     <TableCell>{fmt(l.tax)}</TableCell>
@@ -202,7 +214,7 @@ export default async function SalesOrderDetailPage({ params }: { params: Promise
               </TableBody>
               <TableFooter>
                 <TableRow className="font-bold">
-                  <TableCell colSpan={5}>{t("الإجمالي")}</TableCell>
+                  <TableCell colSpan={showProgress ? 7 : 5}>{t("الإجمالي")}</TableCell>
                   <TableCell>{fmt(so.totalAmount)}</TableCell>
                 </TableRow>
               </TableFooter>

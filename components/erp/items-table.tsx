@@ -90,13 +90,13 @@ export function ItemsTable({ rows, total, canDelete, filter }: { rows: Row[]; to
                 <label className="-m-1 inline-flex cursor-pointer p-1"><input type="checkbox" aria-label={t("تحديد كل الصفحة")} className="size-4 rounded border-input" checked={allPages || allOnPage} ref={(el) => { if (el) el.indeterminate = !allPages && !allOnPage && pageIds.some((id) => sel.has(id)); }} onChange={togglePage} /></label>
               </TableHead>
             )}
-            <TableHead className="text-start w-14">{t("الصورة")}</TableHead>
-            <TableHead className="text-start">{t("الكود")}</TableHead>
+            <TableHead className="hidden w-14 text-start sm:table-cell">{t("الصورة")}</TableHead>
+            <TableHead className="hidden text-start sm:table-cell">{t("الكود")}</TableHead>
             <TableHead className="text-start">{t("الاسم")}</TableHead>
-            <TableHead className="text-start">{t("الأكواد")}</TableHead>
+            <TableHead className="hidden text-start sm:table-cell">{t("الأكواد")}</TableHead>
             <TableHead className="text-start">{t("المخزون")}</TableHead>
             <TableHead className="text-start">{t("سعر البيع")}</TableHead>
-            <TableHead className="text-start">{t("الحالة")}</TableHead>
+            <TableHead className="hidden text-start sm:table-cell">{t("الحالة")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -109,7 +109,7 @@ export function ItemsTable({ rows, total, canDelete, filter }: { rows: Row[]; to
                     <label className="-m-1 inline-flex cursor-pointer p-1"><input type="checkbox" aria-label={t("تحديد")} className="size-4 rounded border-input" checked={checked} disabled={allPages} onChange={() => toggle(r.id)} /></label>
                   </TableCell>
                 )}
-                <TableCell>
+                <TableCell className="hidden sm:table-cell">
                   <div className="size-9 overflow-hidden rounded-md border bg-muted/40">
                     {r.image
                       // eslint-disable-next-line @next/next/no-img-element
@@ -117,16 +117,18 @@ export function ItemsTable({ rows, total, canDelete, filter }: { rows: Row[]; to
                       : <div className="flex size-full items-center justify-center text-muted-foreground"><Icon name="Image" className="size-4" /></div>}
                   </div>
                 </TableCell>
-                <TableCell className="font-mono"><Link href={itemHref(r.code)} className="text-primary underline">{r.code}</Link></TableCell>
-                <TableCell className="max-w-[360px]">
+                <TableCell className="hidden font-mono sm:table-cell"><Link href={itemHref(r.code)} className="text-primary underline">{r.code}</Link></TableCell>
+                <TableCell className="min-w-40 max-w-[360px]">
                   <div className="flex items-center gap-2">
                     <div className="truncate" title={r.nameAr ?? ""}>{t(r.nameAr ?? "—")}</div>
                     {Number(r.childCount) > 0
                       ? <Badge variant="outline" className="shrink-0 gap-1"><Icon name="Boxes" className="size-3" />{t("أب ·")} {int(r.childCount)}</Badge>
                       : r.parentItemId ? <Badge variant="outline" className="shrink-0 text-muted-foreground">{t("تنويعة")}</Badge> : null}
                   </div>
+                  {/* Phones drop the code column — the code rides under the name and opens the item. */}
+                  <Link href={itemHref(r.code)} className="mt-0.5 inline-block font-mono text-xs text-primary underline sm:hidden">{r.code}</Link>
                 </TableCell>
-                <TableCell>{Number(r.codeCount) > 0 ? <Badge variant="secondary">{int(r.codeCount)}</Badge> : "—"}</TableCell>
+                <TableCell className="hidden sm:table-cell">{Number(r.codeCount) > 0 ? <Badge variant="secondary">{int(r.codeCount)}</Badge> : "—"}</TableCell>
                 <TableCell>
                   {r.onHand <= 0
                     ? <span className="font-semibold text-destructive">{t("نفد")}</span>
@@ -135,7 +137,7 @@ export function ItemsTable({ rows, total, canDelete, filter }: { rows: Row[]; to
                       : <span className="tabular-nums">{int(r.onHand)}</span>}
                 </TableCell>
                 <TableCell>{money(r.sellPrice)}</TableCell>
-                <TableCell><Badge variant={r.isActive ? "default" : "secondary"}>{r.isActive ? t("نشط") : t("متوقف")}</Badge></TableCell>
+                <TableCell className="hidden sm:table-cell"><Badge variant={r.isActive ? "default" : "secondary"}>{r.isActive ? t("نشط") : t("متوقف")}</Badge></TableCell>
               </TableRow>
             );
           })}
