@@ -204,7 +204,7 @@ export function GoodsReceiptForm({
               ) : (
                 <PaginatedTableRows key={`${lineFilter}|${orderId}`} rows={visibleLines.map((l) => (
                   <TableRow key={l.itemId} className={l.selected ? undefined : "bg-muted/20"}>
-                    <TableCell><input type="checkbox" disabled={pending || loading} className="size-4" aria-label={`${t("استلام الصنف")} ${l.code}`} checked={l.selected} onChange={e => setLine(l.itemId, { selected: e.target.checked })} /></TableCell>
+                    <TableCell><label className="-m-1 inline-flex cursor-pointer p-1"><input type="checkbox" disabled={pending || loading} className="size-4" aria-label={`${t("استلام الصنف")} ${l.code}`} checked={l.selected} onChange={e => setLine(l.itemId, { selected: e.target.checked })} /></label></TableCell>
                     <TableCell className="w-14"><ItemThumb src={l.image} className="size-14 bg-white" /></TableCell>
                     <TableCell className="w-40 min-w-40 max-w-40 whitespace-normal sm:w-56 sm:min-w-56 sm:max-w-80"><div dir="auto" className="max-w-32 text-start font-medium leading-relaxed [overflow-wrap:anywhere] sm:max-w-none" title={l.name}>{t(l.name)}</div><div className="mt-0.5 font-mono text-xs text-muted-foreground">{l.code}</div></TableCell>
                     <TableCell>
