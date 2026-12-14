@@ -134,7 +134,7 @@ export default async function PlatformStatementsPage({ params, searchParams }: {
                                 ? <Badge variant="secondary">{t("لم تُحوَّل بعد")}</Badge>
                                 : foots
                                   ? <Badge variant="outline" className="border-emerald-500/40 text-emerald-600">{t("مطابِقة")}</Badge>
-                                  : <span className="text-xs text-amber-600" title={t("غالبًا رصيد مُرحّل من/إلى تسوية أخرى")}>{t("فرق")} {money(s.diff)}</span>}
+                                  : <span className="text-xs text-amber-700 dark:text-amber-400" title={t("غالبًا رصيد مُرحّل من/إلى تسوية أخرى")}>{t("فرق")} {money(s.diff)}</span>}
                               {canReverse && s.posted && <SettlementReverseButton channel={channel} settlementId={s.id} />}
                             </div>
                           </TableCell>

@@ -190,7 +190,7 @@ export function SubscriptionPlans({ plans, currentPlanId, canSubscribe, hasPendi
         })}
       </div>
       {!canSubscribe && <p className="mt-3 text-sm text-muted-foreground">{t("صلاحية مدير المؤسسة مطلوبة لطلب الاشتراك.")}</p>}
-      {hasPending && <p className="mt-3 text-sm text-amber-600">{t("لديك طلب قيد المراجعة — لا يمكن إرسال طلب جديد حتى تتم مراجعته.")}</p>}
+      {hasPending && <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">{t("لديك طلب قيد المراجعة — لا يمكن إرسال طلب جديد حتى تتم مراجعته.")}</p>}
       <Dialog open={!!chosen} onOpenChange={(o) => !o && setChosen(null)}>
         {chosen && <SubscribeDialog plan={chosen} account={account} interval={annual ? "ANNUAL" : "MONTHLY"} xpayEnabled={xpayEnabled} onClose={() => setChosen(null)} />}
       </Dialog>

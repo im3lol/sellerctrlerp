@@ -54,7 +54,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
     // amber = received but not yet invoiced → an unbilled goods-received liability.
     // CANCELLED is filter-only (hidden by default), so it gets no stat card.
     const statCards = STATUS_OPTIONS.filter(([k]) => k !== "CANCELLED")
-      .map(([k, label]) => ({ label, count: byStatus.get(k) ?? 0, tone: k === "RECEIVED" ? "text-amber-600" : k === "INVOICED" ? "text-emerald-600" : "" }));
+      .map(([k, label]) => ({ label, count: byStatus.get(k) ?? 0, tone: k === "RECEIVED" ? "text-amber-700 dark:text-amber-400" : k === "INVOICED" ? "text-emerald-600" : "" }));
     const pages = Math.max(1, Math.ceil(Number(total) / PER_PAGE));
     const safePage = Math.min(page, pages);
 

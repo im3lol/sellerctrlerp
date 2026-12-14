@@ -207,7 +207,7 @@ export function NavList({ role, erpPermissions, modules, platforms, navHidden, o
 
       {pinned.length > 0 && (
         <div className="space-y-1 pb-2">
-          <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-sidebar-foreground/45">{t("المثبّتة")}</div>
+          <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-sidebar-foreground/75">{t("المثبّتة")}</div>
           {pinned.map(({ item }) => (
             <NavLink key={item.href} item={item} active={isActive(pathname, item.href, item.exact)}
               onNavigate={onNavigate} pinned onTogglePin={togglePin} />
@@ -294,7 +294,7 @@ export function NavList({ role, erpPermissions, modules, platforms, navHidden, o
                         type="button"
                         onClick={() => toggleGroup(gKey)}
                         aria-expanded={gOpen}
-                        className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-sidebar-foreground/45 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground/70"
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
                       >
                         <span className="flex-1 text-start">{t(g)}</span>
                         <Icon name="ChevronDown" className={cn("size-3.5 shrink-0 transition-transform", gOpen ? "rotate-180" : "")} />
@@ -355,7 +355,7 @@ function NavLink({
           title={pinned ? t("إلغاء التثبيت") : t("تثبيت في الأعلى")}
           className={cn(
             "absolute end-1.5 top-1/2 -translate-y-1/2 rounded-md p-1 backdrop-blur-sm transition-opacity",
-            active ? "bg-sidebar-foreground text-sidebar hover:bg-sidebar/20" : "bg-sidebar text-sidebar-foreground/50 hover:bg-sidebar-accent hover:text-sidebar-foreground",
+            active ? "bg-sidebar-foreground text-sidebar hover:bg-sidebar/20" : "bg-sidebar text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground",
             pinned ? "opacity-100" : "opacity-0 focus:opacity-100 group-hover/nav:opacity-100",
           )}
         >

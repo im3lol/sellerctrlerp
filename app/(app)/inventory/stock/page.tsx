@@ -123,7 +123,7 @@ export default async function StockBalancePage({ searchParams }: { searchParams:
                       <TableCell>{qty(l.quantity)}</TableCell>
                       <TableCell>{fmt(l.avgCost)}</TableCell>
                       <TableCell>{fmt(l.value)}</TableCell>
-                      <TableCell className={l.expiryStatus === "EXPIRED" ? "text-destructive whitespace-nowrap" : l.expiryStatus === "NEAR" ? "text-amber-600 whitespace-nowrap" : "text-muted-foreground whitespace-nowrap"}>
+                      <TableCell className={l.expiryStatus === "EXPIRED" ? "text-destructive whitespace-nowrap" : l.expiryStatus === "NEAR" ? "text-amber-700 dark:text-amber-400 whitespace-nowrap" : "text-muted-foreground whitespace-nowrap"}>
                         {l.nearestExpiry ? expDate(l.nearestExpiry, locale) : "—"}
                       </TableCell>
                       <TableCell>

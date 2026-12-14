@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 const TONES = {
   blue: "bg-primary/10 text-primary",
-  yellow: "bg-brand-yellow/15 text-amber-600",
+  yellow: "bg-brand-yellow/15 text-amber-700 dark:text-amber-400",
   green: "bg-success/10 text-success",
   purple: "bg-chart-4/10 text-chart-4",
   red: "bg-destructive/10 text-destructive",

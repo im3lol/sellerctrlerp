@@ -53,7 +53,7 @@ export function Sidebar({ role, erpPermissions, modules, platforms, navHidden, d
           aria-expanded={!collapsed}
           title={collapsed ? t("توسيع القائمة") : t("تصغير القائمة — أيقونات بس")}
           className={cn(
-            "rounded-lg p-1.5 text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
+            "rounded-lg p-1.5 text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
             collapsed ? "" : "ms-auto",
           )}
         >
@@ -62,7 +62,7 @@ export function Sidebar({ role, erpPermissions, modules, platforms, navHidden, d
       </div>
       <NavList role={role} erpPermissions={erpPermissions} modules={modules} platforms={platforms} navHidden={navHidden} collapsed={collapsed} />
       {!collapsed && (
-        <div className="border-t border-sidebar-border/40 p-4 text-xs text-sidebar-foreground/50">
+        <div className="border-t border-sidebar-border/40 p-4 text-xs text-sidebar-foreground/75">
           SellerCtrl · v1.0
         </div>
       )}

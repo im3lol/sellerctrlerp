@@ -96,7 +96,7 @@ export default async function PaymentPlanPage() {
           </CardContent></Card>
           <Card><CardContent className="pt-6">
             <div className="text-sm text-muted-foreground">{t("العجز عن السداد الكامل")}</div>
-            <div className={`text-2xl font-bold tabular-nums ${s.shortfall > 0 ? "text-amber-600" : "text-emerald-600"}`}>{money(s.shortfall)}</div>
+            <div className={`text-2xl font-bold tabular-nums ${s.shortfall > 0 ? "text-amber-700 dark:text-amber-400" : "text-emerald-600"}`}>{money(s.shortfall)}</div>
             <div className="text-xs text-muted-foreground">{s.unaffordable > 0 ? fill(t("{0} فاتورة مش مغطّاة"), [intl(s.unaffordable)]) : t("السيولة تكفي الكل")}</div>
           </CardContent></Card>
         </div>

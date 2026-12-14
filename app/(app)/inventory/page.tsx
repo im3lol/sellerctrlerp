@@ -145,7 +145,7 @@ export default async function InventoryDashboardPage() {
       { label: "قيمة المخزون", value: money(totalValue), icon: "Wallet", tone: "text-emerald-600" },
       { label: "إجمالي الكمية", value: intf(totalQty), icon: "Boxes", tone: "text-foreground" },
       { label: "متوسط قيمة الصنف", value: money(avgValue), icon: "Scale", tone: "text-foreground" },
-      { label: "تحت الحد / نافد", value: `${intf(lowStock)} / ${intf(outOfStock)}`, icon: "TriangleAlert", tone: lowStock || outOfStock ? "text-amber-600" : "text-foreground" },
+      { label: "تحت الحد / نافد", value: `${intf(lowStock)} / ${intf(outOfStock)}`, icon: "TriangleAlert", tone: lowStock || outOfStock ? "text-amber-700 dark:text-amber-400" : "text-foreground" },
     ];
 
     const health = [
@@ -271,7 +271,7 @@ export default async function InventoryDashboardPage() {
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between rounded-xl border bg-muted/40 p-4">
                 <div>
-                  <div className="text-2xl font-bold tabular-nums text-amber-600">{intf(dead.length)} <span className="text-sm font-normal text-muted-foreground">{t("صنف")}</span></div>
+                  <div className="text-2xl font-bold tabular-nums text-amber-700 dark:text-amber-400">{intf(dead.length)} <span className="text-sm font-normal text-muted-foreground">{t("صنف")}</span></div>
                   <div className="text-xs text-muted-foreground">{t("قيمة راكدة:")} <span className="font-medium tabular-nums">{money(deadValue)}</span></div>
                 </div>
                 <Link href="/inventory/dead-stock" className="text-sm font-medium text-primary hover:underline">{t("عرض الكل ←")}</Link>

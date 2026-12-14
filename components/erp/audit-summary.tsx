@@ -87,7 +87,7 @@ export async function AuditLinesTable({ rows, reimbursedSkus }: { rows: AuditLin
               <TableCell className="tabular-nums">{int(l.reserved)}</TableCell>
               <TableCell className="tabular-nums">{int(l.inbound)}</TableCell>
               <TableCell className={`tabular-nums ${l.damaged > 0 ? "text-destructive" : ""}`}>{int(l.damaged)}</TableCell>
-              <TableCell className={`tabular-nums ${(l.expired ?? 0) > 0 ? "text-amber-600 font-medium" : "text-muted-foreground"}`}>{int(l.expired ?? 0)}</TableCell>
+              <TableCell className={`tabular-nums ${(l.expired ?? 0) > 0 ? "text-amber-700 dark:text-amber-400 font-medium" : "text-muted-foreground"}`}>{int(l.expired ?? 0)}</TableCell>
               <TableCell className={`tabular-nums font-medium ${diff !== 0 ? "text-destructive" : "text-muted-foreground"}`}>{diff > 0 ? "+" : ""}{qty(diff)}</TableCell>
               <TableCell>
                 <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${s.cls}`}>{t(s.label)}</span>

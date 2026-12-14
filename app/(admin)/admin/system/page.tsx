@@ -66,7 +66,7 @@ function CheckCard({ c, t }: { c: HealthCheck; t: (s: string) => string }) {
         )}
         {c.hint && (
           <div className="flex gap-2 rounded-lg bg-muted/60 p-2.5 text-xs">
-            <Icon name="Lightbulb" className="mt-0.5 size-3.5 shrink-0 text-amber-600" />
+            <Icon name="Lightbulb" className="mt-0.5 size-3.5 shrink-0 text-amber-700 dark:text-amber-400" />
             <span><span className="font-semibold">{t("تعمل إيه:")} </span>{c.hint}</span>
           </div>
         )}

@@ -18,7 +18,7 @@ const n1 = (v: number | null) => (v == null ? "—" : v.toLocaleString("ar-EG-u-
 const pct = (v: number | null) => (v == null ? "—" : `${(v * 100).toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 1 })}%`);
 
 const tone = (v: number | null) =>
-  v == null ? "text-muted-foreground" : v >= 85 ? "text-emerald-600" : v >= 60 ? "text-amber-600" : "text-destructive";
+  v == null ? "text-muted-foreground" : v >= 85 ? "text-emerald-600" : v >= 60 ? "text-amber-700 dark:text-amber-400" : "text-destructive";
 
 export default async function SupplierRatingPage() {
   const t = await getT();

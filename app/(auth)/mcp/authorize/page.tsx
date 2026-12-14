@@ -41,7 +41,7 @@ export default async function McpConsentPage({ searchParams }: { searchParams: P
       <main className="mx-auto w-full max-w-[600px] px-4 pb-10 pt-2 sm:pt-6">
         <section aria-labelledby="connect-title" className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-[0_20px_70px_-30px_rgba(15,23,42,0.25)]">
           {!request || !input ? <div className="space-y-4 p-8 text-center" role="alert">
-            <AlertTriangle className="mx-auto size-10 text-amber-600" aria-hidden="true" />
+            <AlertTriangle className="mx-auto size-10 text-amber-700 dark:text-amber-400" aria-hidden="true" />
             <h1 id="connect-title" className="text-xl font-bold">{t("طلب ربط المساعد غير صالح")}</h1>
             <p className="text-sm leading-6 text-muted-foreground">{t("ابدأ الربط من التطبيق مرة أخرى للحصول على طلب جديد.")}</p>
             <Link className="inline-flex rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground" href="/settings/mcp">{t("روابط المساعد الشخصية")}</Link>

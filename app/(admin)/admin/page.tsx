@@ -78,7 +78,7 @@ export default async function AdminHome() {
               <Link key={i} href={c.href} className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
                 c.tone === "red" ? "border-destructive/40 text-destructive hover:bg-destructive/10"
                 : c.tone === "green" ? "border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10"
-                : "border-amber-500/40 text-amber-600 hover:bg-amber-500/10"}`}>{c.txt}</Link>
+                : "border-amber-500/40 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10"}`}>{c.txt}</Link>
             ))}
           </div>
         )}
@@ -113,7 +113,7 @@ export default async function AdminHome() {
               <ul className="space-y-2 text-sm">
                 <li className="flex justify-between"><span className="text-muted-foreground">{t("جديد")}</span><span className="tabular-nums text-emerald-600">+{egp(mv.newMrr, locale)}</span></li>
                 <li className="flex justify-between"><span className="text-muted-foreground">{t("ترقيات")}</span><span className="tabular-nums text-emerald-600">+{egp(mv.expansionMrr, locale)}</span></li>
-                <li className="flex justify-between"><span className="text-muted-foreground">{t("تخفيضات")}</span><span className="tabular-nums text-amber-600">−{egp(mv.contractionMrr, locale)}</span></li>
+                <li className="flex justify-between"><span className="text-muted-foreground">{t("تخفيضات")}</span><span className="tabular-nums text-amber-700 dark:text-amber-400">−{egp(mv.contractionMrr, locale)}</span></li>
                 <li className="flex justify-between"><span className="text-muted-foreground">{t("منسحب (churn)")}</span><span className="tabular-nums text-destructive">−{egp(mv.churnedMrr, locale)}</span></li>
                 <li className="mt-1 flex justify-between border-t pt-2 font-medium"><span>{t("الصافي")}</span><span className={`tabular-nums ${mv.net >= 0 ? "text-emerald-600" : "text-destructive"}`}>{mv.net >= 0 ? "+" : "−"}{egp(Math.abs(mv.net), locale)}</span></li>
               </ul>
@@ -194,7 +194,7 @@ export default async function AdminHome() {
               <CardContent className="pt-6">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground"><Icon name="Clock" className="size-4" />{t("طلبات تفعيل معلّقة")}</div>
                 <div className="mt-1 text-2xl font-bold tabular-nums">{int(m.pendingRequests)}</div>
-                {m.pendingRequests > 0 && <div className="text-xs text-amber-600">{t("تحتاج مراجعة ←")}</div>}
+                {m.pendingRequests > 0 && <div className="text-xs text-amber-700 dark:text-amber-400">{t("تحتاج مراجعة ←")}</div>}
               </CardContent>
             </Card>
           </Link>

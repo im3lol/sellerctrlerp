@@ -82,7 +82,7 @@ export function ItemCombobox({
                 </div>
                 <div className="shrink-0 text-end text-xs">
                   <div className={it.available <= 0 ? "text-destructive font-medium" : "text-muted-foreground"}>{t("متاح:")} {fmt(it.available)}</div>
-                  {it.reserved > 0 && <div className="text-[10px] text-amber-600">{t("محجوز:")} {fmt(it.reserved)}</div>}
+                  {it.reserved > 0 && <div className="text-[10px] text-amber-700 dark:text-amber-400">{t("محجوز:")} {fmt(it.reserved)}</div>}
                   <div className="font-medium">{fmt(it.sellPrice)}</div>
                 </div>
               </button>

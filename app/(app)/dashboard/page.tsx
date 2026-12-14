@@ -47,7 +47,7 @@ type Tone = "up" | "down" | "warn";
 const TONE: Record<Tone, string> = {
   up: "text-emerald-600 dark:text-emerald-400",
   down: "text-red-600 dark:text-red-400",
-  warn: "text-amber-600 dark:text-amber-400",
+  warn: "text-amber-700 dark:text-amber-400",
 };
 type Stat = { label: string; value: string; note?: string; tone?: Tone; href: string };
 
@@ -307,7 +307,7 @@ export default async function DashboardPage() {
               <CardContent>
                 <GroupedBarChart
                   data={ov.pnlTrend.map((m) => ({ label: m.label, revenue: m.revenue, expense: m.expense }))}
-                  series={[{ key: "revenue", name: "الإيراد", color: "#0d9488" }, { key: "expense", name: "المصروف", color: "#d97706" }]}
+                  series={[{ key: "revenue", name: "الإيراد", color: "#0f766e" }, { key: "expense", name: "المصروف", color: "#b45309" }]}
                 />
               </CardContent>
             </Card>

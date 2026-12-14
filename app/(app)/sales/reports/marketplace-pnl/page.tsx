@@ -87,7 +87,7 @@ export default async function MarketplacePnlPage({ searchParams }: { searchParam
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("المبيعات")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums">{fmt(tSales)}</p></CardContent></Card>
-          <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("رسوم أمازون")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums text-amber-600">{fmt(tFees)}</p></CardContent></Card>
+          <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("رسوم أمازون")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums text-amber-700 dark:text-amber-400">{fmt(tFees)}</p></CardContent></Card>
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("تكلفة البضاعة")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums text-muted-foreground">{fmt(tCogs)}</p></CardContent></Card>
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("صافي الربح")}</CardTitle></CardHeader><CardContent><p className={`text-2xl font-bold tabular-nums ${tNet >= 0 ? "text-emerald-600" : "text-destructive"}`}>{fmt(tNet)}</p></CardContent></Card>
         </div>
@@ -97,8 +97,8 @@ export default async function MarketplacePnlPage({ searchParams }: { searchParam
             <CardTitle>{t("على مستوى الطلب")}</CardTitle>
             <CardDescription>
               {t("كل طلب وإيراده ورسومه وتكلفته — الأرقام دي هي نفسها اللي في صفحة «Transaction details» على أمازون. «العمولة» هي كل اللي أمازون خصمه — قف على الرقم علشان تشوف عمولة البيع ورسوم FBA وكل واحدة بأساسيها وضريبتها.")}
-              {deferred > 0 && <span className="text-amber-600"> · {qtyf(deferred)} {t("طلب لسه مؤجّل (أمازون ماحرّرش فلوسه بعد، بس الرسوم متحسبة).")}</span>}
-              {noCogs > 0 && <span className="text-amber-600"> · {qtyf(noCogs)} {t("طلب من غير تكلفة بضاعة — يعني لسه ماخرجش من المخزون.")}</span>}
+              {deferred > 0 && <span className="text-amber-700 dark:text-amber-400"> · {qtyf(deferred)} {t("طلب لسه مؤجّل (أمازون ماحرّرش فلوسه بعد، بس الرسوم متحسبة).")}</span>}
+              {noCogs > 0 && <span className="text-amber-700 dark:text-amber-400"> · {qtyf(noCogs)} {t("طلب من غير تكلفة بضاعة — يعني لسه ماخرجش من المخزون.")}</span>}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -198,7 +198,7 @@ export default async function MarketplacePnlPage({ searchParams }: { searchParam
                           ) : (
                             // The SKU is right there in the previous column — say what to do
                             // about it instead of just calling it unlinked.
-                            <span className="text-amber-600" title={t("اربط الكود ده بصنف من صفحة الصنف ← الأكواد")}>
+                            <span className="text-amber-700 dark:text-amber-400" title={t("اربط الكود ده بصنف من صفحة الصنف ← الأكواد")}>
                               {t("صنف غير مربوط — اربط الكود بصنف")}
                             </span>
                           )}

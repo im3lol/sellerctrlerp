@@ -121,8 +121,8 @@ export default async function BankAccountDetailPage({ params }: Params) {
             { label: "إجمالي الصادر",     value: fmt(totalOut),   cls: "text-red-600 dark:text-red-400" },
             { label: "رصيد الكشف",        value: fmt(balance),    cls: balance < 0 ? "text-red-600 dark:text-red-400" : "" },
             ...(ba.glAccountId
-              ? [{ label: fill(t("فرق التسوية{0}"), [diff !== 0 ? " ⚠" : ""]), value: fmt(Math.abs(diff)), cls: diff !== 0 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400" }]
-              : [{ label: "غير مسوّى",    value: String(unrec),   cls: unrec > 0 ? "text-amber-600 dark:text-amber-400" : "" }]
+              ? [{ label: fill(t("فرق التسوية{0}"), [diff !== 0 ? " ⚠" : ""]), value: fmt(Math.abs(diff)), cls: diff !== 0 ? "text-amber-700 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400" }]
+              : [{ label: "غير مسوّى",    value: String(unrec),   cls: unrec > 0 ? "text-amber-700 dark:text-amber-400" : "" }]
             ),
           ].map((it, i) => (
             <div key={i} className="rounded-xl border bg-card p-4 shadow-sm">
@@ -156,7 +156,7 @@ export default async function BankAccountDetailPage({ params }: Params) {
                         <span className="tabular-nums text-muted-foreground">{ymd(p.date)}</span>
                         <span className="ms-auto flex items-center gap-2">
                           {!line ? (
-                            <span className="text-amber-600 dark:text-amber-400">{t("لسه ماظهرش في الكشف")}</span>
+                            <span className="text-amber-700 dark:text-amber-400">{t("لسه ماظهرش في الكشف")}</span>
                           ) : line.isReconciled ? (
                             <span className="text-emerald-600 dark:text-emerald-400">{t("مطابق ✓ إيداع")} {ymd(line.date)}</span>
                           ) : (

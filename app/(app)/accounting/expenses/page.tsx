@@ -83,7 +83,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("المصروفات المُرحّلة")}</div><p className="mt-1 text-2xl font-bold tabular-nums">{fmt(String(postedValue))}</p></CardContent></Card>
-          <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("مسودة (غير مُرحّلة)")}</div><p className={`mt-1 text-2xl font-bold tabular-nums ${draftValue > 0 ? "text-amber-600" : ""}`}>{fmt(String(draftValue))}</p></CardContent></Card>
+          <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("مسودة (غير مُرحّلة)")}</div><p className={`mt-1 text-2xl font-bold tabular-nums ${draftValue > 0 ? "text-amber-700 dark:text-amber-400" : ""}`}>{fmt(String(draftValue))}</p></CardContent></Card>
         </div>
 
         <FilterBar active={hasFilters} clearHref="/accounting/expenses">

@@ -9,7 +9,7 @@ import type { IntegrationField } from "@/lib/erp/marketplace/connector";
 // Per-connector brand accent + icon (no brand SVGs available — a coloured badge + a
 // commerce glyph reads clearly). Unknown connectors fall back to a neutral store tile.
 const BRAND: Record<string, { cls: string; icon: string }> = {
-  AMAZON: { cls: "bg-amber-500/15 text-amber-600", icon: "Store" },
+  AMAZON: { cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400", icon: "Store" },
   NOON: { cls: "bg-yellow-400/20 text-yellow-600", icon: "ShoppingBag" },
   SHOPIFY: { cls: "bg-emerald-500/15 text-emerald-600", icon: "ShoppingCart" },
   WOO: { cls: "bg-violet-500/15 text-violet-600", icon: "ShoppingCart" },

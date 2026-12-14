@@ -163,7 +163,7 @@ export default async function CustomerStatementPage({ searchParams }: Params) {
     const typeBadge = (type: TxRow["type"]) => {
       if (type === "invoice") return <Badge variant="secondary">{t("فاتورة")}</Badge>;
       if (type === "receipt") return <Badge variant="default" className="bg-emerald-600">{t("قبض")}</Badge>;
-      return <Badge variant="outline" className="border-amber-500 text-amber-600">{t("مرتجع")}</Badge>;
+      return <Badge variant="outline" className="border-amber-500 text-amber-700 dark:text-amber-400">{t("مرتجع")}</Badge>;
     };
 
 

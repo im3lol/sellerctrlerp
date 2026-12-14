@@ -123,7 +123,7 @@ export default async function InvestorsPage() {
               <div className="flex justify-center gap-6 pt-2 text-sm">
                 <div>
                   <div className="text-muted-foreground">{t("مستحق لم يُصرف")}</div>
-                  <div className={cn("font-semibold tabular-nums", payable > 0 && "text-amber-600")}>{money(payable)}</div>
+                  <div className={cn("font-semibold tabular-nums", payable > 0 && "text-amber-700 dark:text-amber-400")}>{money(payable)}</div>
                 </div>
                 <div>
                   <div className="text-muted-foreground">{t("أرباح مصروفة")}</div>

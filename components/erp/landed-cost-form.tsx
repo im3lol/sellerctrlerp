@@ -365,7 +365,7 @@ export function LandedCostForm({ suppliers, receipts, initial, receiptId }: { su
                       </TableCell>
                       <TableCell>{t(l.warehouseName)}</TableCell>
                       <TableCell>{qtyf(l.quantity)}</TableCell>
-                      <TableCell className={sold > 0 ? "text-amber-600" : "text-muted-foreground"}>
+                      <TableCell className={sold > 0 ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}>
                         {qtyf(l.onHand)}{sold > 0 && <span className="block text-xs">{t("مُباع")} {qtyf(sold)} {t("← تكلفة مبيعات")}</span>}
                       </TableCell>
                       <TableCell className="tabular-nums">{fmt(l.previousPerUnit)}</TableCell>

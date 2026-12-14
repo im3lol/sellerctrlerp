@@ -11,7 +11,7 @@ const egp = (n: number, locale: Locale) => (locale === "en" ? `${Number(n).toLoc
 const dtt = (d: Date, locale: Locale) => new Date(d).toLocaleString((locale === "en" ? "en-GB" : "ar-EG-u-nu-latn"), { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 const KIND: Record<string, { icon: string; cls: string }> = {
-  impersonate: { icon: "LogIn", cls: "bg-amber-500/15 text-amber-600" },
+  impersonate: { icon: "LogIn", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
   collection: { icon: "Wallet", cls: "bg-emerald-500/15 text-emerald-600" },
   subscription: { icon: "RefreshCw", cls: "bg-primary/15 text-primary" },
 };

@@ -124,7 +124,7 @@ export function FeedbackInbox({ items }: { items: InboxItem[] }) {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex items-center gap-2">
                       {i.kind === "complaint"
-                        ? <TriangleAlert className="size-4 shrink-0 text-amber-600" />
+                        ? <TriangleAlert className="size-4 shrink-0 text-amber-700 dark:text-amber-400" />
                         : <Lightbulb className="size-4 shrink-0 text-primary" />}
                       <span className="font-medium">{i.subject}</span>
                     </div>

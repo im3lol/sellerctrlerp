@@ -80,7 +80,7 @@ export function NotificationBell() {
   ].filter((r) => r.show);
 
   const toneCls: Record<string, string> = {
-    amber: "bg-amber-500/12 text-amber-600",
+    amber: "bg-amber-500/12 text-amber-700 dark:text-amber-400",
     primary: "bg-primary/12 text-primary",
     red: "bg-destructive/12 text-destructive",
   };
