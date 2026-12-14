@@ -125,7 +125,7 @@ export function PickListSheet({ pickListId, open, groups, deliveries, canConfirm
                   </TableCell>
                   <TableCell>
                     {full
-                      ? <Icon name="CheckCircle2" className="size-5 text-emerald-600" />
+                      ? <Icon name="CheckCircle2" className="size-5 text-emerald-700 dark:text-emerald-400" />
                       : have > 0 ? <Icon name="CircleDashed" className="size-5 text-amber-500" /> : null}
                   </TableCell>
                 </TableRow>

@@ -23,7 +23,7 @@ export function Copyable({ text, className, children }: { text: string; classNam
   return (
     <button type="button" onClick={copy} title={t("اضغط للنسخ")} className={cn("inline-flex items-center gap-1.5 rounded transition-colors hover:text-primary", className)}>
       {children ?? text}
-      <Icon name={copied ? "Check" : "Copy"} className={cn("size-3.5", copied ? "text-emerald-600" : "text-muted-foreground")} />
+      <Icon name={copied ? "Check" : "Copy"} className={cn("size-3.5", copied ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground")} />
     </button>
   );
 }

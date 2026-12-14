@@ -234,7 +234,7 @@ export function QualityManager({ items, canDecide, canEdit }: {
                       <TableCell className="tabular-nums">
                         {r.status === "PENDING" ? "—" : (
                           <>
-                            <span className="text-emerald-600">{qf(r.passedQty)}</span>
+                            <span className="text-emerald-700 dark:text-emerald-400">{qf(r.passedQty)}</span>
                             {" / "}
                             <span className={r.failedQty > 0 ? "text-destructive" : ""}>{qf(r.failedQty)}</span>
                           </>

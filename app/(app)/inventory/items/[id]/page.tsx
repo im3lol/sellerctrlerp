@@ -205,7 +205,7 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
                 <Field label={t("رسوم FBA")}>{money(pnl.fbaFee)}</Field>
                 <Field label={t("تكلفة البضاعة")}>{money(pnl.cogs)}</Field>
                 <Field label={t("صافي الربح")}>
-                  <span className={pnl.net < 0 ? "font-bold text-destructive" : "font-bold text-emerald-600"}>{money(pnl.net)}</span>
+                  <span className={pnl.net < 0 ? "font-bold text-destructive" : "font-bold text-emerald-700 dark:text-emerald-400"}>{money(pnl.net)}</span>
                   <span className="ms-2 text-xs text-muted-foreground">({pnl.margin.toFixed(1)}%)</span>
                 </Field>
               </div>

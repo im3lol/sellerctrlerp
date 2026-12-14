@@ -202,7 +202,7 @@ export function AdjustmentForm({
                         <TableCell><Input data-paste-column="counted" type="number" step="1" min="0" className="w-28" value={l.counted} onChange={(e) => updateLine(l.id, { counted: e.target.value.replace(/[^\d]/g, "") })} /></TableCell>
                         <TableCell><Input data-paste-column="unitCost" type="number" step="0.01" min="0" className="w-28" value={l.unitCost} onChange={(e) => updateLine(l.id, { unitCost: e.target.value })} placeholder={delta > 0 && cur === 0 ? t("مطلوب") : t("تلقائي")} /></TableCell>
                         <TableCell>
-                          <div className={`flex h-9 items-center px-2 text-sm font-bold ${!hasCount ? "text-muted-foreground" : delta > 0 ? "text-emerald-600" : delta < 0 ? "text-destructive" : ""}`}>
+                          <div className={`flex h-9 items-center px-2 text-sm font-bold ${!hasCount ? "text-muted-foreground" : delta > 0 ? "text-emerald-700 dark:text-emerald-400" : delta < 0 ? "text-destructive" : ""}`}>
                             {hasCount ? `${delta > 0 ? "+" : ""}${q(delta)}` : "—"}
                           </div>
                         </TableCell>

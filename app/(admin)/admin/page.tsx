@@ -77,7 +77,7 @@ export default async function AdminHome() {
             {alertChips.map((c, i) => (
               <Link key={i} href={c.href} className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
                 c.tone === "red" ? "border-destructive/40 text-destructive hover:bg-destructive/10"
-                : c.tone === "green" ? "border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10"
+                : c.tone === "green" ? "border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10"
                 : "border-amber-500/40 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10"}`}>{c.txt}</Link>
             ))}
           </div>
@@ -111,11 +111,11 @@ export default async function AdminHome() {
             <CardContent className="pt-6">
               <h3 className="mb-3 flex items-center gap-2 font-semibold"><Icon name="ArrowLeftRight" className="size-4" />{t("حركة الشهر")}</h3>
               <ul className="space-y-2 text-sm">
-                <li className="flex justify-between"><span className="text-muted-foreground">{t("جديد")}</span><span className="tabular-nums text-emerald-600">+{egp(mv.newMrr, locale)}</span></li>
-                <li className="flex justify-between"><span className="text-muted-foreground">{t("ترقيات")}</span><span className="tabular-nums text-emerald-600">+{egp(mv.expansionMrr, locale)}</span></li>
+                <li className="flex justify-between"><span className="text-muted-foreground">{t("جديد")}</span><span className="tabular-nums text-emerald-700 dark:text-emerald-400">+{egp(mv.newMrr, locale)}</span></li>
+                <li className="flex justify-between"><span className="text-muted-foreground">{t("ترقيات")}</span><span className="tabular-nums text-emerald-700 dark:text-emerald-400">+{egp(mv.expansionMrr, locale)}</span></li>
                 <li className="flex justify-between"><span className="text-muted-foreground">{t("تخفيضات")}</span><span className="tabular-nums text-amber-700 dark:text-amber-400">−{egp(mv.contractionMrr, locale)}</span></li>
                 <li className="flex justify-between"><span className="text-muted-foreground">{t("منسحب (churn)")}</span><span className="tabular-nums text-destructive">−{egp(mv.churnedMrr, locale)}</span></li>
-                <li className="mt-1 flex justify-between border-t pt-2 font-medium"><span>{t("الصافي")}</span><span className={`tabular-nums ${mv.net >= 0 ? "text-emerald-600" : "text-destructive"}`}>{mv.net >= 0 ? "+" : "−"}{egp(Math.abs(mv.net), locale)}</span></li>
+                <li className="mt-1 flex justify-between border-t pt-2 font-medium"><span>{t("الصافي")}</span><span className={`tabular-nums ${mv.net >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>{mv.net >= 0 ? "+" : "−"}{egp(Math.abs(mv.net), locale)}</span></li>
               </ul>
               {recent.length > 0 && (
                 <div className="mt-3 border-t pt-2">
@@ -124,7 +124,7 @@ export default async function AdminHome() {
                     {recent.slice(0, 4).map((e, i) => (
                       <li key={i} className="flex items-center justify-between gap-2">
                         <span className="truncate text-muted-foreground">{(locale === "en" ? EVENT_EN[e.type] : t(EVENT_LABEL[e.type])) ?? e.type}{e.planName ? ` · ${t(e.planName)}` : ""}</span>
-                        <span className={`shrink-0 tabular-nums ${e.mrrDelta >= 0 ? "text-emerald-600" : "text-destructive"}`}>{e.mrrDelta >= 0 ? "+" : "−"}{egp(Math.abs(e.mrrDelta), locale)}</span>
+                        <span className={`shrink-0 tabular-nums ${e.mrrDelta >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>{e.mrrDelta >= 0 ? "+" : "−"}{egp(Math.abs(e.mrrDelta), locale)}</span>
                       </li>
                     ))}
                   </ul>

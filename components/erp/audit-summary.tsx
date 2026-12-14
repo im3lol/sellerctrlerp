@@ -29,7 +29,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "da
   return (
     <div className="rounded-lg border p-3">
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={`text-xl font-bold tabular-nums ${tone === "danger" ? "text-destructive" : tone === "ok" ? "text-emerald-600" : ""}`}>{value}</div>
+      <div className={`text-xl font-bold tabular-nums ${tone === "danger" ? "text-destructive" : tone === "ok" ? "text-emerald-700 dark:text-emerald-400" : ""}`}>{value}</div>
     </div>
   );
 }

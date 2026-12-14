@@ -68,7 +68,7 @@ export function MarketplaceRemovalsClient({ initial }: { initial: PlatformRemova
               <div className="flex flex-wrap items-center gap-2">
                 {o.shippedQty > 0 && (
                   <Button size="sm" variant="outline" disabled={isBusy} onClick={() => act(o.id, "RECEIVED")}>
-                    {isBusy ? <Loader2 className="size-4 animate-spin" /> : <PackageCheck className="size-4 text-emerald-600" />}{t("استلمت")} {o.shippedQty}
+                    {isBusy ? <Loader2 className="size-4 animate-spin" /> : <PackageCheck className="size-4 text-emerald-700 dark:text-emerald-400" />}{t("استلمت")} {o.shippedQty}
                   </Button>
                 )}
                 {o.disposedQty > 0 && (

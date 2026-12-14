@@ -50,7 +50,7 @@ function Kpi({ label, value, hint, tone }: { label: string; value: string; hint?
     <Card>
       <CardContent className="pt-6">
         <div className="text-sm text-muted-foreground">{label}</div>
-        <div className={`text-2xl font-bold tabular-nums ${tone === "danger" ? "text-destructive" : tone === "ok" ? "text-emerald-600" : ""}`}>{value}</div>
+        <div className={`text-2xl font-bold tabular-nums ${tone === "danger" ? "text-destructive" : tone === "ok" ? "text-emerald-700 dark:text-emerald-400" : ""}`}>{value}</div>
         {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
       </CardContent>
     </Card>
@@ -306,7 +306,7 @@ export default async function PlatformDetailPage({ params, searchParams }: { par
                 <Field label={t("رسوم أخرى")}>{fmt(pnl.otherFee)}</Field>
                 <Field label={t("تكلفة البضاعة")}>{fmt(pnl.cogs)}</Field>
                 <Field label={t("صافي الربح")}>
-                  <span className={pnl.net < 0 ? "font-bold text-destructive" : "font-bold text-emerald-600"}>{fmt(pnl.net)}</span>
+                  <span className={pnl.net < 0 ? "font-bold text-destructive" : "font-bold text-emerald-700 dark:text-emerald-400"}>{fmt(pnl.net)}</span>
                   <span className="ms-2 text-xs text-muted-foreground">({pnl.margin.toFixed(1)}%)</span>
                 </Field>
               </div>

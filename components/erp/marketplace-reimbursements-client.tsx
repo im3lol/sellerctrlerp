@@ -66,7 +66,7 @@ export function MarketplaceReimbursementsClient({ initial }: { initial: Reimburs
                 </div>
               </div>
               <Button size="sm" variant="outline" disabled={isBusy} onClick={() => confirm(o.id)}>
-                {isBusy ? <Loader2 className="size-4 animate-spin" /> : <HandCoins className="size-4 text-emerald-600" />}{t("سجّل")}
+                {isBusy ? <Loader2 className="size-4 animate-spin" /> : <HandCoins className="size-4 text-emerald-700 dark:text-emerald-400" />}{t("سجّل")}
               </Button>
             </CardContent>
           </Card>

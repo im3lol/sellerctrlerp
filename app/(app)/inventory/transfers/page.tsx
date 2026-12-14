@@ -44,7 +44,7 @@ export default async function TransfersPage({ searchParams }: { searchParams: Pr
       db.select({ status: stockTransfers.status, c: count() }).from(stockTransfers).where(where).groupBy(stockTransfers.status),
     ]);
     const byStatus = new Map(statusRows.map((r) => [r.status, Number(r.c)]));
-    const statCards = STATUS_OPTIONS.map(([k, label]) => ({ label, count: byStatus.get(k) ?? 0, tone: k === "DRAFT" ? "text-amber-700 dark:text-amber-400" : "text-emerald-600" }));
+    const statCards = STATUS_OPTIONS.map(([k, label]) => ({ label, count: byStatus.get(k) ?? 0, tone: k === "DRAFT" ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400" }));
     const pages = Math.max(1, Math.ceil(Number(total) / PER_PAGE));
     const safePage = Math.min(page, pages);
 

@@ -197,7 +197,7 @@ export function RfqManager({ items, suppliers, warehouses, canManage }: {
               {c.spread != null && c.spread > 0 && (
                 <div>
                   <div className="text-muted-foreground">{t("الفرق عن أغلى عرض كامل")}</div>
-                  <div className="font-bold text-emerald-600">{money(c.spread)}</div>
+                  <div className="font-bold text-emerald-700 dark:text-emerald-400">{money(c.spread)}</div>
                 </div>
               )}
               {c.bestOfBreedTotal != null && (
@@ -244,7 +244,7 @@ export function RfqManager({ items, suppliers, warehouses, canManage }: {
                         const p = s.prices[l.id];
                         const best = c.bestPerLine[l.id]?.rfqSupplierId === s.id;
                         return (
-                          <TableCell key={s.id} className={`tabular-nums ${best ? "font-bold text-emerald-600" : ""}`}>
+                          <TableCell key={s.id} className={`tabular-nums ${best ? "font-bold text-emerald-700 dark:text-emerald-400" : ""}`}>
                             {p == null ? <span className="text-muted-foreground">—</span> : money(p)}
                           </TableCell>
                         );

@@ -28,8 +28,8 @@ type Warehouse = { id: string; name: string };
  * one is worth nothing and must never enter a warehouse.
  */
 const CONDITIONS: { key: ReturnCondition; label: string; effect: string; tone: string }[] = [
-  { key: "SELLABLE", label: "سليم", effect: "يرجع للمخزون القابل للبيع", tone: "text-emerald-600" },
-  { key: "PACKAGING_DAMAGED", label: "العبوة تالفة والمنتج سليم", effect: "يرجع للمخزون القابل للبيع", tone: "text-emerald-600" },
+  { key: "SELLABLE", label: "سليم", effect: "يرجع للمخزون القابل للبيع", tone: "text-emerald-700 dark:text-emerald-400" },
+  { key: "PACKAGING_DAMAGED", label: "العبوة تالفة والمنتج سليم", effect: "يرجع للمخزون القابل للبيع", tone: "text-emerald-700 dark:text-emerald-400" },
   { key: "OPENED", label: "مفتوح", effect: "يرجع للمخزون بس مش للبيع كجديد", tone: "text-amber-700 dark:text-amber-400" },
   { key: "SCRATCHED", label: "مخربش", effect: "يرجع للمخزون بس مش للبيع كجديد", tone: "text-amber-700 dark:text-amber-400" },
   { key: "USED", label: "مستخدم", effect: "يرجع للمخزون بس مش للبيع كجديد", tone: "text-amber-700 dark:text-amber-400" },

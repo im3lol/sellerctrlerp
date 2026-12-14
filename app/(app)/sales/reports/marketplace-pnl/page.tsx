@@ -89,7 +89,7 @@ export default async function MarketplacePnlPage({ searchParams }: { searchParam
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("المبيعات")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums">{fmt(tSales)}</p></CardContent></Card>
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("رسوم أمازون")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums text-amber-700 dark:text-amber-400">{fmt(tFees)}</p></CardContent></Card>
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("تكلفة البضاعة")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums text-muted-foreground">{fmt(tCogs)}</p></CardContent></Card>
-          <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("صافي الربح")}</CardTitle></CardHeader><CardContent><p className={`text-2xl font-bold tabular-nums ${tNet >= 0 ? "text-emerald-600" : "text-destructive"}`}>{fmt(tNet)}</p></CardContent></Card>
+          <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("صافي الربح")}</CardTitle></CardHeader><CardContent><p className={`text-2xl font-bold tabular-nums ${tNet >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>{fmt(tNet)}</p></CardContent></Card>
         </div>
 
         <Card>
@@ -148,7 +148,7 @@ export default async function MarketplacePnlPage({ searchParams }: { searchParam
                         <FeeCell commission={r.commission} commissionTax={r.commissionTax} fbaFee={r.fbaFee} fbaFeeTax={r.fbaFeeTax} otherFees={r.otherFees} />
                       </TableCell>
                       <TableCell className="text-end tabular-nums text-muted-foreground">{r.hasCogs ? fmt(r.cogs) : "—"}</TableCell>
-                      <TableCell className={`text-end tabular-nums font-medium ${r.net >= 0 ? "text-emerald-600" : "text-destructive"}`}>{fmt(r.net)}</TableCell>
+                      <TableCell className={`text-end tabular-nums font-medium ${r.net >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>{fmt(r.net)}</TableCell>
                       <TableCell className="text-end tabular-nums">{pct(r.margin)}</TableCell>
                     </TableRow>
                   ))}
@@ -216,10 +216,10 @@ export default async function MarketplacePnlPage({ searchParams }: { searchParam
                           <FeeCell commission={r.commission} commissionTax={r.commissionTax} fbaFee={r.fbaFee} fbaFeeTax={r.fbaFeeTax} otherFees={r.otherFees} />
                         </TableCell>
                         <TableCell className="text-end tabular-nums text-muted-foreground">{r.hasCogs ? fmt(r.cogs) : "—"}</TableCell>
-                        <TableCell className={`text-end tabular-nums font-medium ${r.net >= 0 ? "text-emerald-600" : "text-destructive"}`}>{fmt(r.net)}</TableCell>
+                        <TableCell className={`text-end tabular-nums font-medium ${r.net >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>{fmt(r.net)}</TableCell>
                         <TableCell className="text-end tabular-nums">{fmt(r.unitSale)}</TableCell>
                         <TableCell className="text-end tabular-nums font-medium">{r.hasCogs ? fmt(r.breakEven) : "—"}</TableCell>
-                        <TableCell className={`text-end tabular-nums font-medium ${gap >= 0 ? "text-emerald-600" : "text-destructive"}`}>{r.hasCogs ? fmt(gap) : "—"}</TableCell>
+                        <TableCell className={`text-end tabular-nums font-medium ${gap >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>{r.hasCogs ? fmt(gap) : "—"}</TableCell>
                       </TableRow>
                     );
                   })}

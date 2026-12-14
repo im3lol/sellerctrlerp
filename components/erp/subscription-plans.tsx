@@ -153,7 +153,7 @@ export function SubscriptionPlans({ plans, currentPlanId, canSubscribe, hasPendi
           <button type="button" onClick={() => setAnnual(false)} className={`rounded-full px-5 py-1.5 font-medium transition ${!annual ? "bg-primary text-primary-foreground" : ""}`}>{t("شهري")}</button>
           <button type="button" onClick={() => setAnnual(true)} className={`flex items-center gap-1.5 rounded-full px-5 py-1.5 font-medium transition ${annual ? "bg-primary text-primary-foreground" : ""}`}>
             {t("سنوي")}
-            <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${annual ? "bg-primary-foreground/20" : "bg-emerald-500/15 text-emerald-600"}`}>{fill(t("وفّر حتى {0}%"), [topPct])}</span>
+            <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${annual ? "bg-primary-foreground/20" : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"}`}>{fill(t("وفّر حتى {0}%"), [topPct])}</span>
           </button>
         </div>
       </div>
@@ -172,7 +172,7 @@ export function SubscriptionPlans({ plans, currentPlanId, canSubscribe, hasPendi
                 </div>
                 <div className="text-2xl font-bold tabular-nums">{egp(eff, locale)}<span className="text-sm font-normal text-muted-foreground"> {t("/ شهر")}</span></div>
                 {annual
-                  ? <div className="flex flex-wrap items-center gap-2 text-xs"><s className="text-muted-foreground tabular-nums">{egp(p.priceMonthly, locale)}</s><span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-600">{t("وفّر")} {pct}%</span><span className="text-muted-foreground">{t("يُدفع")} {egp(p.priceAnnual, locale)} {t("سنوياً")}</span></div>
+                  ? <div className="flex flex-wrap items-center gap-2 text-xs"><s className="text-muted-foreground tabular-nums">{egp(p.priceMonthly, locale)}</s><span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-700 dark:text-emerald-400">{t("وفّر")} {pct}%</span><span className="text-muted-foreground">{t("يُدفع")} {egp(p.priceAnnual, locale)} {t("سنوياً")}</span></div>
                   : <div className="text-xs text-muted-foreground">{t("أو")} {egp(p.priceAnnual, locale)} {t("سنوياً — وفّر")} {pct}%</div>}
                 <ul className="space-y-1.5 text-sm">
                   <li className="flex items-center gap-2"><Check className="size-4 text-primary" />{t("حتى")} {cap(p.maxUsers, "مستخدم", t, locale)}</li>

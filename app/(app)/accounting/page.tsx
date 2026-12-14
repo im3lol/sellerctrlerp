@@ -56,7 +56,7 @@ export default async function AccountingDashboardPage() {
     ];
 
     const kpis = [
-      { label: "صافي الربح/الخسارة", value: net, tone: net >= 0 ? "text-emerald-600" : "text-destructive", icon: "TrendingUp" },
+      { label: "صافي الربح/الخسارة", value: net, tone: net >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive", icon: "TrendingUp" },
       { label: "إجمالي الإيرادات", value: income, tone: "text-foreground", icon: "ArrowDownLeft" },
       { label: "إجمالي المصروفات", value: expense, tone: "text-foreground", icon: "ArrowUpRight" },
       { label: "الذمم المدينة (عملاء)", value: ar, tone: "text-foreground", icon: "Users" },
@@ -100,7 +100,7 @@ export default async function AccountingDashboardPage() {
           <Card className="flex flex-col justify-center">
             <CardContent className="space-y-4 py-8 text-center">
               <div className="text-sm text-muted-foreground">{t("صافي الربح / الخسارة")}</div>
-              <div className={cn("text-4xl font-bold tabular-nums", net >= 0 ? "text-emerald-600" : "text-destructive")}>{money(net)}</div>
+              <div className={cn("text-4xl font-bold tabular-nums", net >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive")}>{money(net)}</div>
               <div className="flex justify-center gap-6 pt-2 text-sm">
                 <div><div className="text-muted-foreground">{t("إجمالي الأصول")}</div><div className="font-semibold tabular-nums">{money(assets)}</div></div>
                 <div><div className="text-muted-foreground">{t("النقدية")}</div><div className="font-semibold tabular-nums">{money(cash)}</div></div>

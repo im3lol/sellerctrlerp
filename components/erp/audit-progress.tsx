@@ -52,7 +52,7 @@ export function AuditProgress({ code, open, onClose }: { code: string; open: boo
       <div className="flex items-start gap-2.5 text-sm">
         <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border">
           {running ? <Loader2 className="size-3.5 animate-spin" />
-            : st.phase === "done" ? <Check className="size-3.5 text-emerald-600" />
+            : st.phase === "done" ? <Check className="size-3.5 text-emerald-700 dark:text-emerald-400" />
             : <X className="size-3.5 text-destructive" />}
         </span>
         <div className="min-w-0 flex-1">

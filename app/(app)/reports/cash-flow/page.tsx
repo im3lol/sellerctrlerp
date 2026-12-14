@@ -86,7 +86,7 @@ export default async function CashFlowPage({
           <CardContent className="pt-5 space-y-3">
             <div className="flex justify-between border-b pb-2 text-sm">
               <span>{t("صافي التغير في النقدية")}</span>
-              <span className={`font-semibold tabular-nums ${netCashChange >= 0 ? "text-emerald-600" : "text-destructive"}`}>
+              <span className={`font-semibold tabular-nums ${netCashChange >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>
                 {netCashChange >= 0 ? "+" : ""}{fmt(netCashChange)}
               </span>
             </div>
@@ -127,7 +127,7 @@ async function CashSection({
         {children}
         <div className="mt-3 flex justify-between border-t pt-2 font-semibold">
           <span>{t("صافي")} {t(title)}</span>
-          <span className={`tabular-nums ${total >= 0 ? "text-emerald-600" : "text-destructive"}`}>
+          <span className={`tabular-nums ${total >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>
             {total >= 0 ? "+" : ""}{(total < 0 ? "(" + `${(-total).toLocaleString("ar-EG-u-nu-latn", { minimumFractionDigits: 2 })}` + ")" : total.toLocaleString("ar-EG-u-nu-latn", { minimumFractionDigits: 2 }))}
           </span>
         </div>

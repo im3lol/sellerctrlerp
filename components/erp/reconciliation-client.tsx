@@ -65,7 +65,7 @@ export function ReconciliationClient({ accounts, selectedAccountId, lines }: { a
           <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("رصيد الدفاتر")}</div><div className="text-xl font-bold tabular-nums">{fmt(bookBalance)}</div></CardContent></Card>
           <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("الرصيد المطابَق (المحدّد)")}</div><div className="text-xl font-bold tabular-nums">{fmt(cleared)}</div></CardContent></Card>
           <Card className={statement && Math.abs(diff) < 0.01 ? "border-emerald-500/50" : statement ? "border-destructive/50" : ""}>
-            <CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("الفرق عن الكشف")}</div><div className={`text-xl font-bold tabular-nums ${statement ? (Math.abs(diff) < 0.01 ? "text-emerald-600" : "text-destructive") : ""}`}>{statement ? (Math.abs(diff) < 0.01 ? t("مطابَق ✓") : fmt(diff)) : "—"}</div></CardContent></Card>
+            <CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("الفرق عن الكشف")}</div><div className={`text-xl font-bold tabular-nums ${statement ? (Math.abs(diff) < 0.01 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive") : ""}`}>{statement ? (Math.abs(diff) < 0.01 ? t("مطابَق ✓") : fmt(diff)) : "—"}</div></CardContent></Card>
         </div>
       )}
 

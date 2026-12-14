@@ -35,7 +35,7 @@ function Balance({ net }: { net: number }) {
   const dr = net > 0;
   return (
     <span className={cn("tabular-nums font-medium", dr ? "text-foreground" : "text-foreground")}>
-      {money(net)} <span className={cn("text-xs", dr ? "text-emerald-600" : "text-blue-600")}>{dr ? t("مدين") : t("دائن")}</span>
+      {money(net)} <span className={cn("text-xs", dr ? "text-emerald-700 dark:text-emerald-400" : "text-blue-600")}>{dr ? t("مدين") : t("دائن")}</span>
     </span>
   );
 }

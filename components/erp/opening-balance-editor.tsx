@@ -158,7 +158,7 @@ function CsvImport({ kind, onAdd, amazonCode }: { kind: OpeningKind; onAdd: (row
               <tr key={i} className="border-t">
                 <td className="p-2 font-mono" dir="ltr">{p.code}</td><td className="p-2">{p.name ?? "—"}</td>
                 <td className="p-2 tabular-nums">{kind === "ITEM" ? `${p.quantity} × ${money(p.unitCost)}` : kind === "ACCOUNT" ? `${money(p.debit)} / ${money(p.credit)}` : money(p.amount)}</td>
-                <td className="p-2">{p.error ? <span className="text-destructive">{t(p.error)}</span> : <span className="text-emerald-600">{t("مطابَق")}</span>}</td>
+                <td className="p-2">{p.error ? <span className="text-destructive">{t(p.error)}</span> : <span className="text-emerald-700 dark:text-emerald-400">{t("مطابَق")}</span>}</td>
               </tr>
             ))}</tbody>
           </table></div>
@@ -258,7 +258,7 @@ export function OpeningBalanceEditor({ posted, date: initialDate, initial, accou
     <div className="space-y-4">
       {posted.length > 0 && (
         <Card><CardContent className="space-y-2 pt-6">
-          <div className="flex items-center gap-2 text-sm font-medium"><Icon name="CheckCircle2" className="size-4 text-emerald-600" /> {t("أرصدة افتتاحية مُرحّلة")}</div>
+          <div className="flex items-center gap-2 text-sm font-medium"><Icon name="CheckCircle2" className="size-4 text-emerald-700 dark:text-emerald-400" /> {t("أرصدة افتتاحية مُرحّلة")}</div>
           {posted.map((p) => (
             <div key={p.id} className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
               <span className="text-muted-foreground">{t("مُرحّلة بتاريخ")} {p.date}</span>
@@ -281,7 +281,7 @@ export function OpeningBalanceEditor({ posted, date: initialDate, initial, accou
               <div className="text-muted-foreground">{t("حساب الأرصدة الافتتاحية (")}{OPENING_EQUITY_CODE})</div>
               <div className="text-lg font-bold tabular-nums">{money(Math.abs(tot.balancing))} <span className="text-xs font-normal">{tot.balancing >= 0 ? t("دائن") : t("مدين")}</span></div>
             </div>
-            <div className={cn("self-center rounded-full px-3 py-1 text-xs font-medium", equityZero ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-700 dark:text-amber-400")}>
+            <div className={cn("self-center rounded-full px-3 py-1 text-xs font-medium", equityZero ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" : "bg-amber-500/15 text-amber-700 dark:text-amber-400")}>
               {equityZero ? t("متوازن (الفرق صفر)") : t("الفرق يذهب لحقوق الملكية الافتتاحية")}
             </div>
           </div>

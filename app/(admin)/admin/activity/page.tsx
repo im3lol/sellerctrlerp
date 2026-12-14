@@ -12,7 +12,7 @@ const dtt = (d: Date, locale: Locale) => new Date(d).toLocaleString((locale === 
 
 const KIND: Record<string, { icon: string; cls: string }> = {
   impersonate: { icon: "LogIn", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
-  collection: { icon: "Wallet", cls: "bg-emerald-500/15 text-emerald-600" },
+  collection: { icon: "Wallet", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" },
   subscription: { icon: "RefreshCw", cls: "bg-primary/15 text-primary" },
 };
 
@@ -39,7 +39,7 @@ export default async function ActivityPage() {
                         <span className="font-medium">{t(it.label)}</span>
                         <Link href={`/admin/tenants/${it.orgId}`} className="text-muted-foreground hover:text-primary hover:underline">{it.orgName}</Link>
                         {it.amount != null && it.amount !== 0 && (
-                          <span className={`tabular-nums ${it.amount > 0 ? "text-emerald-600" : "text-destructive"}`}>{it.amount > 0 ? "+" : "−"}{egp(Math.abs(it.amount), locale)}</span>
+                          <span className={`tabular-nums ${it.amount > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>{it.amount > 0 ? "+" : "−"}{egp(Math.abs(it.amount), locale)}</span>
                         )}
                       </div>
                       {it.detail && <div className="truncate text-xs text-muted-foreground">{t(it.detail)}</div>}

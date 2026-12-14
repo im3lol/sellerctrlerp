@@ -95,18 +95,18 @@ export function SalesReturnsTable({ rows, canConfirm, canCreate }: { rows: Retur
                 {canAct && <TableCell>{r.status === "DRAFT" && <Checkbox checked={sel.has(r.id)} onCheckedChange={() => toggle(r.id)} aria-label={fill(t("تحديد {0}"), [r.number])} />}</TableCell>}
                 <TableCell>
                   <Link href={`/sales/returns/${encodeURIComponent(r.number)}`} className="text-primary hover:underline">{r.number}</Link>
-                  {r.externalReturnId && <div className="font-mono text-[10px] text-muted-foreground">{r.externalReturnId}</div>}
+                  {r.externalReturnId && <div className="font-mono text-[11px] text-muted-foreground">{r.externalReturnId}</div>}
                 </TableCell>
                 <TableCell className="whitespace-nowrap">{dt(r.date)}</TableCell>
                 <TableCell>
                   <div>{translateName(r.customer ?? "—", t)}</div>
-                  <Badge variant={r.channel ? "outline" : "secondary"} className="mt-0.5 text-[10px]">{r.channel ? t(ORIGIN[r.channel] ?? r.channel) : t("يدوي")}</Badge>
+                  <Badge variant={r.channel ? "outline" : "secondary"} className="mt-0.5 text-[11px]">{r.channel ? t(ORIGIN[r.channel] ?? r.channel) : t("يدوي")}</Badge>
                 </TableCell>
                 <TableCell>{r.orderNumber ? <Link href={`/sales/orders/${encodeURIComponent(r.orderNumber)}`} className="text-primary hover:underline">{r.orderNumber}</Link> : "—"}</TableCell>
                 <TableCell className="max-w-[200px]"><div className="line-clamp-2 text-sm text-muted-foreground" title={r.reason ?? undefined}>{r.reason ?? "—"}</div></TableCell>
                 <TableCell>
                   {r.disposition
-                    ? <Badge variant="outline" className={unsellable(r.disposition) ? "border-destructive/40 text-destructive" : "border-emerald-500/40 text-emerald-600"}>{unsellable(r.disposition) ? t("تالف / غير قابل للبيع") : t("قابل للبيع")}</Badge>
+                    ? <Badge variant="outline" className={unsellable(r.disposition) ? "border-destructive/40 text-destructive" : "border-emerald-500/40 text-emerald-700 dark:text-emerald-400"}>{unsellable(r.disposition) ? t("تالف / غير قابل للبيع") : t("قابل للبيع")}</Badge>
                     : <span className="text-muted-foreground">—</span>}
                 </TableCell>
                 <TableCell className="tabular-nums text-destructive">−{fmt(r.total)}</TableCell>

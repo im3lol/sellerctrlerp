@@ -91,7 +91,7 @@ export default async function PlatformFeesPage({ params, searchParams }: { param
 
         <div className="grid gap-3 sm:grid-cols-3">
           <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("إجمالي المصاريف")}</div><div className="text-2xl font-bold tabular-nums text-destructive">{money(s.totalExpense)}</div></CardContent></Card>
-          <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("التعويضات (دخل)")}</div><div className="text-2xl font-bold tabular-nums text-emerald-600">{money(s.reimbursement)}</div></CardContent></Card>
+          <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("التعويضات (دخل)")}</div><div className="text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{money(s.reimbursement)}</div></CardContent></Card>
           <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("صافي تكلفة أمازون")}</div><div className="text-2xl font-bold tabular-nums">{money(s.net)}</div></CardContent></Card>
         </div>
 
@@ -116,7 +116,7 @@ export default async function PlatformFeesPage({ params, searchParams }: { param
                       <TableRow key={c.key}>
                         <TableCell className="font-medium">{t(c.label)}</TableCell>
                         <TableCell className="tabular-nums text-muted-foreground">{c.count.toLocaleString("ar-EG-u-nu-latn")}</TableCell>
-                        <TableCell className={`tabular-nums font-semibold ${isIncomeCategory(c.key) ? "text-emerald-600" : ""}`}>
+                        <TableCell className={`tabular-nums font-semibold ${isIncomeCategory(c.key) ? "text-emerald-700 dark:text-emerald-400" : ""}`}>
                           {isIncomeCategory(c.key) ? "+" : "−"}{money(c.amount)}
                         </TableCell>
                       </TableRow>

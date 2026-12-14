@@ -55,7 +55,7 @@ export default async function FxRevaluationPage() {
                       <TableCell className="text-end tabular-nums">{fmt(r.foreignRemaining)}</TableCell>
                       <TableCell className="text-end tabular-nums">{fmt(r.book)}</TableCell>
                       <TableCell className="text-end tabular-nums">{fmt(r.revalued)}</TableCell>
-                      <TableCell className={`text-end tabular-nums font-medium ${r.gain >= 0 ? "text-emerald-600" : "text-destructive"}`}>{fmt(r.gain)}</TableCell>
+                      <TableCell className={`text-end tabular-nums font-medium ${r.gain >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>{fmt(r.gain)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

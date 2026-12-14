@@ -102,9 +102,9 @@ export default async function AdjustmentsPage({ searchParams }: { searchParams: 
         />
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("زيادة القيمة (مرحّلة)")}</div><p className="mt-1 text-2xl font-bold tabular-nums text-emerald-600">{money(incValue)}</p></CardContent></Card>
+          <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("زيادة القيمة (مرحّلة)")}</div><p className="mt-1 text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{money(incValue)}</p></CardContent></Card>
           <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("نقص القيمة (مرحّلة)")}</div><p className="mt-1 text-2xl font-bold tabular-nums text-destructive">{money(Math.abs(decValue))}</p></CardContent></Card>
-          <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("صافي الأثر")}</div><p className={`mt-1 text-2xl font-bold tabular-nums ${netValue >= 0 ? "text-emerald-600" : "text-destructive"}`}>{money(netValue)}</p></CardContent></Card>
+          <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("صافي الأثر")}</div><p className={`mt-1 text-2xl font-bold tabular-nums ${netValue >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>{money(netValue)}</p></CardContent></Card>
         </div>
 
         <Card>
