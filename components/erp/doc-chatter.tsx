@@ -108,7 +108,7 @@ export function DocChatter({ kind, entityId, entityNumber, audit }: {
         {!data ? (
           <div className="py-4 text-center"><Loader2 className="mx-auto size-5 animate-spin text-muted-foreground" /></div>
         ) : (
-          <div className="space-y-3 rounded-xl border p-3">
+          <div className="space-y-3 border-b pb-4">
             <div className="flex gap-1">
               {(["comment", "followUp"] as const).map((it) => (
                 <button key={it} type="button" onClick={() => setTab(it)}
@@ -121,7 +121,7 @@ export function DocChatter({ kind, entityId, entityNumber, audit }: {
               <>
                 <textarea
                   value={body} onChange={(e) => setBody(e.target.value)} rows={3} placeholder={t("اكتب تعليق…")}
-                  className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 />
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="w-52">
