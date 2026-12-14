@@ -27,6 +27,7 @@ const KIND_LABEL: Record<QuickHit["kind"], string> = {
   item: "صنف",
   customer: "عميل",
   supplier: "مورّد",
+  document: "مستند",
 };
 
 export function AwesomeBar({
@@ -124,7 +125,7 @@ export function AwesomeBar({
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           onKeyDown={(e) => { if (e.key === "Escape") { setOpen(false); inputRef.current?.blur(); } }}
-          placeholder={`${t("ابحث عن صفحة أو صنف أو عميل…")}  /`}
+          placeholder={`${t("ابحث عن صفحة أو صنف أو عميل أو مستند…")}  /`}
           className="bg-muted/50 ps-9"
           aria-label={t("بحث")}
         />
@@ -151,7 +152,15 @@ export function AwesomeBar({
                   <Loader2 className="size-4 animate-spin" />{t("جارٍ البحث…")}
                 </div>
               )}
-              {hits.map((h) => (
+              {hits.map((h) => h.kind === "document" ? (
+                <Row key={`document-${h.href}`} onClick={() => go(h.href)}>
+                  <span className="min-w-0 flex-1 truncate">
+                    <span className="font-mono" dir="ltr">{h.code}</span>
+                    {h.name && <span className="ms-2 text-xs text-muted-foreground">{h.name}</span>}
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{t(h.label ?? KIND_LABEL.document)}</span>
+                </Row>
+              ) : (
                 <Row key={`${t(h.kind)}-${h.id}`} onClick={() => go(h.href)}>
                   <span className="min-w-0 flex-1 truncate">
                     {h.name ?? h.code}
@@ -163,7 +172,7 @@ export function AwesomeBar({
             </Section>
           )}
 
-          {nothing && <div className="px-3 py-6 text-center text-sm text-muted-foreground">{fill(t("مفيش نتائج لـ«{0}»."), [q.trim()])}</div>}
+          {nothing && <div className="px-3 py-6 text-center text-sm text-muted-foreground">{fill(t("مفيش نتائج لـ«{0}»."), [`\u2068${q.trim()}\u2069`])}</div>}
 
           <button
             type="button"
@@ -171,7 +180,7 @@ export function AwesomeBar({
             className="mt-1 flex w-full items-center gap-2 rounded-lg border-t px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             <CornerDownLeft className="size-3.5" />
-            {fill(t("بحث كامل عن «{0}»"), [q.trim()])}
+            {fill(t("بحث كامل عن «{0}»"), [`\u2068${q.trim()}\u2069`])}
           </button>
         </div>
       )}
