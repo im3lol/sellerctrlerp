@@ -1,0 +1,131 @@
+import { and, desc, eq, ilike, or } from "drizzle-orm";
+import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
+import { db } from "@/lib/db";
+import type { SessionUser } from "@/lib/session";
+import { getMemberAccess } from "@/lib/erp/auth-guard";
+import { getEnabledModules } from "@/lib/erp/entitlements";
+import { entitledPermissions } from "@/lib/erp/permission-modules";
+import {
+  salesInvoices, salesOrders, salesQuotations, salesReturns, deliveryNotes, receiptVouchers,
+  purchaseInvoices, purchaseOrders, purchaseReturns, purchaseReceipts, paymentVouchers,
+  expenses, journalEntries, stockTransfers, stockAdjustments,
+} from "@/db/schema";
+
+/**
+ * Find documents by their number, their notes, or an outside reference written on them
+ * (an Amazon order id, a bank transfer reference).
+ *
+ * People type order ids and reminders into a document's notes and then need that
+ * document back. So the search looks at the notes too, not only the number.
+ *
+ * Each source is gated on the permission its own list page asks for. The search never
+ * shows a document that its link would then refuse to open.
+ *
+ * Call it inside `withOrgScope`: the explicit org filter is only a second guard.
+ */
+
+export type DocHit = {
+  id: string;
+  /** The document type, an Arabic label passed through `t()` by the caller. */
+  label: string;
+  number: string;
+  href: string;
+  date: Date;
+  notes: string | null;
+};
+
+type Source = {
+  label: string;
+  permission: string;
+  base: string;
+  table: PgTable;
+  cols: { id: AnyPgColumn; org: AnyPgColumn; number: AnyPgColumn; date: AnyPgColumn; notes: AnyPgColumn };
+  /** More text columns to match on, such as references. They are not shown. */
+  extra?: AnyPgColumn[];
+};
+
+const c = (t: { id: AnyPgColumn; organizationId: AnyPgColumn; number: AnyPgColumn; date: AnyPgColumn }, notes: AnyPgColumn) =>
+  ({ id: t.id, org: t.organizationId, number: t.number, date: t.date, notes });
+
+export const DOCUMENT_SOURCES: Source[] = [
+  { label: "فاتورة بيع", permission: "sales.view", base: "/sales/invoices", table: salesInvoices, cols: c(salesInvoices, salesInvoices.notes) },
+  { label: "أمر بيع", permission: "sales.view", base: "/sales/orders", table: salesOrders, cols: c(salesOrders, salesOrders.notes), extra: [salesOrders.externalOrderId] },
+  { label: "عرض سعر", permission: "sales.view", base: "/sales/quotations", table: salesQuotations, cols: c(salesQuotations, salesQuotations.notes) },
+  { label: "مرتجع مبيعات", permission: "sales.view", base: "/sales/returns", table: salesReturns, cols: c(salesReturns, salesReturns.notes), extra: [salesReturns.externalReturnId] },
+  { label: "إذن صرف", permission: "sales.view", base: "/sales/deliveries", table: deliveryNotes, cols: c(deliveryNotes, deliveryNotes.notes) },
+  { label: "سند قبض", permission: "sales.view", base: "/sales/receipts", table: receiptVouchers, cols: c(receiptVouchers, receiptVouchers.notes), extra: [receiptVouchers.reference] },
+  { label: "فاتورة شراء", permission: "purchases.view", base: "/purchases/invoices", table: purchaseInvoices, cols: c(purchaseInvoices, purchaseInvoices.notes) },
+  { label: "أمر شراء", permission: "purchases.view", base: "/purchases/orders", table: purchaseOrders, cols: c(purchaseOrders, purchaseOrders.notes) },
+  { label: "مرتجع مشتريات", permission: "purchases.view", base: "/purchases/returns", table: purchaseReturns, cols: c(purchaseReturns, purchaseReturns.notes) },
+  { label: "إذن استلام", permission: "purchases.view", base: "/purchases/receipts", table: purchaseReceipts, cols: c(purchaseReceipts, purchaseReceipts.notes) },
+  { label: "سند صرف", permission: "purchases.view", base: "/purchases/payments", table: paymentVouchers, cols: c(paymentVouchers, paymentVouchers.notes), extra: [paymentVouchers.reference] },
+  { label: "مصروف", permission: "accounting.view", base: "/accounting/expenses", table: expenses, cols: c(expenses, expenses.notes), extra: [expenses.reference] },
+  { label: "قيد يومية", permission: "accounting.view", base: "/accounting/journal", table: journalEntries, cols: c(journalEntries, journalEntries.description), extra: [journalEntries.reference] },
+  { label: "تحويل مخزني", permission: "inventory.view", base: "/inventory/transfers", table: stockTransfers, cols: c(stockTransfers, stockTransfers.notes) },
+  { label: "تسوية مخزون", permission: "inventory.view", base: "/inventory/adjustments", table: stockAdjustments, cols: c(stockAdjustments, stockAdjustments.notes) },
+];
+
+/** The sources this member may open, given their entitled permissions. */
+export function allowedDocumentSources(permissions: ReadonlySet<string>): Source[] {
+  return DOCUMENT_SOURCES.filter((s) => permissions.has(s.permission));
+}
+
+export async function searchDocuments(
+  orgId: string, query: string, permissions: ReadonlySet<string>, limit: number,
+): Promise<DocHit[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  const like = `%${q}%`;
+  const per = await Promise.all(allowedDocumentSources(permissions).map(async (s) => {
+    const rows = await db
+      .select({ id: s.cols.id, number: s.cols.number, date: s.cols.date, notes: s.cols.notes })
+      .from(s.table)
+      .where(and(eq(s.cols.org, orgId), or(...[s.cols.number, s.cols.notes, ...(s.extra ?? [])].map((col) => ilike(col, like)))))
+      .orderBy(desc(s.cols.date))
+      .limit(limit);
+    return rows.map((r): DocHit => ({
+      id: String(r.id),
+      label: s.label,
+      number: String(r.number),
+      href: `${s.base}/${encodeURIComponent(String(r.number))}`,
+      date: r.date as Date,
+      notes: (r.notes as string | null) ?? null,
+    }));
+  }));
+  return per.flat().sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, limit);
+}
+
+/**
+ * Keep runs like `111-5094980-3518665` in order inside Arabic text.
+ *
+ * After an Arabic letter the bidi algorithm reads digits as Arabic numbers, and a hyphen
+ * between Arabic numbers does not join them. So an Amazon order id shows reversed. Each
+ * code with a digit in it is wrapped in an LTR isolate (U+2066 … U+2069) so it renders as it was typed.
+ */
+export function isolateNumbers(text: string): string {
+  // The whole code, letters included: wrapping only `2026-0003` of `DLV-2026-0003`
+  // splits it, and the prefix then shows on the wrong side.
+  return text.replace(/[A-Za-z0-9]+(?:[-/.][A-Za-z0-9]+)+|\d+/g, (m) => /\d/.test(m) ? `\u2066${m}\u2069` : m);
+}
+
+/** A short piece of the notes around the match, so the row shows why it was found. */
+export function notesSnippet(notes: string | null, query: string, width = 80): string | null {
+  if (!notes) return null;
+  const flat = notes.replace(/\s+/g, " ").trim();
+  if (flat.length <= width) return flat;
+  const at = flat.toLowerCase().indexOf(query.trim().toLowerCase());
+  if (at < 0) return flat.slice(0, width) + "…";
+  const start = Math.max(0, Math.min(at - Math.floor(width / 3), flat.length - width));
+  return (start > 0 ? "…" : "") + flat.slice(start, start + width) + (start + width < flat.length ? "…" : "");
+}
+
+/**
+ * The member's permissions in this org, less the modules the plan does not include.
+ * This is the same set `requireErpModule` checks a page against.
+ */
+export async function searchPermissions(orgId: string, user: SessionUser): Promise<Set<string>> {
+  const access = await getMemberAccess(orgId, user);
+  if (!access.role) return new Set();
+  const modules = user.role === "system_admin" ? null : await getEnabledModules(orgId);
+  return entitledPermissions(access.permissions, modules, "sales.view");
+}

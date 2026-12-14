@@ -149,7 +149,7 @@ export const EN: Record<string, string> = {
 
   // ── shell: topbar / user menu ──
   "المؤسسة النشطة": "Active company",
-  "ابحث عن صفحة أو صنف أو عميل…": "Search a page, item or customer…",
+  "ابحث عن صفحة أو صنف أو عميل أو مستند…": "Search a page, item, customer or document…",
   "الإشعارات": "Notifications",
   "الملف الشخصي": "Profile",
   "تسجيل الخروج": "Sign out",
@@ -4950,7 +4950,8 @@ export const EN: Record<string, string> = {
   "اضبط الحساب البنكي للمنصة أولًا (من تعديل المنصة) قبل استيراد المدفوعات.": "Set the platform's bank account first (in Edit platform) before importing payments.",
   "اطلب حذف الشركة": "Request company deletion",
   "اعتمادات المدير — المستند اللي فوق الحد يستنى موافقة حد عنده صلاحية «الاعتماد» قبل ما يتأكد": "Manager approvals — a document over the threshold waits for someone with \"Approve\" permission before it can be confirmed",
-  "اكتب كلمة في خانة البحث بالأعلى — بنبحث في الأصناف والعملاء والموردين بالاسم أو الكود.": "Type a word in the search box above — we search items, customers and suppliers by name or code.",
+  "اكتب كلمة في خانة البحث بالأعلى — بنبحث في الأصناف والعملاء والموردين بالاسم أو الكود، وفي المستندات بالرقم أو الملاحظات.": "Type a word in the search box above — we search items, customers and suppliers by name or code, and documents by number or notes.",
+  "المستندات": "Documents",
   "اكتب وزن الشحن الفعلي. لو سِبته فاضي، الصنف ده مش هياخد نصيبه من مصاريف الشحن الموزّعة بالوزن.": "Enter the actual shipping weight. If you leave it empty, this item won't get its share of shipping costs allocated by weight.",
   "الأقصى": "Maximum",
   "البيع بأقل من التكلفة": "Selling below cost",
@@ -5398,7 +5399,7 @@ export const EN: Record<string, string> = {
   "إنشاء فاتورة بيع": "Create sales invoice",
   "إيداع": "Deposit",
   "إيقاف المصادقة الثنائية": "Turn off two-factor authentication",
-  "ابحث عن صنف أو عميل أو مورّد": "Search for an item, customer or supplier",
+  "ابحث عن صنف أو عميل أو مورّد أو مستند": "Search for an item, customer, supplier or document",
   "اتفوترت —": "Invoiced —",
   "احفظ التقرير": "Save the report",
   "احفظ العدّ": "Save the count",

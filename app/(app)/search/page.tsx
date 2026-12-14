@@ -9,8 +9,10 @@ import { withOrgScope } from "@/lib/db-scope";
 import { items, customers, suppliers } from "@/db/schema";
 import { getActiveOrg } from "@/lib/erp/org";
 import { ErpPageHeader } from "@/components/erp/page-header";
-import { Boxes, Users, Truck, Search as SearchIcon, type LucideIcon } from "lucide-react";
+import { Boxes, Users, Truck, FileText, Search as SearchIcon, type LucideIcon } from "lucide-react";
 import { itemMatches } from "@/lib/erp/item-match";
+import { searchDocuments, searchPermissions, notesSnippet, isolateNumbers, type DocHit } from "@/lib/erp/document-search";
+import { formatDateAr } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -25,35 +27,37 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   const query = (q ?? "").trim();
 
-  const groups: Group[] = query
+  const perms = query ? await searchPermissions(org.id, user) : new Set<string>();
+  const { groups, docs }: { groups: Group[]; docs: DocHit[] } = query
     ? await withOrgScope(org.id, false, async () => {
         const like = `%${query}%`;
-        const [it, cu, su] = await Promise.all([
+        const [it, cu, su, docs] = await Promise.all([
           db.select({ id: items.id, code: items.code, name: items.nameAr }).from(items)
             .where(and(eq(items.organizationId, org.id), itemMatches(org.id, query))).limit(25),
           db.select({ id: customers.id, code: customers.code, name: customers.nameAr }).from(customers)
             .where(and(eq(customers.organizationId, org.id), or(ilike(customers.nameAr, like), ilike(customers.code, like)))).limit(25),
           db.select({ id: suppliers.id, code: suppliers.code, name: suppliers.nameAr }).from(suppliers)
             .where(and(eq(suppliers.organizationId, org.id), or(ilike(suppliers.nameAr, like), ilike(suppliers.code, like)))).limit(25),
+          searchDocuments(org.id, query, perms, 25),
         ]);
-        return [
+        return { docs, groups: [
           { key: "items", title: "الأصناف", icon: Boxes, href: (r) => (r.code ? itemHref(r.code) : "/inventory/items"), rows: it },
           { key: "customers", title: "العملاء", icon: Users, href: () => `/sales/customers`, rows: cu },
           { key: "suppliers", title: "الموردون", icon: Truck, href: () => `/purchases/suppliers`, rows: su },
-        ];
+        ] };
       })
-    : [];
+    : { groups: [], docs: [] };
 
-  const total = groups.reduce((s, g) => s + g.rows.length, 0);
+  const total = groups.reduce((s, g) => s + g.rows.length, 0) + docs.length;
 
   return (
     <div className="space-y-6">
-      <ErpPageHeader icon="Search" title={t("البحث")} subtitle={query ? fill(t("نتائج البحث عن «{0}»"), [query]) : t("ابحث عن صنف أو عميل أو مورّد")} />
+      <ErpPageHeader icon="Search" title={t("البحث")} subtitle={query ? fill(t("نتائج البحث عن «{0}»"), [`\u2068${query}\u2069`]) : t("ابحث عن صنف أو عميل أو مورّد أو مستند")} />
 
       {!query ? (
         <div className="rounded-xl border border-dashed py-16 text-center text-muted-foreground">
           <SearchIcon className="mx-auto mb-3 size-8 opacity-40" />
-          {t("اكتب كلمة في خانة البحث بالأعلى — بنبحث في الأصناف والعملاء والموردين بالاسم أو الكود.")}
+          {t("اكتب كلمة في خانة البحث بالأعلى — بنبحث في الأصناف والعملاء والموردين بالاسم أو الكود، وفي المستندات بالرقم أو الملاحظات.")}
         </div>
       ) : total === 0 ? (
         <div className="rounded-xl border border-dashed py-16 text-center text-muted-foreground">
@@ -78,6 +82,32 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               </div>
             </section>
           ))}
+          {docs.length > 0 && (
+            <section>
+              <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+                <FileText className="size-4" />{t("المستندات")}
+                <span className="tabular-nums">({docs.length}{docs.length === 25 ? "+" : ""})</span>
+              </h2>
+              <div className="overflow-hidden rounded-xl border">
+                {docs.map((d, i) => {
+                  const snippet = notesSnippet(d.notes, query);
+                  return (
+                    <Link key={d.href} href={d.href}
+                      className={`flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-accent ${i > 0 ? "border-t" : ""}`}>
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-2">
+                          <span className="font-mono font-medium" dir="ltr">{d.number}</span>
+                          <span className="text-xs text-muted-foreground">{t(d.label)}</span>
+                        </span>
+                        {snippet && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{isolateNumbers(snippet)}</span>}
+                      </span>
+                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{formatDateAr(d.date)}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          )}
         </div>
       )}
     </div>
