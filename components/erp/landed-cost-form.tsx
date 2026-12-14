@@ -347,7 +347,7 @@ export function LandedCostForm({ suppliers, receipts, initial, receiptId }: { su
                   const sold = Math.max(0, l.quantity - Math.min(l.onHand, l.quantity));
                   return (
                     <TableRow key={key} className={!selection[key] ? "opacity-60" : undefined}>
-                      <TableCell><input type="checkbox" aria-label={fill(t("تحميل تكلفة الصنف {0}"), [l.code])} checked={!!selection[key]} onChange={e => setSelection(current => ({ ...current, [key]: e.target.checked }))} /></TableCell>
+                      <TableCell><label className="-m-1 inline-flex cursor-pointer p-1"><input type="checkbox" aria-label={fill(t("تحميل تكلفة الصنف {0}"), [l.code])} checked={!!selection[key]} onChange={e => setSelection(current => ({ ...current, [key]: e.target.checked }))} /></label></TableCell>
                       <TableCell className="font-mono text-xs">{l.receiptNumber}</TableCell>
                       <TableCell className="text-center">
                         {/* Fixed box + object-fit so a tall picture cannot stretch the row,

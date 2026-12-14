@@ -87,7 +87,7 @@ export function ItemsTable({ rows, total, canDelete, filter }: { rows: Row[]; to
           <TableRow>
             {canDelete && (
               <TableHead className="w-10">
-                <input type="checkbox" aria-label={t("تحديد كل الصفحة")} className="size-4 rounded border-input" checked={allPages || allOnPage} ref={(el) => { if (el) el.indeterminate = !allPages && !allOnPage && pageIds.some((id) => sel.has(id)); }} onChange={togglePage} />
+                <label className="-m-1 inline-flex cursor-pointer p-1"><input type="checkbox" aria-label={t("تحديد كل الصفحة")} className="size-4 rounded border-input" checked={allPages || allOnPage} ref={(el) => { if (el) el.indeterminate = !allPages && !allOnPage && pageIds.some((id) => sel.has(id)); }} onChange={togglePage} /></label>
               </TableHead>
             )}
             <TableHead className="text-start w-14">{t("الصورة")}</TableHead>
@@ -106,7 +106,7 @@ export function ItemsTable({ rows, total, canDelete, filter }: { rows: Row[]; to
               <TableRow key={r.id} data-state={checked ? "selected" : undefined}>
                 {canDelete && (
                   <TableCell>
-                    <input type="checkbox" aria-label={t("تحديد")} className="size-4 rounded border-input" checked={checked} disabled={allPages} onChange={() => toggle(r.id)} />
+                    <label className="-m-1 inline-flex cursor-pointer p-1"><input type="checkbox" aria-label={t("تحديد")} className="size-4 rounded border-input" checked={checked} disabled={allPages} onChange={() => toggle(r.id)} /></label>
                   </TableCell>
                 )}
                 <TableCell>
