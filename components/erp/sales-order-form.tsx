@@ -310,15 +310,76 @@ export function SalesOrderForm({ customers, items, orgName, vatRate, defaultCust
           <div className="space-y-2"><Label>{t("مسح باركود")}</Label><BarcodeScan onScan={addOrBumpItem} /></div>
           <div className="sm:pb-2.5"><LinePasteHint busy={clipboard.busy} /></div>
         </div>
-        <div className="rounded-xl border">
+        {/* Phones: one card per line — item, warehouse, then qty/price/discount side by side,
+            so nothing hides behind a sideways scroll. Desktop keeps the sortable table. */}
+        <ul className="space-y-3 sm:hidden">
+          {lines.map((l, i) => {
+            const opts = l.stock.filter((s) => s.qty > 0);
+            const whOpts = opts.length ? opts : l.stock;
+            const onHand = l.stock.find((s) => s.warehouseId === l.warehouseId)?.qty ?? 0;
+            return (
+              <li key={l.id} className="space-y-3 rounded-xl border p-3">
+                <div className="flex items-start gap-2">
+                  <span className="mt-2 w-5 shrink-0 text-xs tabular-nums text-muted-foreground">{i + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <ItemPicker selectionRevision={clipboard.revision} selectionKey={l.itemId}
+                      selected={itemById.get(l.itemId) ? { name: itemById.get(l.itemId)!.nameAr ?? "", code: itemById.get(l.itemId)!.code, image: itemById.get(l.itemId)!.image } : null}
+                      onSelect={(it) => pickItem(i, it)}
+                    />
+                  </div>
+                  <Button variant="ghost" size="icon" onClick={() => removeLine(i)} aria-label={t("حذف")}><Trash2 className="size-4 text-destructive" /></Button>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-muted-foreground">{t("المستودع")}</Label>
+                  <WarehousePicker
+                    options={whOpts}
+                    value={l.warehouseId}
+                    disabled={!l.itemId}
+                    placeholder={l.itemId ? t("ابحث عن مستودع…") : t("اختر الصنف أولاً")}
+                    onSelect={(id) => setLine(i, { warehouseId: id })}
+                  />
+                  {l.itemId && (
+                    <p className={`text-xs tabular-nums ${onHand <= 0 ? "text-destructive" : "text-muted-foreground"}`}>{t("المخزون الحالي")}: {qtyf(onHand)}</p>
+                  )}
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">{t("الكمية")}</Label>
+                    <Input type="number" inputMode="decimal" step="1" min="1" className="text-base" value={quantityDrafts[l.id] ?? l.quantity} onChange={(e) => {
+                      const value = e.target.value;
+                      setQuantityDrafts((drafts) => ({ ...drafts, [l.id]: value }));
+                      if (value) setLine(i, { quantity: normalizeQuantity(value) });
+                    }} onBlur={() => commitQuantity(i, l.id)} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">{t("السعر")}</Label>
+                    <Input type="number" inputMode="decimal" step="0.01" className="text-base" value={l.unitPrice} onChange={(e) => setLine(i, { unitPrice: Number(e.target.value), priceEdited: true })} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">{t("خصم")}</Label>
+                    <Input type="number" inputMode="decimal" step="0.01" className="text-base" value={l.discountAmount} onChange={(e) => setLine(i, { discountAmount: Number(e.target.value) })} />
+                  </div>
+                </div>
+                {listPriced[l.itemId] && !l.priceEdited && (
+                  <p className="text-[11px] text-muted-foreground">{t("من قائمة أسعار العميل")}</p>
+                )}
+                <div className="flex items-center justify-between border-t pt-2 text-sm">
+                  <span className="text-muted-foreground">{t("الإجمالي")}</span>
+                  <span className="font-semibold tabular-nums">{fmt(lineTotal(l, vatRate, applyVat))}</span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="hidden rounded-xl border sm:block">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-8" />
-                <TableHead className="hidden w-14 text-start sm:table-cell">{t("صورة")}</TableHead>
-                <TableHead className="w-72 min-w-48 text-start sm:min-w-64">{t("الصنف")}</TableHead>
+                <TableHead className="w-14 text-start">{t("صورة")}</TableHead>
+                <TableHead className="w-72 min-w-64 text-start">{t("الصنف")}</TableHead>
                 <TableHead className="w-48 text-start">{t("المستودع")}</TableHead>
-                <TableHead className="hidden w-24 text-start sm:table-cell">{t("المخزون الحالي")}</TableHead>
+                <TableHead className="w-24 text-start">{t("المخزون الحالي")}</TableHead>
                 <TableHead className="w-24 text-center">{t("الكمية")}</TableHead>
                 <TableHead className="w-32 text-center">{t("السعر")}</TableHead>
                 <TableHead className="w-32 text-center">{t("خصم")}</TableHead>
@@ -338,8 +399,8 @@ export function SalesOrderForm({ customers, items, orgName, vatRate, defaultCust
                   const onHand = l.stock.find((s) => s.warehouseId === l.warehouseId)?.qty ?? 0;
                   return (
                     <>
-                      <TableCell className="hidden sm:table-cell"><ItemThumb src={itemById.get(l.itemId)?.image} /></TableCell>
-                      <TableCell data-paste-column="itemId" className="min-w-48 max-w-72 sm:min-w-64">
+                      <TableCell><ItemThumb src={itemById.get(l.itemId)?.image} /></TableCell>
+                      <TableCell data-paste-column="itemId" className="min-w-64 max-w-72">
                         <ItemPicker selectionRevision={clipboard.revision} selectionKey={l.itemId}
                           selected={itemById.get(l.itemId) ? { name: itemById.get(l.itemId)!.nameAr ?? "", code: itemById.get(l.itemId)!.code, image: itemById.get(l.itemId)!.image } : null}
                           onSelect={(it) => pickItem(i, it)}
@@ -354,7 +415,7 @@ export function SalesOrderForm({ customers, items, orgName, vatRate, defaultCust
                           onSelect={(id) => setLine(i, { warehouseId: id })}
                         />
                       </TableCell>
-                      <TableCell className={`hidden tabular-nums sm:table-cell ${onHand <= 0 ? "text-destructive" : "text-muted-foreground"}`}>{l.itemId ? qtyf(onHand) : "—"}</TableCell>
+                      <TableCell className={`tabular-nums ${onHand <= 0 ? "text-destructive" : "text-muted-foreground"}`}>{l.itemId ? qtyf(onHand) : "—"}</TableCell>
                       <TableCell><Input data-paste-column="quantity" type="number" step="1" min="1" className="w-20 text-base" value={quantityDrafts[l.id] ?? l.quantity} onChange={(e) => {
                         const value = e.target.value;
                         setQuantityDrafts((drafts) => ({ ...drafts, [l.id]: value }));
