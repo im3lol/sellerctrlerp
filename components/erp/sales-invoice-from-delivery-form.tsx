@@ -158,7 +158,7 @@ export function SalesInvoiceFromDeliveryForm({
           </div>
         )}
 
-        <div className="grid gap-4 rounded-xl border bg-muted/30 p-4 sm:grid-cols-2">
+        <div className="grid gap-4 rounded-lg bg-muted/40 p-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label>{t("استدعاء إذن صرف")}</Label>
             <select className={selectCls} value={deliveryId} disabled={!customerId || loading} onChange={(e) => recall(e.target.value)}>
