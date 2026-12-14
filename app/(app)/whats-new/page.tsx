@@ -20,7 +20,7 @@ const fmt = (d: Date, locale: Locale = "ar") =>
 const KIND_STYLE: Record<string, string> = {
   feature: "bg-primary/10 text-primary",
   improvement: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-  fix: "bg-amber-500/10 text-amber-600 dark:text-amber-500",
+  fix: "bg-amber-500/10 text-amber-700 dark:text-amber-500",
 };
 
 /**

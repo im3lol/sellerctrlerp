@@ -83,8 +83,8 @@ export default async function CostCenterReportPage({ searchParams }: { searchPar
               <GroupedBarChart
                 data={list.slice(0, 8).map((r) => ({ label: r.name, revenue: r.revenue, expense: r.expense }))}
                 series={[
-                  { key: "revenue", name: "الإيراد", color: "#0d9488" },
-                  { key: "expense", name: "المصروف", color: "#d97706" },
+                  { key: "revenue", name: "الإيراد", color: "#0f766e" },
+                  { key: "expense", name: "المصروف", color: "#b45309" },
                 ]}
               />
             </CardContent>

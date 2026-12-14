@@ -94,7 +94,7 @@ export default async function CustomerRankingPage({ searchParams }: { searchPara
                         <TableCell className="max-w-[280px] whitespace-normal"><Link href={`/accounting/customer-statement?customer=${r.id}`} className="hover:text-primary"><span className="line-clamp-2 leading-snug" title={r.name ?? undefined}><span className="font-mono text-xs text-muted-foreground">{r.code}</span> {t(r.name)}</span></Link></TableCell>
                         <TableCell className="text-end tabular-nums font-medium">{fmt(r.revenue)}</TableCell>
                         <TableCell className="text-end tabular-nums">{r.invoices}</TableCell>
-                        <TableCell className={`text-end tabular-nums ${r.balance > 0 ? "text-amber-600" : ""}`}>{fmt(r.balance)}</TableCell>
+                        <TableCell className={`text-end tabular-nums ${r.balance > 0 ? "text-amber-700 dark:text-amber-400" : ""}`}>{fmt(r.balance)}</TableCell>
                         <TableCell className="text-end tabular-nums text-muted-foreground">{dt(r.last)}</TableCell>
                         <TableCell className="text-end">
                           <div className="flex items-center justify-end gap-2">

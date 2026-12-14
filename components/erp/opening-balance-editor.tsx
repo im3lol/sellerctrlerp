@@ -281,7 +281,7 @@ export function OpeningBalanceEditor({ posted, date: initialDate, initial, accou
               <div className="text-muted-foreground">{t("حساب الأرصدة الافتتاحية (")}{OPENING_EQUITY_CODE})</div>
               <div className="text-lg font-bold tabular-nums">{money(Math.abs(tot.balancing))} <span className="text-xs font-normal">{tot.balancing >= 0 ? t("دائن") : t("مدين")}</span></div>
             </div>
-            <div className={cn("self-center rounded-full px-3 py-1 text-xs font-medium", equityZero ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-600")}>
+            <div className={cn("self-center rounded-full px-3 py-1 text-xs font-medium", equityZero ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-700 dark:text-amber-400")}>
               {equityZero ? t("متوازن (الفرق صفر)") : t("الفرق يذهب لحقوق الملكية الافتتاحية")}
             </div>
           </div>

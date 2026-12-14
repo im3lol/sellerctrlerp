@@ -131,7 +131,7 @@ export function ItemsTable({ rows, total, canDelete, filter }: { rows: Row[]; to
                   {r.onHand <= 0
                     ? <span className="font-semibold text-destructive">{t("نفد")}</span>
                     : r.minStock > 0 && r.onHand <= r.minStock
-                      ? <span className="font-semibold text-amber-600" title={fill(t("حد إعادة الطلب {0}"), [int(r.minStock)])}>{int(r.onHand)} {t("· منخفض")}</span>
+                      ? <span className="font-semibold text-amber-700 dark:text-amber-400" title={fill(t("حد إعادة الطلب {0}"), [int(r.minStock)])}>{int(r.onHand)} {t("· منخفض")}</span>
                       : <span className="tabular-nums">{int(r.onHand)}</span>}
                 </TableCell>
                 <TableCell>{money(r.sellPrice)}</TableCell>

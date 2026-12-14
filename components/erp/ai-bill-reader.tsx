@@ -149,7 +149,7 @@ export function AiBillReader({ canInvoice, canExpense, expenseAccounts, cashAcco
             <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
               <div><dt className="text-xs text-muted-foreground">{t("المورد")}</dt><dd className="font-medium">
                 {translateName(b.supplierName ?? "—", t)}
-                {res?.supplier ? <span className="ms-1 text-xs text-emerald-600">✓ {t(res.supplier.nameAr)}</span> : <span className="ms-1 text-xs text-amber-600">{t("(مش عندك)")}</span>}
+                {res?.supplier ? <span className="ms-1 text-xs text-emerald-600">✓ {t(res.supplier.nameAr)}</span> : <span className="ms-1 text-xs text-amber-700 dark:text-amber-400">{t("(مش عندك)")}</span>}
               </dd></div>
               <div><dt className="text-xs text-muted-foreground">{t("رقم الفاتورة")}</dt><dd className="font-mono">{b.invoiceNumber ?? "—"}</dd></div>
               <div><dt className="text-xs text-muted-foreground">{t("التاريخ")}</dt><dd>{b.invoiceDate ?? "—"}</dd></div>

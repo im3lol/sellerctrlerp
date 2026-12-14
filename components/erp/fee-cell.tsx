@@ -37,7 +37,7 @@ export function FeeCell({ commission, commissionTax, fbaFee, fbaFeeTax, otherFee
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className="cursor-help tabular-nums text-amber-600 underline decoration-dotted underline-offset-4">
+        <span className="cursor-help tabular-nums text-amber-700 dark:text-amber-400 underline decoration-dotted underline-offset-4">
           {fmt(total)}
         </span>
       </TooltipTrigger>

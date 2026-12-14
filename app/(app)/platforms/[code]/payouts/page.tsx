@@ -164,7 +164,7 @@ export default async function PlatformPayoutsPage({ params, searchParams }: { pa
                     </div>
                     <div className={`rounded-xl border p-4 ${gap !== null && !matched ? "border-amber-500/50 bg-amber-500/5" : ""}`}>
                       <div className="text-sm text-muted-foreground">{t("الفرق")}</div>
-                      <div className={`mt-1 text-2xl font-bold tabular-nums ${gap === null ? "" : matched ? "text-emerald-600" : "text-amber-600"}`}>
+                      <div className={`mt-1 text-2xl font-bold tabular-nums ${gap === null ? "" : matched ? "text-emerald-600" : "text-amber-700 dark:text-amber-400"}`}>
                         {gap === null ? "—" : money(gap)}
                       </div>
                       <div className="text-xs text-muted-foreground">

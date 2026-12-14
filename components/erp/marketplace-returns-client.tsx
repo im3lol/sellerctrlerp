@@ -30,9 +30,9 @@ type Warehouse = { id: string; name: string };
 const CONDITIONS: { key: ReturnCondition; label: string; effect: string; tone: string }[] = [
   { key: "SELLABLE", label: "سليم", effect: "يرجع للمخزون القابل للبيع", tone: "text-emerald-600" },
   { key: "PACKAGING_DAMAGED", label: "العبوة تالفة والمنتج سليم", effect: "يرجع للمخزون القابل للبيع", tone: "text-emerald-600" },
-  { key: "OPENED", label: "مفتوح", effect: "يرجع للمخزون بس مش للبيع كجديد", tone: "text-amber-600" },
-  { key: "SCRATCHED", label: "مخربش", effect: "يرجع للمخزون بس مش للبيع كجديد", tone: "text-amber-600" },
-  { key: "USED", label: "مستخدم", effect: "يرجع للمخزون بس مش للبيع كجديد", tone: "text-amber-600" },
+  { key: "OPENED", label: "مفتوح", effect: "يرجع للمخزون بس مش للبيع كجديد", tone: "text-amber-700 dark:text-amber-400" },
+  { key: "SCRATCHED", label: "مخربش", effect: "يرجع للمخزون بس مش للبيع كجديد", tone: "text-amber-700 dark:text-amber-400" },
+  { key: "USED", label: "مستخدم", effect: "يرجع للمخزون بس مش للبيع كجديد", tone: "text-amber-700 dark:text-amber-400" },
   { key: "DESTROYED", label: "تالف خالص", effect: "إعدام — مايدخلش أي مخزن", tone: "text-destructive" },
 ];
 

@@ -207,7 +207,7 @@ export default async function ReceiptDetailPage({ params }: { params: Promise<{ 
             {canSeeCost && (
               <div className="mt-4 flex flex-col items-end gap-1 text-sm">
                 <div>{t("قيمة البضاعة:")} <span className="font-medium tabular-nums">{fmt(totals.goods)}</span></div>
-                <div>{t("تكاليف الاستيراد المحمَّلة:")} <span className={`font-medium tabular-nums ${totals.landed ? "text-amber-600" : ""}`}>{fmt(totals.landed)}</span></div>
+                <div>{t("تكاليف الاستيراد المحمَّلة:")} <span className={`font-medium tabular-nums ${totals.landed ? "text-amber-700 dark:text-amber-400" : ""}`}>{fmt(totals.landed)}</span></div>
                 <div className="text-base font-bold text-primary">{t("الإجمالي الشامل:")} {fmt(totals.goods + totals.landed)}</div>
                 {!anyLanded && (
                   <p className="text-xs text-muted-foreground">

@@ -52,7 +52,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
     ]);
     const byStatus = new Map(statusRows.map((r) => [r.status, Number(r.c)]));
     // amber = delivered but not yet invoiced → still owed a bill.
-    const statCards = STATUS_OPTIONS.filter(([k]) => k !== "CANCELLED").map(([k, label]) => ({ label, count: byStatus.get(k) ?? 0, tone: k === "DELIVERED" ? "text-amber-600" : k === "INVOICED" ? "text-emerald-600" : "" }));
+    const statCards = STATUS_OPTIONS.filter(([k]) => k !== "CANCELLED").map(([k, label]) => ({ label, count: byStatus.get(k) ?? 0, tone: k === "DELIVERED" ? "text-amber-700 dark:text-amber-400" : k === "INVOICED" ? "text-emerald-600" : "" }));
 
     // Stock coverage of the DRAFT deliveries (fail-safe — degrades to no card).
     let shortages: Awaited<ReturnType<typeof computeDeliveryShortages>> = { shortages: [], shortDeliveryIds: [] };

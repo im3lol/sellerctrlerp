@@ -116,7 +116,7 @@ export default async function ExpiryPage({ searchParams }: { searchParams: Promi
                       <TableCell>{translateName(r.warehouse ?? "", t)}</TableCell>
                       <TableCell>{r.batchNo ?? "—"}</TableCell>
                       <TableCell className="whitespace-nowrap">{dt(r.expiryDate, locale)}</TableCell>
-                      <TableCell className={r.daysLeft < 0 ? "text-destructive" : r.daysLeft <= withinDays ? "text-amber-600" : ""}>
+                      <TableCell className={r.daysLeft < 0 ? "text-destructive" : r.daysLeft <= withinDays ? "text-amber-700 dark:text-amber-400" : ""}>
                         {r.daysLeft < 0 ? fill(t("انتهى منذ {0} يوم"), [intl(-r.daysLeft)]) : fill(t("{0} يوم"), [intl(r.daysLeft)])}
                       </TableCell>
                       <TableCell>{qty(r.remaining)}</TableCell>

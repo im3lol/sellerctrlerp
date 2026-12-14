@@ -96,7 +96,7 @@ export default async function SalesReturnsPage({ searchParams }: { searchParams:
 
         <div className="grid gap-4 sm:grid-cols-3">
           <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("إجمالي قيمة المرتجعات")}</div><p className="mt-1 text-2xl font-bold tabular-nums">{money(totalValue)}</p></CardContent></Card>
-          <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("غير مؤكّدة (مسودة)")}</div><p className="mt-1 text-2xl font-bold tabular-nums text-amber-600">{draftCount.toLocaleString("ar-EG-u-nu-latn")}</p></CardContent></Card>
+          <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("غير مؤكّدة (مسودة)")}</div><p className="mt-1 text-2xl font-bold tabular-nums text-amber-700 dark:text-amber-400">{draftCount.toLocaleString("ar-EG-u-nu-latn")}</p></CardContent></Card>
           <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("قيمة التالف / غير القابل للبيع")}</div><p className="mt-1 text-2xl font-bold tabular-nums text-destructive">{money(unsellableValue)}</p></CardContent></Card>
         </div>
 

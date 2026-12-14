@@ -232,7 +232,7 @@ export function LicensingManager({ orgs, plans }: { orgs: OrgSub[]; plans: PlanO
                             ? <DropdownMenuItem onClick={() => flipStatus(o, "ACTIVE")}><Play className="size-4" />{t("إعادة التفعيل")}</DropdownMenuItem>
                             : <DropdownMenuItem onClick={() => flipStatus(o, "SUSPENDED")}><Ban className="size-4" />{t("إيقاف المؤسسة")}</DropdownMenuItem>}
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={() => setResetting(o)} className="text-amber-600 focus:text-amber-600"><RotateCcw className="size-4" />{t("تصفير البيانات")}</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setResetting(o)} className="text-amber-700 dark:text-amber-400 focus:text-amber-700"><RotateCcw className="size-4" />{t("تصفير البيانات")}</DropdownMenuItem>
                           <DropdownMenuItem onClick={() => setDeleting(o)} className="text-destructive focus:text-destructive"><Trash2 className="size-4" />{t("حذف المؤسسة")}</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -310,7 +310,7 @@ function ResetDialog({ org, onClose }: { org: OrgSub; onClose: () => void }) {
   return (
     <DialogContent>
       <DialogHeader>
-        <DialogTitle className="flex items-center gap-2 text-amber-600"><RotateCcw className="size-5" />{t("تصفير بيانات المؤسسة")}</DialogTitle>
+        <DialogTitle className="flex items-center gap-2 text-amber-700 dark:text-amber-400"><RotateCcw className="size-5" />{t("تصفير بيانات المؤسسة")}</DialogTitle>
         <DialogDescription>
           {fill(t("يُمسح كل الحركات في «{0}» (فواتير، أوامر، أذون، مرتجعات، قيود، حركة المخزون، التسويات، المدفوعات) بشكل لا يمكن التراجع عنه. تبقى هوية الشركة: الاسم والمستخدمون والاشتراك وربط المنصات."), [org.name])}
         </DialogDescription>

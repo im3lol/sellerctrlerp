@@ -86,7 +86,7 @@ export default async function FixedAssetsPage({ searchParams }: { searchParams: 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {[
             { label: "إجمالي التكلفة",     value: fmt(summary.totalCost),  cls: "" },
-            { label: "إجمالي الإهلاك",     value: fmt(summary.totalAccum), cls: "text-amber-600 dark:text-amber-400" },
+            { label: "إجمالي الإهلاك",     value: fmt(summary.totalAccum), cls: "text-amber-700 dark:text-amber-400" },
             { label: "صافي القيمة الدفترية", value: fmt(summary.totalNBV),  cls: "text-primary" },
             { label: "الأصول النشطة",      value: String(summary.active),  cls: "text-emerald-600 dark:text-emerald-400" },
           ].map((it, i) => (

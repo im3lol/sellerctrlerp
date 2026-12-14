@@ -117,7 +117,7 @@ export function ItemPicker({
                   </div>
                   <div className="shrink-0 text-end text-xs">
                     <div className={it.available <= 0 ? "text-destructive font-medium" : "text-muted-foreground"}>{t("متاح:")} {fmt(it.available)}</div>
-                    {it.reserved > 0 && <div className="text-[10px] text-amber-600">{t("محجوز:")} {fmt(it.reserved)} {t("· رصيد:")} {fmt(it.stock)}</div>}
+                    {it.reserved > 0 && <div className="text-[10px] text-amber-700 dark:text-amber-400">{t("محجوز:")} {fmt(it.reserved)} {t("· رصيد:")} {fmt(it.stock)}</div>}
                   </div>
                 </button>
               ))

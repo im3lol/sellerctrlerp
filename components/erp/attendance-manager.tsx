@@ -158,7 +158,7 @@ export function AttendanceManager({ staff, canEdit }: { staff: StaffOption[]; ca
               <Button variant="outline" onClick={runImport} disabled={pending}>
                 <Icon name="Upload" className="size-4" />{t("استورد")}
               </Button>
-              {skipped.length > 0 && <span className="text-sm text-amber-600">{skipped.length} {t("سطر متخطّى")}</span>}
+              {skipped.length > 0 && <span className="text-sm text-amber-700 dark:text-amber-400">{skipped.length} {t("سطر متخطّى")}</span>}
             </div>
             {skipped.length > 0 && (
               <ul className="max-h-40 overflow-y-auto rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">

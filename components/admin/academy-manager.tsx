@@ -160,7 +160,7 @@ function EditDialog({ lesson, preset, onClose }: { lesson: AdminLesson | null; p
                 ) : (
                   // Say it now, not after a customer opens a lesson that dumps them
                   // on another site.
-                  <p className="text-xs text-amber-600">
+                  <p className="text-xs text-amber-700 dark:text-amber-400">
                     {t("مش رابط يوتيوب — الدرس هيبقى لينك بيفتح بره النظام بدل مشغّل الفيديو.")}
                   </p>
                 )

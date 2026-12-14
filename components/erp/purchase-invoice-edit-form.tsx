@@ -132,7 +132,7 @@ export function PurchaseInvoiceEditForm({
           <div className="text-base font-bold text-primary">{t("الإجمالي:")} {fmt(totals.total)}</div>
           <div className="mt-2 rounded-lg border bg-muted/30 px-3 py-2">
             <div>{t("قيمة البضاعة عند الاستلام:")} <span className="font-medium">{fmt(grniAmount)}</span></div>
-            <div className={Math.abs(totals.variance) > 0.004 ? "font-medium text-amber-600" : "text-muted-foreground"}>
+            <div className={Math.abs(totals.variance) > 0.004 ? "font-medium text-amber-700 dark:text-amber-400" : "text-muted-foreground"}>
               {fill(t("فرق السعر: {0}"), [fmt(totals.variance)])}
               {Math.abs(totals.variance) > 0.004 && <span className="block text-xs">{t("سيُحمَّل على تكلفة المخزون المتاح، والمُباع منه على تكلفة المبيعات.")}</span>}
             </div>

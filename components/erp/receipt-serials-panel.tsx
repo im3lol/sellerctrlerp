@@ -89,7 +89,7 @@ export function ReceiptSerialsPanel({ receiptId, lines, canEdit }: {
               <div className="flex flex-wrap items-center gap-2">
                 <Label className="font-medium">{t(l.name)}</Label>
                 <span className="font-mono text-xs text-muted-foreground" dir="ltr">{l.code}</span>
-                <Badge variant={matched ? "secondary" : "outline"} className={matched ? "" : "text-amber-600"}>
+                <Badge variant={matched ? "secondary" : "outline"} className={matched ? "" : "text-amber-700 dark:text-amber-400"}>
                   {count} / {l.quantity}
                 </Badge>
               </div>

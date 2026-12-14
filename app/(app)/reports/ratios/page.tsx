@@ -87,7 +87,7 @@ export default async function RatiosReportPage() {
             <Metric label={t("متوسط تحصيل الذمم (يوم)")} value={ratio(dso)} hint={t("DSO — ذمم مدينة ÷ متوسط البيع اليومي")} />
             <Metric label={t("متوسط سداد الموردين (يوم)")} value={ratio(dpo)} hint="DPO" />
             <Metric label={t("معدّل دوران المخزون")} value={ratio(invTurnover)} hint={t("تكلفة المبيعات ÷ المخزون")} />
-            <Metric label={t("الدين إلى حقوق الملكية")} value={ratio(debtToEquity)} hint={t("إجمالي الخصوم ÷ حقوق الملكية")} tone={debtToEquity <= 2 ? "" : "text-amber-600"} />
+            <Metric label={t("الدين إلى حقوق الملكية")} value={ratio(debtToEquity)} hint={t("إجمالي الخصوم ÷ حقوق الملكية")} tone={debtToEquity <= 2 ? "" : "text-amber-700 dark:text-amber-400"} />
           </div>
         </div>
 

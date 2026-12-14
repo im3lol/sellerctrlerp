@@ -174,7 +174,7 @@ export default async function PurchaseInvoiceDetailPage({ params }: { params: Pr
                     {anyShipping && <TableCell className="tabular-nums">{fmt(l.shipping)}</TableCell>}
                     {anyTax && <TableCell className="tabular-nums">{fmt(l.taxUnit)}</TableCell>}
                     {anyDiscount && <TableCell className="tabular-nums">{fmt(l.discUnit)}</TableCell>}
-                    {anyLanded && <TableCell className="tabular-nums text-amber-600">{fmt(l.landed)}</TableCell>}
+                    {anyLanded && <TableCell className="tabular-nums text-amber-700 dark:text-amber-400">{fmt(l.landed)}</TableCell>}
                     <TableCell className="font-medium tabular-nums">{fmt(l.unit)}</TableCell>
                     <TableCell className="tabular-nums">{fmt(l.cost)}</TableCell>
                   </TableRow>
@@ -192,7 +192,7 @@ export default async function PurchaseInvoiceDetailPage({ params }: { params: Pr
                   so the column sum and the payable are deliberately different numbers. */}
               {anyLanded && (
                 <>
-                  <div className="text-amber-600">{t("تكاليف استيراد محمَّلة:")} <span className="font-medium tabular-nums">{fmt(landedTotal)}</span></div>
+                  <div className="text-amber-700 dark:text-amber-400">{t("تكاليف استيراد محمَّلة:")} <span className="font-medium tabular-nums">{fmt(landedTotal)}</span></div>
                   <div className="text-base font-bold">{t("التكلفة الشاملة للبضاعة:")} <span className="tabular-nums">{fmt(costTotal)}</span></div>
                 </>
               )}
