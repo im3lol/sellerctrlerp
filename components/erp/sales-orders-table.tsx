@@ -41,7 +41,7 @@ const CHANNEL_STATUS: Record<string, { label: string; variant: "default" | "seco
   Pending: { label: "معلّق", variant: "secondary", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30" },
   Unshipped: { label: "معلّق", variant: "secondary", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30" },
   PartiallyShipped: { label: "شحن جزئي", variant: "secondary", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30" },
-  Shipped: { label: "مكتمل", variant: "default", cls: "bg-emerald-500/15 text-emerald-600 border-emerald-500/30" },
+  Shipped: { label: "مكتمل", variant: "default", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30" },
   Canceled: { label: "ملغى", variant: "destructive" },
   Refunded: { label: "مسترد", variant: "destructive" },
 };

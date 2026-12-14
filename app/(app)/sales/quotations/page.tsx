@@ -42,7 +42,7 @@ export default async function QuotationsPage() {
         {rows.length > 0 && (
           <div className="grid gap-4 sm:grid-cols-2">
             <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("إجمالي قيمة العروض")}</div><p className="mt-1 text-2xl font-bold tabular-nums">{money(totalValue)}</p></CardContent></Card>
-            <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("قيمة العروض السارية")}</div><p className="mt-1 text-2xl font-bold tabular-nums text-emerald-600">{money(validValue)}</p></CardContent></Card>
+            <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("قيمة العروض السارية")}</div><p className="mt-1 text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{money(validValue)}</p></CardContent></Card>
           </div>
         )}
 

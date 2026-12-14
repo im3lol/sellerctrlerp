@@ -41,6 +41,6 @@ export async function StorageCloudSetup({ source = "storage", defaultOpen = fals
       </div>
     </details>
   </div>;
-  if (source === "admin-integrations") return <div id="google-drive" className="min-w-0 [&>button]:w-full"><SettingsTile label="Google Drive" icon="HardDrive" brandCls="bg-emerald-500/15 text-emerald-600" configured={configured} defaultOpen={defaultOpen} dialogTitle={t("إعداد Google Drive للمنصة")} dialogDescription={t("إعداد واحد للمنصة؛ كل مؤسسة توافق على ربط حسابها بنفسها")}>{fields}</SettingsTile></div>;
+  if (source === "admin-integrations") return <div id="google-drive" className="min-w-0 [&>button]:w-full"><SettingsTile label="Google Drive" icon="HardDrive" brandCls="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" configured={configured} defaultOpen={defaultOpen} dialogTitle={t("إعداد Google Drive للمنصة")} dialogDescription={t("إعداد واحد للمنصة؛ كل مؤسسة توافق على ربط حسابها بنفسها")}>{fields}</SettingsTile></div>;
   return <Card id="google-drive"><CardHeader><CardTitle>{t("إعداد Google Drive للمنصة")}</CardTitle><CardDescription>{t("إعداد واحد للمنصة؛ كل مؤسسة توافق على ربط حسابها بنفسها")}</CardDescription></CardHeader><CardContent>{fields}</CardContent></Card>;
 }

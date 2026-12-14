@@ -51,17 +51,17 @@ const AMAZON_STEPS: (Step & { key: AmazonKey })[] = [
 async function StepCard({ step, done, isNext, manual = true }: { step: Step; done: boolean; isNext: boolean; manual?: boolean }) {
   const t = await getT();
   return (
-    <Card className={isNext ? "ring-1 ring-primary border-primary" : done ? "opacity-80" : ""}>
+    <Card className={isNext ? "ring-1 ring-primary border-primary" : done ? "bg-muted/40" : ""}>
       <CardContent className="flex items-start gap-4 pt-6">
         {done
-          ? <CheckCircle2 className="mt-0.5 size-6 shrink-0 text-emerald-600" />
+          ? <CheckCircle2 className="mt-0.5 size-6 shrink-0 text-emerald-700 dark:text-emerald-400" />
           : !manual ? <Circle className={`mt-0.5 size-6 shrink-0 ${isNext ? "text-primary" : "text-muted-foreground/40"}`} />
           : (
             <form action={markSetupStepDoneAction} className="shrink-0">
               <input type="hidden" name="key" value={step.key} />
               <button type="submit" title={t("اضغط لتمييز الخطوة كمكتملة")} className="group mt-0.5 grid place-items-center rounded-full">
                 <Circle className={`size-6 group-hover:hidden ${isNext ? "text-primary" : "text-muted-foreground/40"}`} />
-                <CheckCircle2 className="hidden size-6 text-emerald-600 group-hover:block" />
+                <CheckCircle2 className="hidden size-6 text-emerald-700 dark:text-emerald-400 group-hover:block" />
               </button>
             </form>
           )}

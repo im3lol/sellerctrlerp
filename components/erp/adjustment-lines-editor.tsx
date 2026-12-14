@@ -107,7 +107,7 @@ export function AdjustmentLinesEditor({ adjId, lines }: { adjId: string; lines: 
                     onChange={(e) => setEdits((s) => ({ ...s, [r.lineId]: { ...s[r.lineId], actual: e.target.value } }))}
                   />
                 </TableCell>
-                <TableCell className={`tabular-nums font-medium ${r.delta < 0 ? "text-destructive" : r.delta > 0 ? "text-emerald-600" : "text-muted-foreground"}`}>
+                <TableCell className={`tabular-nums font-medium ${r.delta < 0 ? "text-destructive" : r.delta > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}`}>
                   {r.valid ? `${r.delta > 0 ? "+" : ""}${qf(r.delta)}` : "—"}
                 </TableCell>
                 <TableCell>

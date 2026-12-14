@@ -343,7 +343,7 @@ export function ProjectsManager({ rows, phases, tasks, sheets, customers, employ
                           <TableCell className="tabular-nums">{money(p.budget)}</TableCell>
                           <TableCell className="tabular-nums">
                             {p.billAmount === 0 ? <span className="text-xs text-muted-foreground">{t("مش مرحلة فوترة")}</span>
-                              : p.invoicedAt ? <span className="text-xs text-emerald-600">{t("اتفوترت —")} {money(p.billAmount)}</span>
+                              : p.invoicedAt ? <span className="text-xs text-emerald-700 dark:text-emerald-400">{t("اتفوترت —")} {money(p.billAmount)}</span>
                               : money(p.billAmount)}
                           </TableCell>
                           <TableCell>
@@ -535,7 +535,7 @@ export function ProjectsManager({ rows, phases, tasks, sheets, customers, employ
                             <TableCell className="tabular-nums">{money(s.hours * s.costRate)}</TableCell>
                             <TableCell className="text-xs">
                               {!s.billable ? <span className="text-muted-foreground">{t("مش بتتفوتر")}</span>
-                                : s.invoicedAt ? <span className="text-emerald-600">{t("اتفوترت")}</span>
+                                : s.invoicedAt ? <span className="text-emerald-700 dark:text-emerald-400">{t("اتفوترت")}</span>
                                 : money(s.hours * s.billRate)}
                             </TableCell>
                             <TableCell>

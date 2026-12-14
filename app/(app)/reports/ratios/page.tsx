@@ -64,7 +64,7 @@ export default async function RatiosReportPage() {
         <div>
           <h2 className="mb-3 text-sm font-semibold text-muted-foreground">{t("السيولة")}</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Metric label={t("النسبة الجارية")} value={ratio(currentRatio)} hint={t("أصول متداولة ÷ خصوم متداولة")} tone={currentRatio >= 1 ? "text-emerald-600" : "text-destructive"} />
+            <Metric label={t("النسبة الجارية")} value={ratio(currentRatio)} hint={t("أصول متداولة ÷ خصوم متداولة")} tone={currentRatio >= 1 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"} />
             <Metric label={t("النسبة السريعة")} value={ratio(quickRatio)} hint={t("بدون المخزون")} />
             <Metric label={t("رأس المال العامل")} value={fmt(workingCapital)} tone={workingCapital >= 0 ? "" : "text-destructive"} />
             <Metric label={t("النقدية والبنك")} value={fmt(cash)} />
@@ -74,8 +74,8 @@ export default async function RatiosReportPage() {
         <div>
           <h2 className="mb-3 text-sm font-semibold text-muted-foreground">{t("الربحية")}</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Metric label={t("هامش الربح الإجمالي")} value={pctv(grossMargin)} hint={fill(t("إجمالي {0}"), [fmt(grossProfit)])} tone={grossProfit >= 0 ? "text-emerald-600" : "text-destructive"} />
-            <Metric label={t("هامش الربح الصافي")} value={pctv(netMargin)} hint={fill(t("صافي {0}"), [fmt(netProfit)])} tone={netProfit >= 0 ? "text-emerald-600" : "text-destructive"} />
+            <Metric label={t("هامش الربح الإجمالي")} value={pctv(grossMargin)} hint={fill(t("إجمالي {0}"), [fmt(grossProfit)])} tone={grossProfit >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"} />
+            <Metric label={t("هامش الربح الصافي")} value={pctv(netMargin)} hint={fill(t("صافي {0}"), [fmt(netProfit)])} tone={netProfit >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"} />
             <Metric label={t("الإيراد")} value={fmt(revenue)} />
             <Metric label={t("المصروفات التشغيلية")} value={fmt(opex)} />
           </div>

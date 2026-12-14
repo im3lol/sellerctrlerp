@@ -19,7 +19,7 @@ export default async function AnalyticsPage() {
 
     const kpis = ov
       ? [
-          { label: "صافي الربح (حتى تاريخه)", value: money(ov.net), href: "/reports/income-statement", icon: "TrendingUp", tone: ov.net >= 0 ? "text-emerald-600" : "text-destructive" },
+          { label: "صافي الربح (حتى تاريخه)", value: money(ov.net), href: "/reports/income-statement", icon: "TrendingUp", tone: ov.net >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive" },
           { label: "النقدية والبنك", value: money(ov.cash), href: "/reports/cash-flow", icon: "Wallet", tone: "" },
           { label: "ذمم مدينة (عملاء)", value: money(ov.ar), href: "/sales/aging", icon: "ArrowDownLeft", tone: "" },
           { label: "ذمم دائنة (موردون)", value: money(ov.ap), href: "/purchases/aging", icon: "ArrowUpRight", tone: "" },

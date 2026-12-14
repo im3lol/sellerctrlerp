@@ -172,11 +172,11 @@ export function BankStatementClient({ bankAccountId, lines, glLines, canEdit }: 
                           >
                             <Icon
                               name={l.isReconciled ? "CheckCircle2" : "Circle"}
-                              className={`size-4 ${l.isReconciled ? "text-emerald-600" : "text-muted-foreground"}`}
+                              className={`size-4 ${l.isReconciled ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}`}
                             />
                           </button>
                         ) : (
-                          <Icon name={l.isReconciled ? "CheckCircle2" : "Circle"} className={`size-4 mx-auto ${l.isReconciled ? "text-emerald-600" : "text-muted-foreground"}`} />
+                          <Icon name={l.isReconciled ? "CheckCircle2" : "Circle"} className={`size-4 mx-auto ${l.isReconciled ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}`} />
                         )}
                       </td>
                       {canEdit && (

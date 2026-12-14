@@ -147,7 +147,7 @@ export function SyncProgress({ code, label = "المنصة", flags, auditInvento
           <li key={s.key} className="flex items-start gap-2.5 text-sm">
             <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border">
               {s.status === "running" ? <Loader2 className="size-3.5 animate-spin" />
-                : s.status === "done" ? <Check className="size-3.5 text-emerald-600" />
+                : s.status === "done" ? <Check className="size-3.5 text-emerald-700 dark:text-emerald-400" />
                 : s.status === "error" ? <X className="size-3.5 text-destructive" />
                 : s.icon}
             </span>

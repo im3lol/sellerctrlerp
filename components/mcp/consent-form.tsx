@@ -77,7 +77,7 @@ export function McpConsentForm({ action, organizations, activeOrgId, scopes, red
     return () => { cancelled = true; clearTimeout(timer); };
   }, [state.callbackUrl, state.organizationId]);
   if (connected) return <div className="space-y-4 py-5 text-center" role="status" aria-live="polite">
-    <CheckCircle2 className="mx-auto size-14 text-emerald-600" aria-hidden="true" />
+    <CheckCircle2 className="mx-auto size-14 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
     <h2 className="text-2xl font-bold">{t("تم الربط بنجاح")}</h2>
     <p className="text-sm leading-6 text-muted-foreground">{t("اتصالك جاهز. يمكنك إغلاق نافذة التأكيد الصغيرة والعودة إلى التطبيق.")}</p>
     <Link href="/settings/mcp" className="inline-flex min-h-12 items-center rounded-xl bg-primary px-5 font-semibold text-primary-foreground">{t("روابط المساعد الشخصية")}</Link>

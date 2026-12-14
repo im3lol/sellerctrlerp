@@ -41,7 +41,7 @@ export default async function RequisitionsPage() {
         {rows.length > 0 && (
           <div className="grid gap-4 sm:grid-cols-2">
             <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("بانتظار الاعتماد (مسودة)")}</div><p className="mt-1 text-2xl font-bold tabular-nums text-amber-700 dark:text-amber-400">{draftCount.toLocaleString("ar-EG-u-nu-latn")}</p></CardContent></Card>
-            <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("معتمدة")}</div><p className="mt-1 text-2xl font-bold tabular-nums text-emerald-600">{approvedCount.toLocaleString("ar-EG-u-nu-latn")}</p></CardContent></Card>
+            <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("معتمدة")}</div><p className="mt-1 text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{approvedCount.toLocaleString("ar-EG-u-nu-latn")}</p></CardContent></Card>
           </div>
         )}
 

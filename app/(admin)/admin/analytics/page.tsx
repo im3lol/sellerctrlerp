@@ -100,7 +100,7 @@ export default async function AnalyticsPage() {
           <Card><CardContent className="pt-6">
             <h3 className="mb-4 flex items-center gap-2 font-semibold"><Icon name="ArrowLeftRight" className="size-4" />{t("حركة الإيراد (٣٠ يوم)")}</h3>
             <ul className="space-y-2.5 text-sm">
-              <li className="flex justify-between"><span className="text-muted-foreground">{t("إيراد جديد")}</span><span className="tabular-nums text-emerald-600">+{egp(a.newMrr30d, locale)}</span></li>
+              <li className="flex justify-between"><span className="text-muted-foreground">{t("إيراد جديد")}</span><span className="tabular-nums text-emerald-700 dark:text-emerald-400">+{egp(a.newMrr30d, locale)}</span></li>
               <li className="flex justify-between"><span className="text-muted-foreground">{t("إيراد منسحب (churn)")}</span><span className="tabular-nums text-destructive">−{egp(a.churnedMrr30d, locale)}</span></li>
               <li className="flex justify-between border-t pt-2"><span className="text-muted-foreground">{t("معدل الـchurn الشهري")}</span><span className="tabular-nums font-medium">{pct(a.churnRate, locale)}</span></li>
               <li className="flex justify-between"><span className="text-muted-foreground">{t("الإيراد السنوي (ARR)")}</span><span className="tabular-nums font-medium">{egp(a.arr, locale)}</span></li>

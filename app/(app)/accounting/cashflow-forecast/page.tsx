@@ -69,9 +69,9 @@ export default async function CashflowForecastPage() {
 
         <div className="grid gap-4 sm:grid-cols-4">
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("الرصيد النقدي الحالي")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums">{fmt(startCash)}</p></CardContent></Card>
-          <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("مستحقات داخلة (عملاء)")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums text-emerald-600">{fmt(totalIn)}</p></CardContent></Card>
+          <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("مستحقات داخلة (عملاء)")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{fmt(totalIn)}</p></CardContent></Card>
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("مستحقات خارجة (موردون)")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums text-destructive">{fmt(totalOut)}</p></CardContent></Card>
-          <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("الرصيد المتوقّع")}</CardTitle></CardHeader><CardContent><p className={`text-2xl font-bold tabular-nums ${projected >= 0 ? "text-emerald-600" : "text-destructive"}`}>{fmt(projected)}</p></CardContent></Card>
+          <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("الرصيد المتوقّع")}</CardTitle></CardHeader><CardContent><p className={`text-2xl font-bold tabular-nums ${projected >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>{fmt(projected)}</p></CardContent></Card>
         </div>
 
         {lowest < 0 && (
@@ -118,7 +118,7 @@ export default async function CashflowForecastPage() {
                 {rows.map((r) => (
                   <TableRow key={r.label}>
                     <TableCell>{t(r.label)}</TableCell>
-                    <TableCell className="text-end tabular-nums text-emerald-600">{r.inflow ? fmt(r.inflow) : "—"}</TableCell>
+                    <TableCell className="text-end tabular-nums text-emerald-700 dark:text-emerald-400">{r.inflow ? fmt(r.inflow) : "—"}</TableCell>
                     <TableCell className="text-end tabular-nums text-destructive">{r.outflow ? fmt(r.outflow) : "—"}</TableCell>
                     <TableCell className={`text-end tabular-nums ${r.net >= 0 ? "" : "text-destructive"}`}>{r.net ? fmt(r.net) : "—"}</TableCell>
                     <TableCell className={`text-end tabular-nums font-medium ${r.balance < 0 ? "text-destructive" : ""}`}>{fmt(r.balance)}</TableCell>

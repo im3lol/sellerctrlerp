@@ -71,7 +71,7 @@ export function BankImport({ bankAccountId }: { bankAccountId: string }) {
                       <tr key={i}>
                         <td className="whitespace-nowrap px-3 py-2 tabular-nums">{l.date}</td>
                         <td className="px-3 py-2">{l.description || "—"}</td>
-                        <td className="px-3 py-2 tabular-nums text-emerald-600 dark:text-emerald-400">{l.moneyIn ? fmt(l.moneyIn) : ""}</td>
+                        <td className="px-3 py-2 tabular-nums text-emerald-700 dark:text-emerald-400">{l.moneyIn ? fmt(l.moneyIn) : ""}</td>
                         <td className="px-3 py-2 tabular-nums text-red-600 dark:text-red-400">{l.moneyOut ? fmt(l.moneyOut) : ""}</td>
                       </tr>
                     ))}

@@ -40,7 +40,7 @@ export function Pricing({ plans }: { plans: PlanCard[] }) {
           <button type="button" onClick={() => setAnnual(false)} className={cn("rounded-full px-5 py-1.5 font-medium transition", !annual && "bg-primary text-primary-foreground")}>{t("شهري")}</button>
           <button type="button" onClick={() => setAnnual(true)} className={cn("flex items-center gap-1.5 rounded-full px-5 py-1.5 font-medium transition", annual && "bg-primary text-primary-foreground")}>
             {t("سنوي")}
-            <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-semibold", annual ? "bg-primary-foreground/20 text-primary-foreground" : "bg-emerald-500/15 text-emerald-600")}>{t("وفّر حتى")} {topPct}%</span>
+            <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-semibold", annual ? "bg-primary-foreground/20 text-primary-foreground" : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400")}>{t("وفّر حتى")} {topPct}%</span>
           </button>
         </div>
       </div>
@@ -61,7 +61,7 @@ export function Pricing({ plans }: { plans: PlanCard[] }) {
                 annual
                   ? <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
                       <s className="text-muted-foreground tabular-nums">{egp(p.priceMonthly, locale)}</s>
-                      <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-600">{t("وفّر")} {pct}%</span>
+                      <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-700 dark:text-emerald-400">{t("وفّر")} {pct}%</span>
                       <span className="text-muted-foreground">{t("يُدفع")} {egp(p.priceAnnual, locale)} {t("سنوياً")}</span>
                     </div>
                   : <div className="mt-1.5 text-xs text-muted-foreground">{t("أو")} {egp(p.priceAnnual, locale)} {t("ج.م سنوياً — وفّر")} {pct}%</div>

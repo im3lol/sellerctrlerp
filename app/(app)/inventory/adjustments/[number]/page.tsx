@@ -161,7 +161,7 @@ export default async function AdjustmentDetailPage({ params }: { params: Promise
                       <TableCell className="max-w-[320px] whitespace-normal"><div className="line-clamp-2 leading-snug" title={l.itemName ?? undefined}><span className="font-mono text-xs text-muted-foreground">{l.itemCode}</span> {l.itemName}</div></TableCell>
                       <TableCell>{translateName(l.warehouse ?? "—", t)}</TableCell>
                       <TableCell>{q(l.entered)}</TableCell>
-                      <TableCell className={delta < 0 ? "text-destructive" : delta > 0 ? "text-emerald-600" : ""}>{delta > 0 ? "+" : ""}{q(delta)}</TableCell>
+                      <TableCell className={delta < 0 ? "text-destructive" : delta > 0 ? "text-emerald-700 dark:text-emerald-400" : ""}>{delta > 0 ? "+" : ""}{q(delta)}</TableCell>
                       <TableCell>{l.unitCost != null ? fmt(l.unitCost) : "—"}</TableCell>
                       <TableCell>{fmt(l.totalValue)}</TableCell>
                     </TableRow>

@@ -171,10 +171,10 @@ export default async function ProfitabilityReportPage({ searchParams }: { search
                       <TableCell className="text-end tabular-nums">{qtyf(r.qty)}</TableCell>
                       <TableCell className="text-end tabular-nums">{fmt(r.revenue)}</TableCell>
                       <TableCell className="text-end tabular-nums text-muted-foreground">{fmt(r.cogs)}</TableCell>
-                      <TableCell className={`text-end tabular-nums font-medium ${r.profit >= 0 ? "text-emerald-600" : "text-destructive"}`}>{fmt(r.profit)}</TableCell>
+                      <TableCell className={`text-end tabular-nums font-medium ${r.profit >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>{fmt(r.profit)}</TableCell>
                       <TableCell className="text-end tabular-nums">{pct(r.margin)}</TableCell>
                       {hasFees && <TableCell className="text-end tabular-nums text-muted-foreground">{r.fees > 0 ? fmt(r.fees) : "—"}</TableCell>}
-                      {hasFees && <TableCell className={`text-end tabular-nums font-medium ${r.netProfit >= 0 ? "text-emerald-600" : "text-destructive"}`}>{r.fees > 0 ? fmt(r.netProfit) : "—"}</TableCell>}
+                      {hasFees && <TableCell className={`text-end tabular-nums font-medium ${r.netProfit >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>{r.fees > 0 ? fmt(r.netProfit) : "—"}</TableCell>}
                     </TableRow>
                   ))}
                 </TableBody>
@@ -218,7 +218,7 @@ export default async function ProfitabilityReportPage({ searchParams }: { search
                       <TableCell className="text-end tabular-nums text-muted-foreground">{fmt(r.unitCost)}</TableCell>
                       <TableCell className="text-end tabular-nums text-muted-foreground">{r.fees > 0 ? fmt(r.unitFees) : "—"}</TableCell>
                       <TableCell className="text-end tabular-nums font-medium">{fmt(r.breakEven)}</TableCell>
-                      <TableCell className={`text-end tabular-nums font-medium ${r.gap >= 0 ? "text-emerald-600" : "text-destructive"}`}>{fmt(r.gap)}</TableCell>
+                      <TableCell className={`text-end tabular-nums font-medium ${r.gap >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>{fmt(r.gap)}</TableCell>
                       <TableCell className="text-end tabular-nums">{r.suggested > 0 ? fmt(r.suggested) : "—"}</TableCell>
                     </TableRow>
                   ))}

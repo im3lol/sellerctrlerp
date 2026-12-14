@@ -45,7 +45,7 @@ const SHORTCUTS: { label: string; href: string; icon: string; perm: ErpPermissio
 
 type Tone = "up" | "down" | "warn";
 const TONE: Record<Tone, string> = {
-  up: "text-emerald-600 dark:text-emerald-400",
+  up: "text-emerald-700 dark:text-emerald-400",
   down: "text-red-600 dark:text-red-400",
   warn: "text-amber-700 dark:text-amber-400",
 };

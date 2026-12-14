@@ -172,7 +172,7 @@ export function CycleCountManager({ warehouses, canManage, canPost: mayPost }: {
             <div><div className="text-muted-foreground">{t("مطابق")}</div><div className="font-bold tabular-nums">{live.matched}</div></div>
             <div><div className="text-muted-foreground">{t("الدقة")}</div><div className="font-bold tabular-nums">{live.accuracy == null ? "—" : `${live.accuracy}%`}</div></div>
             <div><div className="text-muted-foreground">{t("عجز")}</div><div className="font-bold tabular-nums text-destructive">{money(live.shortageValue)}</div></div>
-            <div><div className="text-muted-foreground">{t("زيادة")}</div><div className="font-bold tabular-nums text-emerald-600">{money(live.surplusValue)}</div></div>
+            <div><div className="text-muted-foreground">{t("زيادة")}</div><div className="font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{money(live.surplusValue)}</div></div>
             <label className="ms-auto flex cursor-pointer items-center gap-2">
               <input type="checkbox" className="size-4 rounded border-input" checked={blind} onChange={(e) => setBlind(e.target.checked)} />
               {t("جرد أعمى (إخفاء رصيد الدفاتر)")}
@@ -221,7 +221,7 @@ export function CycleCountManager({ warehouses, canManage, canPost: mayPost }: {
                           />
                         </TableCell>
                         {!blind && (
-                          <TableCell className={`tabular-nums ${diff == null ? "" : diff === 0 ? "text-muted-foreground" : diff > 0 ? "text-emerald-600" : "text-destructive"}`}>
+                          <TableCell className={`tabular-nums ${diff == null ? "" : diff === 0 ? "text-muted-foreground" : diff > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>
                             {diff == null ? "—" : diff > 0 ? `+${qf(diff)}` : qf(diff)}
                           </TableCell>
                         )}

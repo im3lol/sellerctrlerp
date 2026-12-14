@@ -105,7 +105,7 @@ export default async function SalesReturnDetailPage({ params }: { params: Promis
           ))}</div></Field>}
           {ret.disposition && (
             <Field label={t("حالة البضاعة")}>
-              <Badge variant="outline" className={ret.disposition !== "SELLABLE" ? "border-destructive/40 text-destructive" : "border-emerald-500/40 text-emerald-600"}>
+              <Badge variant="outline" className={ret.disposition !== "SELLABLE" ? "border-destructive/40 text-destructive" : "border-emerald-500/40 text-emerald-700 dark:text-emerald-400"}>
                 {ret.disposition !== "SELLABLE" ? t("تالف / غير قابل للبيع") : t("قابل للبيع")}
               </Badge>
             </Field>

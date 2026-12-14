@@ -114,6 +114,12 @@
     color: hsl(var(--foreground));
     font-feature-settings: "ss01", "cv01";
   }
+  /* Native inputs that do not use the Input component fall back to the browser's
+     placeholder gray (#888b94, 3.4:1). Use the muted token, which passes. */
+  ::placeholder {
+    color: hsl(var(--muted-foreground));
+    opacity: 1;
+  }
   /* RTL scrollbar + selection polish */
   ::selection {
     background-color: hsl(var(--primary) / 0.15);

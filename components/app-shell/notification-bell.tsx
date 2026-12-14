@@ -141,7 +141,7 @@ export function NotificationBell() {
                   {n.recent.map((a, i) => {
                     const inner = (
                       <>
-                        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${a.action === "CREATE" ? "bg-primary/12 text-primary" : "bg-emerald-500/12 text-emerald-600"}`}>
+                        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${a.action === "CREATE" ? "bg-primary/12 text-primary" : "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"}`}>
                           {a.action === "CREATE" ? <FilePlus2 className="size-4" /> : <CheckCircle2 className="size-4" />}
                         </span>
                         <span className="flex-1 truncate leading-tight">{a.summary ? t(a.summary) : a.number ?? t("مستند")}</span>

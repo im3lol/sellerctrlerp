@@ -96,7 +96,7 @@ export default async function PlatformStatementsPage({ params, searchParams }: {
         <div className="grid gap-3 sm:grid-cols-3">
           <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("عدد التسويات")}</div><div className="text-2xl font-bold tabular-nums">{stmts.length.toLocaleString("ar-EG-u-nu-latn")}</div></CardContent></Card>
           <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("صافي التسويات")}</div><div className="text-2xl font-bold tabular-nums">{money(tot.net)}</div></CardContent></Card>
-          <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("إجمالي المُحوَّل للبنك")}</div><div className="text-2xl font-bold tabular-nums text-emerald-600">{money(tot.transferred)}</div></CardContent></Card>
+          <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("إجمالي المُحوَّل للبنك")}</div><div className="text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{money(tot.transferred)}</div></CardContent></Card>
         </div>
 
         <Card>
@@ -127,13 +127,13 @@ export default async function PlatformStatementsPage({ params, searchParams }: {
                           <TableCell className="tabular-nums">{money(s.gross)}</TableCell>
                           <TableCell className="tabular-nums text-destructive">−{money(s.deductions)}</TableCell>
                           <TableCell className="tabular-nums font-semibold whitespace-nowrap">{money(s.net)}{s.currency ? <span className="ms-1 text-xs text-muted-foreground">{s.currency}</span> : null}</TableCell>
-                          <TableCell className="tabular-nums text-emerald-600">{s.transferred ? money(s.transferred) : "—"}</TableCell>
+                          <TableCell className="tabular-nums text-emerald-700 dark:text-emerald-400">{s.transferred ? money(s.transferred) : "—"}</TableCell>
                           <TableCell>
                             <div className="flex items-center gap-2">
                               {s.transferred === 0
                                 ? <Badge variant="secondary">{t("لم تُحوَّل بعد")}</Badge>
                                 : foots
-                                  ? <Badge variant="outline" className="border-emerald-500/40 text-emerald-600">{t("مطابِقة")}</Badge>
+                                  ? <Badge variant="outline" className="border-emerald-500/40 text-emerald-700 dark:text-emerald-400">{t("مطابِقة")}</Badge>
                                   : <span className="text-xs text-amber-700 dark:text-amber-400" title={t("غالبًا رصيد مُرحّل من/إلى تسوية أخرى")}>{t("فرق")} {money(s.diff)}</span>}
                               {canReverse && s.posted && <SettlementReverseButton channel={channel} settlementId={s.id} />}
                             </div>
@@ -148,7 +148,7 @@ export default async function PlatformStatementsPage({ params, searchParams }: {
                       <TableCell className="tabular-nums">{money(tot.gross)}</TableCell>
                       <TableCell className="tabular-nums text-destructive">−{money(tot.gross - tot.net)}</TableCell>
                       <TableCell className="tabular-nums">{money(tot.net)}</TableCell>
-                      <TableCell className="tabular-nums text-emerald-600">{money(tot.transferred)}</TableCell>
+                      <TableCell className="tabular-nums text-emerald-700 dark:text-emerald-400">{money(tot.transferred)}</TableCell>
                       <TableCell />
                     </TableRow>
                   </TableFooter>

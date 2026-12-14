@@ -121,7 +121,7 @@ export default async function PurchaseInvoicesPage({ searchParams }: { searchPar
 
         <div className="grid gap-4 sm:grid-cols-3">
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("إجمالي القيمة")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums">{money(totalValue)}</p></CardContent></Card>
-          <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("المدفوع")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums text-emerald-600">{money(totalValue - totalDue)}</p></CardContent></Card>
+          <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("المدفوع")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{money(totalValue - totalDue)}</p></CardContent></Card>
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("المتبقّي (مستحق)")}</CardTitle></CardHeader><CardContent><p className={`text-2xl font-bold tabular-nums ${totalDue > 0 ? "text-amber-700 dark:text-amber-400" : ""}`}>{money(totalDue)}</p></CardContent></Card>
         </div>
 

@@ -377,7 +377,7 @@ async function DashboardPreview() {
   const t = await getT();
   // Illustrative figures, explicitly labelled as a preview.
   const kpis = [
-    { label: "صافي الربح", value: "124,500", tone: "text-emerald-600" },
+    { label: "صافي الربح", value: "124,500", tone: "text-emerald-700 dark:text-emerald-400" },
     { label: "النقدية والبنك", value: "86,200", tone: "text-foreground" },
     { label: "ذمم مدينة (عملاء)", value: "42,300", tone: "text-foreground" },
     { label: "ذمم دائنة (موردون)", value: "31,800", tone: "text-foreground" },

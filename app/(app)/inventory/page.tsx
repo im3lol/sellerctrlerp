@@ -142,22 +142,22 @@ export default async function InventoryDashboardPage() {
 
     const kpis = [
       { label: "عدد الأصناف", value: intf(totalItems), icon: "Package", tone: "text-foreground" },
-      { label: "قيمة المخزون", value: money(totalValue), icon: "Wallet", tone: "text-emerald-600" },
+      { label: "قيمة المخزون", value: money(totalValue), icon: "Wallet", tone: "text-emerald-700 dark:text-emerald-400" },
       { label: "إجمالي الكمية", value: intf(totalQty), icon: "Boxes", tone: "text-foreground" },
       { label: "متوسط قيمة الصنف", value: money(avgValue), icon: "Scale", tone: "text-foreground" },
       { label: "تحت الحد / نافد", value: `${intf(lowStock)} / ${intf(outOfStock)}`, icon: "TriangleAlert", tone: lowStock || outOfStock ? "text-amber-700 dark:text-amber-400" : "text-foreground" },
     ];
 
     const health = [
-      { name: "سليم", value: healthy, color: "#10b981" },
-      { name: "تحت الحد", value: lowStock, color: "#f59e0b" },
-      { name: "نافد", value: outOfStock, color: "#ef4444" },
+      { name: "سليم", value: healthy, color: "#047857" },
+      { name: "تحت الحد", value: lowStock, color: "#b45309" },
+      { name: "نافد", value: outOfStock, color: "#c81e1e" },
     ];
 
     const abcRows = [
-      { cls: "A", label: "أصناف عالية القيمة (٨٠٪ من القيمة)", color: "bg-emerald-500", ...abc.A },
-      { cls: "B", label: "أصناف متوسطة (١٥٪ التالية)", color: "bg-amber-500", ...abc.B },
-      { cls: "C", label: "أصناف منخفضة (٥٪ الأخيرة)", color: "bg-slate-400", ...abc.C },
+      { cls: "A", label: "أصناف عالية القيمة (٨٠٪ من القيمة)", color: "bg-emerald-700", ...abc.A },
+      { cls: "B", label: "أصناف متوسطة (١٥٪ التالية)", color: "bg-amber-700", ...abc.B },
+      { cls: "C", label: "أصناف منخفضة (٥٪ الأخيرة)", color: "bg-slate-600", ...abc.C },
     ];
 
     return (
@@ -256,7 +256,7 @@ export default async function InventoryDashboardPage() {
             </CardHeader>
             <CardContent>
               {hasMovement ? (
-                <GroupedBarChart data={trend} series={[{ key: "inQ", name: "وارد", color: "#10b981" }, { key: "outQ", name: "صادر", color: "#f59e0b" }]} height={240} />
+                <GroupedBarChart data={trend} series={[{ key: "inQ", name: "وارد", color: "#047857" }, { key: "outQ", name: "صادر", color: "#b45309" }]} height={240} />
               ) : (
                 <div className="py-8 text-center text-sm text-muted-foreground">{t("لا توجد حركة مخزون في آخر ٦ أشهر.")}</div>
               )}

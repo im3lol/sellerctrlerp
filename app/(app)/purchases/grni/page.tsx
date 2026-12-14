@@ -66,7 +66,7 @@ export default async function GrniReconciliationPage() {
         <div className="grid gap-4 sm:grid-cols-3">
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("قيمة الإذون غير المفوترة")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums">{fmt(expected)}</p></CardContent></Card>
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("رصيد الحساب (GL)")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums">{fmt(glValue)}</p></CardContent></Card>
-          <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("الفرق")}</CardTitle></CardHeader><CardContent><p className={`text-2xl font-bold tabular-nums ${matched ? "text-emerald-600" : "text-destructive"}`}>{fmt(diff)}</p></CardContent></Card>
+          <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("الفرق")}</CardTitle></CardHeader><CardContent><p className={`text-2xl font-bold tabular-nums ${matched ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>{fmt(diff)}</p></CardContent></Card>
         </div>
 
         <Card>

@@ -156,7 +156,7 @@ function EditDialog({ lesson, preset, onClose }: { lesson: AdminLesson | null; p
               <Input id="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://youtu.be/…" dir="ltr" />
               {url.trim() ? (
                 yt ? (
-                  <p className="text-xs text-emerald-600">{t("✓ هيتشغّل جوّه النظام — الفيديو:")} {yt}</p>
+                  <p className="text-xs text-emerald-700 dark:text-emerald-400">{t("✓ هيتشغّل جوّه النظام — الفيديو:")} {yt}</p>
                 ) : (
                   // Say it now, not after a customer opens a lesson that dumps them
                   // on another site.

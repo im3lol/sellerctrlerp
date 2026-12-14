@@ -36,7 +36,7 @@ export default async function InventoryValuationReconciliationPage() {
         <div className="grid gap-4 sm:grid-cols-3">
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("قيمة دفتر المخزون")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums">{fmt(ledgerValue)}</p></CardContent></Card>
           <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("رصيد حساب المخزون (GL)")}</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold tabular-nums">{fmt(glValue)}</p></CardContent></Card>
-          <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("الفرق")}</CardTitle></CardHeader><CardContent><p className={`text-2xl font-bold tabular-nums ${matched ? "text-emerald-600" : "text-destructive"}`}>{fmt(diff)}</p></CardContent></Card>
+          <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{t("الفرق")}</CardTitle></CardHeader><CardContent><p className={`text-2xl font-bold tabular-nums ${matched ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>{fmt(diff)}</p></CardContent></Card>
         </div>
 
         <Card>

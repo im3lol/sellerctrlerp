@@ -27,7 +27,7 @@ export type ReportKpi =
   | { label: string; value: string; tone?: "profit" | "loss" | "muted"; hint?: string };
 
 const TONE: Record<string, string> = {
-  profit: "text-emerald-600",
+  profit: "text-emerald-700 dark:text-emerald-400",
   loss: "text-destructive",
   muted: "text-muted-foreground",
 };

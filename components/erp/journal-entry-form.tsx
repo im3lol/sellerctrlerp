@@ -217,7 +217,7 @@ export function JournalEntryForm({
                 <TableCell>{fmt(totals.debit)}</TableCell>
                 <TableCell>{fmt(totals.credit)}</TableCell>
                 <TableCell colSpan={costCenters.length > 0 ? 2 : 1}>
-                  <span className={totals.balanced ? "text-emerald-600" : "text-destructive"}>
+                  <span className={totals.balanced ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}>
                     {totals.diff === 0 ? t("متوازن") : fill(t("فرق {0}"), [fmt(totals.diff)])}
                   </span>
                 </TableCell>

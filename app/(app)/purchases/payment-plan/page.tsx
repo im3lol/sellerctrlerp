@@ -96,7 +96,7 @@ export default async function PaymentPlanPage() {
           </CardContent></Card>
           <Card><CardContent className="pt-6">
             <div className="text-sm text-muted-foreground">{t("العجز عن السداد الكامل")}</div>
-            <div className={`text-2xl font-bold tabular-nums ${s.shortfall > 0 ? "text-amber-700 dark:text-amber-400" : "text-emerald-600"}`}>{money(s.shortfall)}</div>
+            <div className={`text-2xl font-bold tabular-nums ${s.shortfall > 0 ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400"}`}>{money(s.shortfall)}</div>
             <div className="text-xs text-muted-foreground">{s.unaffordable > 0 ? fill(t("{0} فاتورة مش مغطّاة"), [intl(s.unaffordable)]) : t("السيولة تكفي الكل")}</div>
           </CardContent></Card>
         </div>
@@ -128,7 +128,7 @@ export default async function PaymentPlanPage() {
                   </TableHeader>
                   <TableBody>
                     {planned.map((p, i) => (
-                      <TableRow key={p.id} className={p.affordable ? "" : "opacity-60"}>
+                      <TableRow key={p.id} className={p.affordable ? "" : "bg-muted/40 text-muted-foreground"}>
                         <TableCell className="text-xs text-muted-foreground tabular-nums">{i + 1}</TableCell>
                         <TableCell className="font-mono text-xs">
                           <Link className="hover:underline" href={`/purchases/invoices/${encodeURIComponent(p.number)}`}>{p.number}</Link>

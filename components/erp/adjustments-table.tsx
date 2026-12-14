@@ -84,7 +84,7 @@ export function AdjustmentsTable({ rows, canConfirm, canCreate, total, filter }:
                 <TableCell className="whitespace-nowrap">{dt(r.date, locale)}</TableCell>
                 <TableCell><Badge variant="secondary">{t(r.reason ?? "—")}</Badge></TableCell>
                 <TableCell>{intl(r.count)}</TableCell>
-                <TableCell className={r.delta < 0 ? "text-destructive" : r.delta > 0 ? "text-emerald-600" : ""}>{r.delta > 0 ? "+" : ""}{intl(r.delta)}</TableCell>
+                <TableCell className={r.delta < 0 ? "text-destructive" : r.delta > 0 ? "text-emerald-700 dark:text-emerald-400" : ""}>{r.delta > 0 ? "+" : ""}{intl(r.delta)}</TableCell>
                 <TableCell>{fmt(r.totalValue)}</TableCell>
                 <TableCell><Badge variant={r.status === "POSTED" ? "default" : "secondary"}>{r.status === "POSTED" ? t("مرحّل") : t("مسودة")}</Badge></TableCell>
                 <TableCell>

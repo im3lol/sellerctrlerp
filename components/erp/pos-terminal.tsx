@@ -427,12 +427,12 @@ export function PosTerminal({ warehouses, cashAccounts, customers, defaultCustom
               <div className="flex justify-between"><span className="text-muted-foreground">{t("الإجمالي")}</span><span className="tabular-nums">{money(totals.subtotal)}</span></div>
               {totals.discount > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{t("الخصم")}</span><span className="tabular-nums">−{money(totals.discount)}</span></div>}
               {promo.applied.map((a) => (
-                <div key={a.promotionId} className="flex justify-between text-emerald-600">
+                <div key={a.promotionId} className="flex justify-between text-emerald-700 dark:text-emerald-400">
                   <span>{t(a.nameAr)}</span><span className="tabular-nums">−{money(a.amount)}</span>
                 </div>
               ))}
               {redeemAmount > 0 && (
-                <div className="flex justify-between text-emerald-600">
+                <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
                   <span>{redeemPoints} {t("نقطة")}</span><span className="tabular-nums">−{money(redeemAmount)}</span>
                 </div>
               )}
@@ -478,7 +478,7 @@ export function PosTerminal({ warehouses, cashAccounts, customers, defaultCustom
             {paid > 0 && (
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">{paid >= totals.total ? t("الفكة") : t("الباقي")}</span>
-                <span className={`font-bold tabular-nums ${paid >= totals.total ? "text-emerald-600" : "text-destructive"}`}>
+                <span className={`font-bold tabular-nums ${paid >= totals.total ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}>
                   {money(paid >= totals.total ? change : totals.total - paid)}
                 </span>
               </div>

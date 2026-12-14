@@ -164,7 +164,7 @@ export default async function PlatformPayoutsPage({ params, searchParams }: { pa
                     </div>
                     <div className={`rounded-xl border p-4 ${gap !== null && !matched ? "border-amber-500/50 bg-amber-500/5" : ""}`}>
                       <div className="text-sm text-muted-foreground">{t("الفرق")}</div>
-                      <div className={`mt-1 text-2xl font-bold tabular-nums ${gap === null ? "" : matched ? "text-emerald-600" : "text-amber-700 dark:text-amber-400"}`}>
+                      <div className={`mt-1 text-2xl font-bold tabular-nums ${gap === null ? "" : matched ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}`}>
                         {gap === null ? "—" : money(gap)}
                       </div>
                       <div className="text-xs text-muted-foreground">
@@ -207,7 +207,7 @@ export default async function PlatformPayoutsPage({ params, searchParams }: { pa
 
         <div className="grid gap-3 sm:grid-cols-3">
           <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("رصيد المحفظة الآن (لم يُحوَّل بعد)")}</div><div className="text-2xl font-bold tabular-nums">{money(walletBalance)}</div><div className="text-xs text-muted-foreground">{t("رصيد حالي — لا يتأثر بفلتر التاريخ")}</div></CardContent></Card>
-          <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("إجمالي المُحوَّل للبنك (خلال الفترة)")}</div><div className="text-2xl font-bold tabular-nums text-emerald-600">{money(totalDisbursed)}</div></CardContent></Card>
+          <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("إجمالي المُحوَّل للبنك (خلال الفترة)")}</div><div className="text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{money(totalDisbursed)}</div></CardContent></Card>
           <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("عدد التحويلات (خلال الفترة)")}</div><div className="text-2xl font-bold tabular-nums">{disbursements.length.toLocaleString("ar-EG-u-nu-latn")}</div></CardContent></Card>
         </div>
 
@@ -232,7 +232,7 @@ export default async function PlatformPayoutsPage({ params, searchParams }: { pa
                       <TableRow key={`${dsb.settlementId}-${i}`}>
                         <TableCell className="tabular-nums">{dt(dsb.postedAt)}</TableCell>
                         <TableCell className="font-mono text-xs" dir="ltr">{dsb.settlementId || "—"}</TableCell>
-                        <TableCell className="tabular-nums font-semibold text-emerald-600">{money(dsb.amount)}</TableCell>
+                        <TableCell className="tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">{money(dsb.amount)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

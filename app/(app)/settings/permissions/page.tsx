@@ -106,7 +106,7 @@ export default async function PermissionsPage() {
                           {MATRIX_ROLES.map((r) => (
                             <td key={r} className="text-center">
                               {rolePerms[r]?.includes(p.key)
-                                ? <Icon name="Check" className="mx-auto size-4 text-emerald-600" />
+                                ? <Icon name="Check" className="mx-auto size-4 text-emerald-700 dark:text-emerald-400" />
                                 : <span className="text-muted-foreground/30">—</span>}
                             </td>
                           ))}
