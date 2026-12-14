@@ -49,7 +49,13 @@ const TONE: Record<Tone, string> = {
   down: "text-red-600 dark:text-red-400",
   warn: "text-amber-700 dark:text-amber-400",
 };
-type Stat = { label: string; value: string; note?: string; tone?: Tone; href: string };
+type Stat = {
+  label: string; value: string; note?: string; tone?: Tone; href: string;
+  /** Colours the figure itself, not just its note: a loss must not read like a profit. */
+  valueTone?: Tone;
+  /** Which band of the KPI grid it sits in. */
+  group?: "sales" | "money";
+};
 
 async function StatCard({ s }: { s: Stat }) {
   const t = await getT();
@@ -58,7 +64,7 @@ async function StatCard({ s }: { s: Stat }) {
       <Card className="h-full transition-colors hover:border-primary/50">
         <CardContent className="pt-6">
           <div className="text-xs text-muted-foreground">{t(s.label)}</div>
-          <div className="mt-1 text-xl font-bold tabular-nums">{s.value}</div>
+          <div className={cn("mt-1 text-xl font-bold tabular-nums", s.valueTone && TONE[s.valueTone])}>{s.value}</div>
           {s.note && <div className={cn("mt-1 text-xs text-muted-foreground", s.tone && TONE[s.tone])}>{t(s.note)}</div>}
         </CardContent>
       </Card>
@@ -175,34 +181,36 @@ export default async function DashboardPage() {
   const kpis: Stat[] = [
     ...(seeSales && ins ? [
       {
-        label: "مبيعات الشهر", value: money(ins.salesMtd), href: "/sales/invoices",
+        label: "مبيعات الشهر", value: money(ins.salesMtd), href: "/sales/invoices", group: "sales" as const,
         note: growth == null ? fill(t("{0} فاتورة"), [intl(ins.invoicesMtd)]) : fill(t("{0} {1} عن نفس الأيام الشهر اللي فات"), [growth >= 0 ? "▲" : "▼", pct(Math.abs(growth), locale)]),
         tone: growth == null ? undefined : growth >= 0 ? "up" as const : "down" as const,
       },
-      { label: "طلبات الشهر", value: intl(orders), href: "/sales/orders", note: ins.invoicesMtd > 0 ? fill(t("متوسط الفاتورة {0}"), [money(ins.salesMtd / ins.invoicesMtd)]) : t("لسه مفيش فواتير") },
+      { label: "طلبات الشهر", value: intl(orders), href: "/sales/orders", group: "sales" as const, note: ins.invoicesMtd > 0 ? fill(t("متوسط الفاتورة {0}"), [money(ins.salesMtd / ins.invoicesMtd)]) : t("لسه مفيش فواتير") },
     ] : []),
     ...(seeMoney && ins ? [{
-      label: "مجمل الربح", value: money(gross), href: "/sales/reports/profitability",
+      label: "مجمل الربح", value: money(gross), href: "/sales/reports/profitability", group: "sales" as const,
+      valueTone: gross < 0 ? "down" as const : undefined,
       note: margin == null ? t("بعد تكلفة البضاعة المباعة") : fill(t("هامش {0} من المبيعات قبل الضريبة"), [pct(margin, locale)]),
       tone: gross < 0 ? "down" as const : undefined,
     }] : []),
     ...(seeMoney && ov ? [
       {
-        label: "صافي ربح الشهر", value: money(netMonth), href: "/reports/income-statement",
+        label: "صافي ربح الشهر", value: money(netMonth), href: "/reports/income-statement", group: "sales" as const,
+        valueTone: netMonth < 0 ? "down" as const : undefined,
         note: lastMonth ? fill(t("الشهر اللي فات {0}"), [money(lastMonth.revenue - lastMonth.expense)]) : undefined,
         tone: netMonth < 0 ? "down" as const : undefined,
       },
-      { label: "النقدية والبنك", value: money(ov.cash), href: "/accounting/ledger", note: ins ? fill(t("دخل {0} · خرج {1} الشهر ده"), [money(ins.cashIn), money(ins.cashOut)]) : undefined },
+      { label: "النقدية والبنك", value: money(ov.cash), href: "/accounting/ledger", group: "money" as const, note: ins ? fill(t("دخل {0} · خرج {1} الشهر ده"), [money(ins.cashIn), money(ins.cashOut)]) : undefined },
     ] : []),
     ...((seeSales || seeMoney) && ov ? [{
-      label: "مستحق من العملاء", value: money(ov.ar), href: "/sales/aging",
+      label: "مستحق من العملاء", value: money(ov.ar), href: "/sales/aging", group: "money" as const,
       note: ov.overdueAR > 0 ? fill(t("متأخر {0}"), [money(ov.overdueAR)]) : t("مفيش متأخرات"), tone: ov.overdueAR > 0 ? "warn" as const : undefined,
     }] : []),
     ...((seePurch || seeMoney) && ov ? [{
-      label: "مستحق للموردين", value: money(ov.ap), href: "/purchases/aging",
+      label: "مستحق للموردين", value: money(ov.ap), href: "/purchases/aging", group: "money" as const,
       note: ov.overdueAP > 0 ? fill(t("متأخر {0}"), [money(ov.overdueAP)]) : t("مفيش متأخرات"), tone: ov.overdueAP > 0 ? "warn" as const : undefined,
     }] : []),
-    ...(seeStock && ov ? [{ label: "قيمة المخزون", value: money(ov.inventoryValue), href: "/inventory/stock", note: fill(t("{0} صنف"), [intl(ov.totalItems)]) }] : []),
+    ...(seeStock && ov ? [{ label: "قيمة المخزون", value: money(ov.inventoryValue), href: "/inventory/stock", group: "money" as const, note: fill(t("{0} صنف"), [intl(ov.totalItems)]) }] : []),
   ];
 
   const stock = {
@@ -287,11 +295,19 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      {kpis.length > 0 && (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {kpis.map((k) => <StatCard key={k.label} s={k} />)}
-        </div>
-      )}
+      {/* Two bands instead of eight equal cards: how the month is going, then where the
+          money stands. Each band keeps its own heading so the eye knows where to start. */}
+      {([["sales", "المبيعات والربح"], ["money", "النقدية والديون"]] as const).map(([group, title]) => {
+        const band = kpis.filter((k) => k.group === group);
+        return band.length > 0 && (
+          <div key={group}>
+            <Section title={t(title)} />
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {band.map((k) => <StatCard key={k.label} s={k} />)}
+            </div>
+          </div>
+        );
+      })}
 
       {((seeSales && salesTrend.some((s) => s.value > 0)) || (seeMoney && ov?.pnlTrend.some((m) => m.revenue || m.expense))) && (
         <div className="grid gap-4 lg:grid-cols-2">
@@ -342,7 +358,8 @@ export default async function DashboardPage() {
       )}
 
       {(showMkt || (seeStock && ov)) && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        // Two columns only when both cards are there; one card alone left half the row empty.
+        <div className={cn("grid gap-4", showMkt && seeStock && ov && "lg:grid-cols-2")}>
           {showMkt && ins && (
             <Card>
               <CardHeader>
@@ -369,7 +386,7 @@ export default async function DashboardPage() {
                 <CardTitle>{t("صحة المخزون")}</CardTitle>
                 <CardDescription>{t("حسب معدّل البيع آخر ٣٠ يوم — الأصناف اللي عليها طلب بس.")}</CardDescription>
               </CardHeader>
-              <CardContent className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <CardContent className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3", !showMkt && "lg:grid-cols-6")}>
                 <MiniStat s={{ label: "نافد وعليه طلب", value: intl(stock.out), href: "/inventory/reorder", tone: stock.out > 0 ? "down" : undefined }} />
                 <MiniStat s={{ label: "هيخلص قبل الطلبية", value: intl(stock.critical), href: "/inventory/reorder", tone: stock.critical > 0 ? "down" : undefined }} />
                 <MiniStat s={{ label: "منخفض", value: intl(stock.low), href: "/inventory/reorder", tone: stock.low > 0 ? "warn" : undefined }} />

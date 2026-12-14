@@ -1,10 +1,10 @@
 import { notFound, redirect } from "next/navigation";
 import { fill } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, or, inArray } from "drizzle-orm";
 import { loadErpPage } from "@/lib/erp/org";
 import { db } from "@/lib/db";
-import { salesInvoices, salesInvoiceLines, customers, items, deliveryNotes, salesReturns } from "@/db/schema";
+import { salesInvoices, salesInvoiceLines, customers, items, deliveryNotes, salesReturns, receiptVouchers, receiptLines } from "@/db/schema";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -53,13 +53,27 @@ export default async function SalesInvoiceDetailPage({ params }: { params: Promi
       inv.deliveryNoteId
         ? db.select({ number: deliveryNotes.number }).from(deliveryNotes).where(eq(deliveryNotes.id, inv.deliveryNoteId)).limit(1)
         : Promise.resolve([] as { number: string }[]),
-      db.select({ status: salesReturns.status }).from(salesReturns).where(and(eq(salesReturns.salesInvoiceId, inv.id), eq(salesReturns.organizationId, orgId))),
+      db.select({ number: salesReturns.number, status: salesReturns.status, total: salesReturns.totalAmount }).from(salesReturns)
+        .where(and(eq(salesReturns.salesInvoiceId, inv.id), eq(salesReturns.organizationId, orgId))),
       getDocumentAudit(orgId, inv.id),
     ]);
+    // A receipt points at the invoice directly, or allocates to it through its lines.
+    const receipts = await db.selectDistinct({ number: receiptVouchers.number, status: receiptVouchers.status }).from(receiptVouchers)
+      .where(and(eq(receiptVouchers.organizationId, orgId), or(
+        eq(receiptVouchers.salesInvoiceId, inv.id),
+        inArray(receiptVouchers.id, db.select({ id: receiptLines.receiptVoucherId }).from(receiptLines).where(eq(receiptLines.salesInvoiceId, inv.id))),
+      )));
 
     const linked: DocLink[] = [];
     if (dn) linked.push({ label: "إذن صرف", number: dn.number, href: `/sales/deliveries/${encodeURIComponent(dn.number)}` });
-    const hasReturn = rets.some((r) => r.status === "POSTED");
+    for (const r of rets) linked.push({ label: r.status === "POSTED" ? "مرتجع مبيعات" : "مرتجع (مسودة)", number: r.number, href: `/sales/returns/${encodeURIComponent(r.number)}` });
+    for (const r of receipts) linked.push({ label: "سند قبض", number: r.number, href: `/sales/receipts/${encodeURIComponent(r.number)}` });
+    const postedReturns = rets.filter((r) => r.status === "POSTED");
+    const hasReturn = postedReturns.length > 0;
+    const returnedTotal = postedReturns.reduce((sum, r) => sum + Number(r.total), 0);
+    // Below zero the customer paid more than they now owe (a return after payment): that is a
+    // credit in their favour, not a negative debt, so it gets its own label.
+    const balance = Number(inv.balanceDue);
     const st = STATUS[inv.status] ?? { label: inv.status, variant: "secondary" as const };
     const canPost = can("accounting.post");
     const canManage = can("sales.create");
@@ -78,11 +92,20 @@ export default async function SalesInvoiceDetailPage({ params }: { params: Promi
           action={<SalesInvoiceDetailActions id={inv.id} number={inv.number} status={inv.status} canPost={canPost} canManage={canManage} canCollect={canCollect} balanceDue={String(inv.balanceDue)} totalAmount={String(inv.totalAmount)} customerPhone={cust?.phone ?? null} customerEmail={cust?.email ?? null} link={link} />}
         />
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Field label={t("الحالة")}><div className="flex items-center gap-2"><Badge variant={st.variant}>{t(st.label)}</Badge>{hasReturn && <Badge variant="destructive">{t("مرتجع")}</Badge>}</div></Field>
           <Field label={t("التاريخ")}>{dt(inv.date)}</Field>
           <Field label={t("الإجمالي")}>{fmt(inv.totalAmount)}</Field>
-          <Field label={t("المدفوع / المتبقّي")}>{fmt(inv.paidAmount)} / {fmt(inv.balanceDue)}</Field>
+          <Field label={t("المدفوع")}>{fmt(inv.paidAmount)}</Field>
+          {balance < 0 ? (
+            <Field label={t("رصيد للعميل")}>
+              <span className="text-amber-700 dark:text-amber-400">{fmt(-balance)}</span>
+              <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{t("مستحق للعميل بعد المرتجع")}</span>
+            </Field>
+          ) : (
+            <Field label={t("المتبقّي")}>{fmt(balance)}</Field>
+          )}
+          {hasReturn && <Field label={t("المرتجعات")}><span className="text-destructive">{fmt(returnedTotal)}</span></Field>}
           {Number(inv.refundedAmount)>0&&<Field label={t("المبلغ المردود للعميل")}>{fmt(inv.refundedAmount)}</Field>}
           {inv.foreignAmount && inv.currencyCode && (
             <Field label={t("بالعملة الأجنبية")}>{fmt(inv.foreignAmount)} {inv.currencyCode} <span className="text-xs text-muted-foreground">{t("(سعر الصرف")} {Number(inv.exchangeRate)})</span></Field>
@@ -92,7 +115,27 @@ export default async function SalesInvoiceDetailPage({ params }: { params: Promi
         <Card>
           <CardHeader><CardTitle>{t("البنود")}</CardTitle><CardDescription>{t("أصناف الفاتورة.")}</CardDescription></CardHeader>
           <CardContent>
-            <Table>
+            {/* On a phone six columns cut off the item name and push the total off screen;
+                each line reads better as a small block. */}
+            <ul className="divide-y sm:hidden">
+              {lines.map((l) => (
+                <li key={l.id} className="py-3 first:pt-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="font-medium leading-snug">{t(l.name ?? "")}</div>
+                      <div className="font-mono text-xs text-muted-foreground">{l.code}</div>
+                    </div>
+                    <div className="shrink-0 font-semibold tabular-nums">{fmt(l.total)}</div>
+                  </div>
+                  <div className="mt-1 text-xs text-muted-foreground tabular-nums">
+                    {qty(l.qty)} × {fmt(l.unitPrice)}
+                    {Number(l.discount) > 0 && <> · {t("الخصم")} {fmt(l.discount)}</>}
+                    {Number(l.tax) > 0 && <> · {t("الضريبة")} {fmt(l.tax)}</>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <Table className="hidden sm:table">
               <TableHeader>
                 <TableRow>
                   <TableHead className="text-start">{t("الصنف")}</TableHead>

@@ -36,7 +36,7 @@ export function ErpPageHeader({
         <Icon name={icon} className="size-6" />
       </div>
       <div className="min-w-0 flex-1">
-        <h1 className="text-2xl font-bold">{t(title)}</h1>
+        <h1 className="text-2xl font-bold">{keepCodesWhole(t(title))}</h1>
         {subtitle && <p className="text-muted-foreground">{t(subtitle)}</p>}
       </div>
       {action && <FloatingActions>{action}</FloatingActions>}
@@ -77,4 +77,14 @@ function FloatingActions({ children }: { children: ReactNode }) {
       </div>
     </div>
   );
+}
+
+/**
+ * A document number such as SI-2026-0006 breaks at its hyphens on a phone, leaving
+ * "SI-2026-" on one line and "0006" on the next. Keep each code on one line.
+ */
+function keepCodesWhole(text: string) {
+  const parts = text.split(/([A-Za-z0-9]+(?:-[A-Za-z0-9]+)+)/);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{part}</span> : part));
 }

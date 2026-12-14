@@ -82,5 +82,16 @@ export function SalesInvoiceDetailActions({
       </Button>
     ) : undefined;
 
+  // A paid or cancelled invoice has no next step, and printing it is what people come for:
+  // promote print out of the menu instead of leaving the header with only "إجراءات".
+  if (!primary) {
+    const printHref = items[0].href!;
+    return (
+      <DocumentActions
+        primary={<Button size="sm" variant="outline" asChild><a href={printHref} target="_blank" rel="noopener noreferrer"><Icon name="Printer" className="size-4" />{t("طباعة")}</a></Button>}
+        items={items.slice(1)}
+      />
+    );
+  }
   return <DocumentActions primary={primary} items={items} />;
 }
