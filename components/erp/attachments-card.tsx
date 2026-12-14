@@ -107,7 +107,7 @@ export function AttachmentsCard({ entityType, entityId, canManage }: { entityTyp
       <CardContent className="space-y-3">
         {canManage && (
           <div
-            className={`flex items-center justify-center gap-2 rounded-lg border-2 border-dashed p-4 text-sm text-muted-foreground cursor-pointer transition-colors
+            className={`flex items-center justify-center gap-2 rounded-lg border-2 border-dashed p-3 text-sm text-muted-foreground cursor-pointer transition-colors
               ${dragOver ? "border-primary bg-primary/5" : "border-muted hover:border-primary/40"}`}
             onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
             onDragLeave={() => setDragOver(false)}
@@ -127,8 +127,9 @@ export function AttachmentsCard({ entityType, entityId, canManage }: { entityTyp
           </div>
         )}
 
-        {!loadPending && attachments.length === 0 && (
-          <p className="py-6 text-center text-sm text-muted-foreground">{t("لا توجد مرفقات بعد.")}</p>
+        {/* With upload rights the drop zone already says "nothing here yet, add one". */}
+        {!loadPending && attachments.length === 0 && !canManage && (
+          <p className="text-sm text-muted-foreground">{t("لا توجد مرفقات بعد.")}</p>
         )}
 
         {attachments.map((att) => (

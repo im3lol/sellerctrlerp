@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CellCombobox } from "@/components/erp/cell-combobox";
 import { selectCls } from "@/lib/utils";
 
@@ -205,11 +205,6 @@ export function SalesInvoiceFromDeliveryForm({
                 </TableRow>
               ))}
             </TableBody>
-            {preview && (
-              <TableFooter>
-                <TableRow className="font-bold"><TableCell colSpan={5}>{t("الإجمالي")}</TableCell><TableCell>{fmt(preview.total)}</TableCell></TableRow>
-              </TableFooter>
-            )}
           </Table>
         </div>
 
@@ -220,7 +215,8 @@ export function SalesInvoiceFromDeliveryForm({
             <div>{t("الضريبة:")} <span className="font-medium">{fmt(preview.tax)}</span></div>
             {preview.shipping > 0 && <div>{t("الشحن:")} <span className="font-medium">{fmt(preview.shipping)}</span></div>}
             <div className="text-base font-bold text-primary">
-              {fill(t("الإجمالي: {0} {1}"), [fmt(preview.total), baseCurrency?.code ?? "EGP"])}
+              {/* Same label as the saved invoice, so the number reads as the same thing on both. */}
+              {t("الإجمالي للكل:")} {fmt(preview.total)} {baseCurrency?.code ?? "EGP"}
               {isForeign && foreignTotal !== null && (
                 <span className="ms-2 text-sm font-normal text-muted-foreground">
                   = {fmt(foreignTotal)} {currencyCode}
