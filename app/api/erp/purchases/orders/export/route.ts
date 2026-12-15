@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 
 const STATUS_LABEL: Record<string, string> = {
   DRAFT: "مسودة", CONFIRMED: "مؤكّد", PARTIALLY_RECEIVED: "استلام جزئي",
-  RECEIVED: "تم الاستلام", INVOICED: "مفوتر", CANCELLED: "ملغى",
+  RECEIVED: "تم الاستلام", INVOICED: "مفوتر", CLOSED: "مغلق", CANCELLED: "ملغى",
 };
 
 /** Full-data Excel export of one or more purchase orders — one row per line item

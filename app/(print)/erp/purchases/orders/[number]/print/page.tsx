@@ -16,7 +16,7 @@ const rate6 = (n: number) => n.toLocaleString("ar-EG-u-nu-latn", { maximumFracti
 
 const STATUS: Record<string, string> = {
   DRAFT: "مسودة", CONFIRMED: "مؤكّد", PARTIALLY_RECEIVED: "استلام جزئي",
-  RECEIVED: "تم الاستلام", INVOICED: "مفوتر", CANCELLED: "ملغى",
+  RECEIVED: "تم الاستلام", INVOICED: "مفوتر", CLOSED: "مغلق", CANCELLED: "ملغى",
 };
 
 type Params = { params: Promise<{ number: string }> };

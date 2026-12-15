@@ -11,7 +11,7 @@ import { DocumentSheet } from "@/components/erp/print/document-sheet";
 
 const STATUS: Record<string, string> = {
   DRAFT: "مسودة", CONFIRMED: "مؤكّد", PARTIALLY_DELIVERED: "تسليم جزئي",
-  DELIVERED: "تم التسليم", INVOICED: "مفوتر", CANCELLED: "ملغى",
+  DELIVERED: "تم التسليم", INVOICED: "مفوتر", CLOSED: "مغلق", CANCELLED: "ملغى",
 };
 
 type Params = { params: Promise<{ number: string }> };

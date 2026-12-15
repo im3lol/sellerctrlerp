@@ -27,6 +27,7 @@ const STATUS: Record<string, { label: string; variant: "default" | "secondary" |
   PARTIALLY_DELIVERED: { label: "تسليم جزئي", variant: "secondary" },
   DELIVERED: { label: "تم التسليم", variant: "default" },
   INVOICED: { label: "مفوتر", variant: "default" },
+  CLOSED: { label: "مغلق", variant: "secondary" },
   CANCELLED: { label: "ملغى", variant: "destructive" },
 };
 

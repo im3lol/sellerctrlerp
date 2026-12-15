@@ -15,7 +15,7 @@ const DOC_LABEL: Record<SalesLedgerDocType, string> = {
 const STATUS_LABEL: Record<string, string> = {
   DRAFT: "مسودة", CONFIRMED: "مؤكّد", DELIVERED: "مُسلّم", PARTIALLY_DELIVERED: "مُسلّم جزئياً",
   INVOICED: "مُفوتر", POSTED: "مُرحَّل", PARTIAL_PAID: "مدفوعة جزئياً",
-  PAID: "مدفوعة", CANCELLED: "ملغاة",
+  PAID: "مدفوعة", CLOSED: "مغلق", CANCELLED: "ملغاة",
 };
 
 const fmtDate = (d: Date) => {

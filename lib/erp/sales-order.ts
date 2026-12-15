@@ -1,4 +1,4 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, notInArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { salesOrders, salesOrderLines } from "@/db/schema";
 
@@ -8,7 +8,8 @@ const EPS = 1e-6;
 /**
  * Recompute a sales order's status from its lines' delivered/invoiced quantities.
  *
- * CANCELLED is terminal and is never overwritten — the derived status is a function
+ * CANCELLED is terminal and is never overwritten; CLOSED (stopped by hand, the rest
+ * will not come) is kept too, until the order is reopened. CANCELLED — the derived status is a function
  * of the line quantities alone, so without this guard any path that moves a
  * quantity would resurrect a cancelled order (e.g. confirming a delivery drafted
  * before the cancellation would flip it back to DELIVERED). The callers block that
@@ -24,7 +25,10 @@ export async function recomputeSalesOrderStatus(tx: Tx, soId: string) {
   const allInvoiced = lines.every((l) => Number(l.inv) >= Number(l.q) - EPS);
   const status = allInvoiced ? "INVOICED" : allDelivered ? "DELIVERED" : anyDelivered ? "PARTIALLY_DELIVERED" : "CONFIRMED";
   const updated = await tx.update(salesOrders).set({ status })
-    .where(and(eq(salesOrders.id, soId), ne(salesOrders.status, "CANCELLED")))
+    .where(and(eq(salesOrders.id, soId), notInArray(salesOrders.status, ["CANCELLED", "CLOSED"])))
     .returning({ status: salesOrders.status });
-  return updated[0]?.status ?? "CANCELLED";
+  if (updated[0]) return updated[0].status;
+  // Not updated: the order is CANCELLED or CLOSED, and keeps that status.
+  const [kept] = await tx.select({ status: salesOrders.status }).from(salesOrders).where(eq(salesOrders.id, soId));
+  return kept?.status ?? "CANCELLED";
 }

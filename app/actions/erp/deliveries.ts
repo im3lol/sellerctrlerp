@@ -240,6 +240,7 @@ export async function confirmDeliveryAction(deliveryId: string): Promise<ActionS
     // cancelled order — and recomputeSalesOrderStatus below would then quietly flip
     // the order back to DELIVERED.
     if (so.status === "CANCELLED") return { error: "أمر البيع ملغي — لا يمكن تأكيد التسليم" };
+    if (so.status === "CLOSED") return { error: "أمر البيع مغلق — أعد فتحه أولاً لتأكيد التسليم" };
     if (so.status === "DRAFT") return { error: "أمر البيع لم يُؤكَّد بعد" };
 
     const dnLines = await db.select({ itemId: deliveryNoteLines.itemId, quantity: deliveryNoteLines.quantity, warehouseId: deliveryNoteLines.warehouseId })

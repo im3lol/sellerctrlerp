@@ -6,10 +6,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/i18n/toast";
 import {
-  confirmSalesOrderAction, convertSalesOrderToInvoiceAction, cancelSalesOrderAction, deleteSalesOrderAction, revertSalesOrderToDraftAction,
+  confirmSalesOrderAction, convertSalesOrderToInvoiceAction, cancelSalesOrderAction, deleteSalesOrderAction, revertSalesOrderToDraftAction, closeSalesOrderAction, reopenSalesOrderAction,
 } from "@/app/actions/erp/sales-orders";
 import {
-  confirmPurchaseOrderAction, cancelPurchaseOrderAction, deletePurchaseOrderAction, revertPurchaseOrderToDraftAction, approvePurchaseOrderAction,
+  confirmPurchaseOrderAction, cancelPurchaseOrderAction, deletePurchaseOrderAction, revertPurchaseOrderToDraftAction, approvePurchaseOrderAction, closePurchaseOrderAction, reopenPurchaseOrderAction,
 } from "@/app/actions/erp/purchase-orders";
 import { fulfillOrderAction } from "@/app/actions/erp/fulfillment";
 import { Button } from "@/components/ui/button";
@@ -55,6 +55,23 @@ export function OrderRowActions({
     })();
   };
 
+  // Closing stops the rest of the order without undoing what already moved; the
+  // dialog says exactly that, since it is easy to mistake for cancelling.
+  const closeOrder = () =>
+    void (async () => {
+      if (!(await confirm({ title: t("إغلاق الأمر"), description: t(isSales ? "إغلاق الأمر يوقف تسليم الكمية المتبقية ويحرّر المخزون المحجوز لها، وما تم تسليمه يبقى كما هو. تقدر تعيد فتح الأمر بعدين." : "إغلاق الأمر يوقف استلام الكمية المتبقية، وما تم استلامه يبقى كما هو ويمكن فوترته. تقدر تعيد فتح الأمر بعدين."), confirmText: t("أغلق الأمر") }))) return;
+      start(async () => {
+        const r = await (isSales ? closeSalesOrderAction(orderId) : closePurchaseOrderAction(orderId));
+        if (r.ok) { toast.success("تم إغلاق الأمر"); router.refresh(); }
+        else toast.error(r.error ?? t("تعذّر التنفيذ"));
+      });
+    })();
+  const closeItem = (
+    <DropdownMenuItem onClick={closeOrder}>
+      <Icon name="Lock" className="size-4" />{t("إغلاق الأمر")}
+    </DropdownMenuItem>
+  );
+
   /**
    * Confirming a sales order can bounce off the customer's credit limit. When the caller
    * is finance the action says so (creditBlocked) and a second, explicit confirmation
@@ -84,6 +101,16 @@ ${t("التأكيد هيتسجّل في سجل المراجعة كتجاوز ب�
         });
       });
     })();
+
+  // CLOSED: stopped by hand; reopening brings back the status its lines say.
+  if (status === "CLOSED") {
+    return (
+      <Button size="sm" variant="outline" disabled={pending}
+        onClick={() => run(() => isSales ? reopenSalesOrderAction(orderId) : reopenPurchaseOrderAction(orderId), "تم إعادة فتح الأمر")}>
+        <Icon name="LockOpen" className="size-4" />{t("إعادة فتح الأمر")}
+      </Button>
+    );
+  }
 
   // CANCELLED: can be deleted if it isn't linked to any receipt/delivery.
   if (status === "CANCELLED") {
@@ -127,9 +154,19 @@ ${t("التأكيد هيتسجّل في سجل المراجعة كتجاوز ب�
   // Partially executed: continue fulfilling (rest stays as backorder).
   if (status === "PARTIALLY_DELIVERED" || status === "PARTIALLY_RECEIVED") {
     return (
-      <Button size="sm" disabled={pending} onClick={() => router.push(fulfillPath)}>
-        <Icon name={isSales ? "Truck" : "PackageCheck"} className="size-4" />{isSales ? t("متابعة التسليم") : t("متابعة الاستلام")}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" disabled={pending} onClick={() => router.push(fulfillPath)}>
+          <Icon name={isSales ? "Truck" : "PackageCheck"} className="size-4" />{isSales ? t("متابعة التسليم") : t("متابعة الاستلام")}
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" variant="outline" disabled={pending}>
+              {t("إجراءات")}<Icon name="ChevronDown" className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">{closeItem}</DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     );
   }
 
@@ -173,6 +210,7 @@ ${t("التأكيد هيتسجّل في سجل المراجعة كتجاوز ب�
             onClick={() => run(() => isSales ? revertSalesOrderToDraftAction(orderId) : revertPurchaseOrderToDraftAction(orderId), "تم إعادة فتح الأمر كمسودة")}>
             <Icon name="Undo2" className="size-4" />{t("إعادة فتح كمسودة")}
           </DropdownMenuItem>
+          {closeItem}
           <DropdownMenuSeparator />
           <DropdownMenuItem
             className="text-destructive focus:text-destructive"

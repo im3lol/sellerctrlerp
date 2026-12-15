@@ -14,7 +14,7 @@ const DOC_LABEL: Record<string, string> = {
 const STATUS: Record<string, string> = {
   DRAFT: "مسودة", CONFIRMED: "مؤكّد", RECEIVED: "مُستلم", PARTIALLY_RECEIVED: "مُستلم جزئياً",
   INVOICED: "مُفوتر", POSTED: "مُرحَّل", PARTIAL_PAID: "مدفوعة جزئياً",
-  PAID: "مدفوعة", CANCELLED: "ملغاة",
+  PAID: "مدفوعة", CLOSED: "مغلق", CANCELLED: "ملغاة",
 };
 
 const d2 = (d: Date, locale: import("@/lib/i18n").Locale) => new Date(d).toLocaleDateString(locale === "en" ? "en-GB" : "ar-EG-u-nu-latn", { year: "numeric", month: "2-digit", day: "2-digit" });

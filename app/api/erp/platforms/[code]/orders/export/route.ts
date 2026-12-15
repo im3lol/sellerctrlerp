@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 
 const STATUS: Record<string, string> = {
   DRAFT: "مسودة", CONFIRMED: "مؤكّد", PARTIALLY_DELIVERED: "تسليم جزئي",
-  DELIVERED: "مُسلّم", INVOICED: "مفوتر", CANCELLED: "ملغى",
+  DELIVERED: "مُسلّم", INVOICED: "مفوتر", CLOSED: "مغلق", CANCELLED: "ملغى",
 };
 
 /** Excel export of a platform's sales orders. */

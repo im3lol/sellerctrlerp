@@ -21,7 +21,7 @@ export async function fulfillOrderAction(orderId: string): Promise<ActionState> 
       .where(and(eq(salesOrders.id, orderId), eq(salesOrders.organizationId, auth.orgId))).limit(1);
     if (!so) return { error: "الأمر غير موجود" };
     if (so.status === "DRAFT") return { error: "أكّد الأمر أولاً قبل تنفيذ الدورة" };
-    if (so.status === "CANCELLED" || so.status === "INVOICED") return { error: "الأمر غير قابل للتنفيذ في حالته الحالية" };
+    if (so.status === "CANCELLED" || so.status === "INVOICED" || so.status === "CLOSED") return { error: "الأمر غير قابل للتنفيذ في حالته الحالية" };
 
     const f = await fulfillOrder(auth.orgId, orderId);
     if (!f.ok) return { error: f.error };
