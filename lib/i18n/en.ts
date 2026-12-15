@@ -569,6 +569,8 @@ export const EN: Record<string, string> = {
   "استدعاء أمر بيع": "Pull in a sales order",
   "استدعاء أمر شراء": "Pull in a purchase order",
   "أوامر الشراء المستلمة": "Purchase orders received",
+  "حسب أمر الشراء": "As on the purchase order",
+  "يُطبَّق على كل الأصناف، ما عدا ما غيّرته يدويًا في الجدول.": "Applies to every item except those you changed by hand in the table.",
   "قائمة أوامر الشراء غير صالحة": "Invalid list of purchase orders",
   "محدّد {0} من {1}": "{0} of {1} selected",
   "بحث أوامر الشراء": "Search purchase orders",

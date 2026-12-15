@@ -23,7 +23,7 @@ type Warehouse = { id: string; nameAr: string };
 // notes usually carry the marketplace order number, which is how people tell orders apart.
 type OpenOrder = { id: string; number: string; supplierId: string | null; dateLabel: string; notes?: string | null; remainingQty?: number; amountLabel?: string };
 // One row per (order, item): the same item can be open on two orders received together.
-type Line = Omit<ReceivableLine, "received"> & { key: string; orderId: string; warehouseId: string; received: string; rejected: string; batchNo: string; expiryDate: string; shippingPerUnit: number; selected: boolean; receivedBefore: number };
+type Line = Omit<ReceivableLine, "received"> & { key: string; orderId: string; warehouseId: string; received: string; rejected: string; batchNo: string; expiryDate: string; shippingPerUnit: number; selected: boolean; receivedBefore: number; whManual?: boolean };
 
 const qtyf = (n: number) => n.toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 4 });
 const unitQtyf = (n: number) => n.toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 2 });
@@ -74,6 +74,16 @@ export function GoodsReceiptForm({
     };
   }));
 
+  // One receiving warehouse for the whole delivery. Picking it moves every line except the
+  // ones changed by hand; orders added later land there too. Blank keeps each order's own.
+  const [receiveWh, setReceiveWh] = useState("");
+  const receiveWhRef = useRef("");
+  const applyReceiveWh = (id: string) => {
+    receiveWhRef.current = id;
+    setReceiveWh(id);
+    if (id) setLines((ls) => ls.map((l) => (l.whManual ? l : { ...l, warehouseId: id })));
+  };
+
   // The page lists open orders oldest first, so the table follows the order they were placed.
   const supplierOrders = useMemo(() => openOrders.filter((o) => o.supplierId === supplierId), [openOrders, supplierId]);
   const orderById = useMemo(() => new Map(openOrders.map((o, i) => [o.id, { ...o, rank: i }])), [openOrders]);
@@ -111,7 +121,7 @@ export function GoodsReceiptForm({
         if (!orderIdsRef.current.includes(r.orderId)) continue;
         if (!r.ok || !r.lines) { failed.push(r.orderId); firstError ||= r.error ?? "تعذّر استدعاء الأمر"; continue; }
         if (r.lines.length === 0) { done.push(r.orderId); continue; }
-        const def = warehouses.some(w => w.id === r.defaultWarehouseId) ? r.defaultWarehouseId! : warehouses[0]?.id ?? "";
+        const def = receiveWhRef.current || (warehouses.some(w => w.id === r.defaultWarehouseId) ? r.defaultWarehouseId! : warehouses[0]?.id ?? "");
         added.push(...r.lines.map((l) => ({
           ...l, key: lineKey(r.orderId, l.itemId), orderId: r.orderId, receivedBefore: l.received, selected: l.remaining > 0, warehouseId: def, received: String(l.remaining), rejected: "0",
           batchNo: "", expiryDate: l.isPerishable && l.shelfLifeDays ? addDays(date, l.shelfLifeDays) : "",
@@ -267,7 +277,17 @@ export function GoodsReceiptForm({
           {!initial && supplierOrders.length > 0 && <p className="text-xs text-muted-foreground">{t("أصناف الأوامر المحدّدة تنزل في جدول واحد من الأقدم للأحدث، وعند الحفظ يُنشأ إذن استلام لكل أمر.")}</p>}
         </section>
 
-        <div className="space-y-2"><Label htmlFor="receipt-notes">{t("ملاحظات")}</Label><Input id="receipt-notes" value={notes} onChange={e => setNotes(e.target.value)} maxLength={2000} /></div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="space-y-2">
+            <Label htmlFor="receipt-warehouse">{t("مخزن الاستلام")}</Label>
+            <select id="receipt-warehouse" className={selectCls} value={receiveWh} onChange={(e) => applyReceiveWh(e.target.value)}>
+              <option value="">{t("حسب أمر الشراء")}</option>
+              {warehouses.map((w) => <option key={w.id} value={w.id}>{t(w.nameAr)}</option>)}
+            </select>
+            <p className="text-xs text-muted-foreground">{t("يُطبَّق على كل الأصناف، ما عدا ما غيّرته يدويًا في الجدول.")}</p>
+          </div>
+          <div className="space-y-2 sm:col-span-2"><Label htmlFor="receipt-notes">{t("ملاحظات")}</Label><Input id="receipt-notes" value={notes} onChange={e => setNotes(e.target.value)} maxLength={2000} /></div>
+        </div>
         {lines.length > 0 && <div className="flex flex-wrap items-center gap-2">
           <Input className="max-w-sm" aria-label={t("بحث أصناف الاستلام")} placeholder={t("ابحث بكود الصنف أو اسمه…")} value={lineFilter} onChange={e => setLineFilter(e.target.value)} />
           <Button type="button" variant="outline" size="sm" onClick={() => { const ids = new Set(visibleLines.filter(l => l.remaining > 0).map(l => l.key)); setLines(current => current.map(l => ids.has(l.key) ? { ...l, selected: true } : l)); }}>{t("اختيار الأصناف الظاهرة")}</Button>
@@ -302,7 +322,7 @@ export function GoodsReceiptForm({
                     <TableCell className="w-14"><ItemThumb src={l.image} className="size-14 bg-white" /></TableCell>
                     <TableCell className="w-40 min-w-40 max-w-40 whitespace-normal sm:w-56 sm:min-w-56 sm:max-w-80"><div dir="auto" className="max-w-32 text-start font-medium leading-relaxed [overflow-wrap:anywhere] sm:max-w-none" title={l.name}>{t(l.name)}</div><div className="mt-0.5 font-mono text-xs text-muted-foreground">{l.code}</div>{orderIds.length > 1 && <div className="mt-0.5 text-xs text-muted-foreground">{orderById.get(l.orderId)?.number}</div>}</TableCell>
                     <TableCell>
-                      <select className={`${selectCls} min-w-36`} disabled={!l.selected || pending || loading} aria-label={`${t("مخزن الاستلام")} ${l.code}`} value={l.warehouseId} onChange={(e) => setLine(l.key, { warehouseId: e.target.value })}>
+                      <select className={`${selectCls} min-w-36`} disabled={!l.selected || pending || loading} aria-label={`${t("مخزن الاستلام")} ${l.code}`} value={l.warehouseId} onChange={(e) => setLine(l.key, { warehouseId: e.target.value, whManual: true })}>
                         {warehouses.map((w) => <option key={w.id} value={w.id}>{t(w.nameAr)}</option>)}
                       </select>
                     </TableCell>
