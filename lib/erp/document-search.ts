@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, or, type SQL } from "drizzle-orm";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/lib/db";
 import type { SessionUser } from "@/lib/session";
@@ -8,12 +8,18 @@ import { entitledPermissions } from "@/lib/erp/permission-modules";
 import {
   salesInvoices, salesOrders, salesQuotations, salesReturns, deliveryNotes, receiptVouchers,
   purchaseInvoices, purchaseOrders, purchaseReturns, purchaseReceipts, paymentVouchers,
-  expenses, journalEntries, stockTransfers, stockAdjustments,
+  expenses, journalEntries, stockTransfers, stockAdjustments, items,
+  salesInvoiceLines, salesOrderLines, salesQuotationLines, salesReturnLines, deliveryNoteLines,
+  purchaseInvoiceLines, purchaseOrderLines, purchaseReturnLines, purchaseReceiptLines,
+  stockTransferLines, stockAdjustmentLines,
 } from "@/db/schema";
+import { itemMatches } from "@/lib/erp/item-match";
 
 /**
- * Find documents by their number, their notes, or an outside reference written on them
- * (an Amazon order id, a bank transfer reference).
+ * Find documents by their number, their notes, an outside reference written on them
+ * (an Amazon order id, a bank transfer reference), or a product on their lines: any of
+ * its codes (SKU, ASIN, barcode, internal code) or its name, matched the way the item
+ * search matches (`itemMatches`).
  *
  * People type order ids and reminders into a document's notes and then need that
  * document back. So the search looks at the notes too, not only the number.
@@ -42,27 +48,31 @@ type Source = {
   cols: { id: AnyPgColumn; org: AnyPgColumn; number: AnyPgColumn; date: AnyPgColumn; notes: AnyPgColumn };
   /** More text columns to match on, such as references. They are not shown. */
   extra?: AnyPgColumn[];
+  /** The document's lines, so a product code or name finds the documents that carry it. */
+  lines?: { table: PgTable; doc: AnyPgColumn; item: AnyPgColumn };
 };
+
+const l = (table: PgTable & { itemId: AnyPgColumn }, doc: AnyPgColumn) => ({ table, doc, item: table.itemId });
 
 const c = (t: { id: AnyPgColumn; organizationId: AnyPgColumn; number: AnyPgColumn; date: AnyPgColumn }, notes: AnyPgColumn) =>
   ({ id: t.id, org: t.organizationId, number: t.number, date: t.date, notes });
 
 export const DOCUMENT_SOURCES: Source[] = [
-  { label: "فاتورة بيع", permission: "sales.view", base: "/sales/invoices", table: salesInvoices, cols: c(salesInvoices, salesInvoices.notes) },
-  { label: "أمر بيع", permission: "sales.view", base: "/sales/orders", table: salesOrders, cols: c(salesOrders, salesOrders.notes), extra: [salesOrders.externalOrderId] },
-  { label: "عرض سعر", permission: "sales.view", base: "/sales/quotations", table: salesQuotations, cols: c(salesQuotations, salesQuotations.notes) },
-  { label: "مرتجع مبيعات", permission: "sales.view", base: "/sales/returns", table: salesReturns, cols: c(salesReturns, salesReturns.notes), extra: [salesReturns.externalReturnId] },
-  { label: "إذن صرف", permission: "sales.view", base: "/sales/deliveries", table: deliveryNotes, cols: c(deliveryNotes, deliveryNotes.notes) },
+  { label: "فاتورة بيع", permission: "sales.view", base: "/sales/invoices", table: salesInvoices, cols: c(salesInvoices, salesInvoices.notes), lines: l(salesInvoiceLines, salesInvoiceLines.salesInvoiceId) },
+  { label: "أمر بيع", permission: "sales.view", base: "/sales/orders", table: salesOrders, cols: c(salesOrders, salesOrders.notes), extra: [salesOrders.externalOrderId], lines: l(salesOrderLines, salesOrderLines.salesOrderId) },
+  { label: "عرض سعر", permission: "sales.view", base: "/sales/quotations", table: salesQuotations, cols: c(salesQuotations, salesQuotations.notes), lines: l(salesQuotationLines, salesQuotationLines.quotationId) },
+  { label: "مرتجع مبيعات", permission: "sales.view", base: "/sales/returns", table: salesReturns, cols: c(salesReturns, salesReturns.notes), extra: [salesReturns.externalReturnId], lines: l(salesReturnLines, salesReturnLines.salesReturnId) },
+  { label: "إذن صرف", permission: "sales.view", base: "/sales/deliveries", table: deliveryNotes, cols: c(deliveryNotes, deliveryNotes.notes), lines: l(deliveryNoteLines, deliveryNoteLines.deliveryNoteId) },
   { label: "سند قبض", permission: "sales.view", base: "/sales/receipts", table: receiptVouchers, cols: c(receiptVouchers, receiptVouchers.notes), extra: [receiptVouchers.reference] },
-  { label: "فاتورة شراء", permission: "purchases.view", base: "/purchases/invoices", table: purchaseInvoices, cols: c(purchaseInvoices, purchaseInvoices.notes) },
-  { label: "أمر شراء", permission: "purchases.view", base: "/purchases/orders", table: purchaseOrders, cols: c(purchaseOrders, purchaseOrders.notes) },
-  { label: "مرتجع مشتريات", permission: "purchases.view", base: "/purchases/returns", table: purchaseReturns, cols: c(purchaseReturns, purchaseReturns.notes) },
-  { label: "إذن استلام", permission: "purchases.view", base: "/purchases/receipts", table: purchaseReceipts, cols: c(purchaseReceipts, purchaseReceipts.notes) },
+  { label: "فاتورة شراء", permission: "purchases.view", base: "/purchases/invoices", table: purchaseInvoices, cols: c(purchaseInvoices, purchaseInvoices.notes), lines: l(purchaseInvoiceLines, purchaseInvoiceLines.purchaseInvoiceId) },
+  { label: "أمر شراء", permission: "purchases.view", base: "/purchases/orders", table: purchaseOrders, cols: c(purchaseOrders, purchaseOrders.notes), lines: l(purchaseOrderLines, purchaseOrderLines.purchaseOrderId) },
+  { label: "مرتجع مشتريات", permission: "purchases.view", base: "/purchases/returns", table: purchaseReturns, cols: c(purchaseReturns, purchaseReturns.notes), lines: l(purchaseReturnLines, purchaseReturnLines.purchaseReturnId) },
+  { label: "إذن استلام", permission: "purchases.view", base: "/purchases/receipts", table: purchaseReceipts, cols: c(purchaseReceipts, purchaseReceipts.notes), lines: l(purchaseReceiptLines, purchaseReceiptLines.purchaseReceiptId) },
   { label: "سند صرف", permission: "purchases.view", base: "/purchases/payments", table: paymentVouchers, cols: c(paymentVouchers, paymentVouchers.notes), extra: [paymentVouchers.reference] },
   { label: "مصروف", permission: "accounting.view", base: "/accounting/expenses", table: expenses, cols: c(expenses, expenses.notes), extra: [expenses.reference] },
   { label: "قيد يومية", permission: "accounting.view", base: "/accounting/journal", table: journalEntries, cols: c(journalEntries, journalEntries.description), extra: [journalEntries.reference] },
-  { label: "تحويل مخزني", permission: "inventory.view", base: "/inventory/transfers", table: stockTransfers, cols: c(stockTransfers, stockTransfers.notes) },
-  { label: "تسوية مخزون", permission: "inventory.view", base: "/inventory/adjustments", table: stockAdjustments, cols: c(stockAdjustments, stockAdjustments.notes) },
+  { label: "تحويل مخزني", permission: "inventory.view", base: "/inventory/transfers", table: stockTransfers, cols: c(stockTransfers, stockTransfers.notes), lines: l(stockTransferLines, stockTransferLines.stockTransferId) },
+  { label: "تسوية مخزون", permission: "inventory.view", base: "/inventory/adjustments", table: stockAdjustments, cols: c(stockAdjustments, stockAdjustments.notes), lines: l(stockAdjustmentLines, stockAdjustmentLines.stockAdjustmentId) },
 ];
 
 /** The sources this member may open, given their entitled permissions. */
@@ -76,11 +86,19 @@ export async function searchDocuments(
   const q = query.trim();
   if (q.length < 2) return [];
   const like = `%${q}%`;
+  // Products the term names, once for every source. Capped: a name fragment that matches
+  // hundreds of products is not a way to find one document.
+  const itemIds = (await db.select({ id: items.id }).from(items)
+    .where(and(eq(items.organizationId, orgId), itemMatches(orgId, q))).limit(50)).map((r) => r.id);
   const per = await Promise.all(allowedDocumentSources(permissions).map(async (s) => {
+    const conds: SQL[] = [s.cols.number, s.cols.notes, ...(s.extra ?? [])].map((col) => ilike(col, like));
+    if (s.lines && itemIds.length) {
+      conds.push(inArray(s.cols.id, db.select({ id: s.lines.doc }).from(s.lines.table).where(inArray(s.lines.item, itemIds))));
+    }
     const rows = await db
       .select({ id: s.cols.id, number: s.cols.number, date: s.cols.date, notes: s.cols.notes })
       .from(s.table)
-      .where(and(eq(s.cols.org, orgId), or(...[s.cols.number, s.cols.notes, ...(s.extra ?? [])].map((col) => ilike(col, like)))))
+      .where(and(eq(s.cols.org, orgId), or(...conds)))
       .orderBy(desc(s.cols.date))
       .limit(limit);
     return rows.map((r): DocHit => ({
