@@ -28,12 +28,13 @@ async function main(){
  await add(0,'20');await state(false,1); // partial receipt remains available
  await add(1,'0');await state(false,1); // zero allocation does not hide an untouched product
  await scope(()=>db.update(landedCostVoucherLines).set({allocatedAmount:'10',perUnit:'5'}).where(and(eq(landedCostVoucherLines.voucherId,vid),eq(landedCostVoucherLines.itemId,f.its[1].id))));await state(true,2);
+ {const own=await getLandedCostReceiptsAction(vid);assert(own.ok,own.error);assert.equal(own.receipts?.find(r=>r.id===rid)?.fullyCosted,false);} // the draft being edited does not flag its own receipts
  await scope(()=>db.update(landedCostVouchers).set({status:'POSTED'}).where(eq(landedCostVouchers.id,vid)));await state(true,2);
  await scope(()=>db.update(landedCostVouchers).set({status:'CANCELLED'}).where(eq(landedCostVouchers.id,vid)));await state(false,0);
  await scope(()=>db.update(purchaseReceiptLines).set({shippingPerUnit:'3'}).where(and(eq(purchaseReceiptLines.purchaseReceiptId,rid),eq(purchaseReceiptLines.itemId,f.its[0].id))));await state(false,0); // order shipping is not an import charge
  await scope(()=>db.insert(purchaseReceiptLines).values({organizationId:orgId,purchaseReceiptId:rid,itemId:f.its[0].id,quantity:'1',shippingPerUnit:'0'}));await state(false,0); // duplicate grouped row
  await scope(()=>db.update(purchaseReceiptLines).set({shippingPerUnit:'4'}).where(and(eq(purchaseReceiptLines.purchaseReceiptId,rid),eq(purchaseReceiptLines.itemId,f.its[1].id))));await state(false,0);
- console.log('PASS 9 scenarios: untouched, partial, zero, draft, posted, cancelled, order shipping ignored and duplicate grouped receipt rows.');
+ console.log('PASS 10 scenarios: untouched, partial, zero, draft, own draft while editing, posted, cancelled, order shipping ignored and duplicate grouped receipt rows.');
  });
  }finally{
  await scope(async()=>{if(vid)await db.delete(landedCostVouchers).where(eq(landedCostVouchers.id,vid));if(rid)await db.delete(purchaseReceipts).where(eq(purchaseReceipts.id,rid));});await pool.end();

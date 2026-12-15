@@ -20,7 +20,7 @@ export default async function EditLandedCostPage({ params }: { params: Promise<{
     const [lines, supList, receipts] = await Promise.all([
       db.select().from(landedCostVoucherLines).where(and(eq(landedCostVoucherLines.voucherId, voucher.id), eq(landedCostVoucherLines.organizationId, orgId))),
       db.select({ id: suppliers.id, nameAr: suppliers.nameAr }).from(suppliers).where(eq(suppliers.organizationId, orgId)).orderBy(asc(suppliers.code)),
-      getLandedCostReceiptsAction(),
+      getLandedCostReceiptsAction(voucher.id),
     ]);
     const initial: LandedCostInitial = {
       id: voucher.id, number: voucher.number, supplierId: voucher.supplierId, date: voucher.date.toISOString().slice(0, 10), notes: voucher.notes ?? "", updatedAt: voucher.updatedAt.toISOString(),

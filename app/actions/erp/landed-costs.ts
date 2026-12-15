@@ -39,12 +39,17 @@ export type LcReceipt = {
   fullyCosted: boolean;
 };
 
-/** Confirmed receipts that can still carry landed cost (for the voucher's picker). */
-export async function getLandedCostReceiptsAction(): Promise<
+/**
+ * Confirmed receipts that can still carry landed cost (for the voucher's picker).
+ * `editingVoucherId` is the draft being edited: its own allocations do not make a
+ * receipt "already costed", or every receipt it covers would be flagged by itself.
+ */
+export async function getLandedCostReceiptsAction(editingVoucherId?: string): Promise<
   ActionState & { receipts?: LcReceipt[] }
 > {
   const auth = await authorizeErp("purchases.view");
   if ("error" in auth) return auth;
+  const excludeId = editingVoucherId && z.string().uuid().safeParse(editingVoucherId).success ? editingVoucherId : null;
 
   return withOrgScope(auth.orgId, false, async () => {
     const rows = await db
@@ -66,6 +71,7 @@ export async function getLandedCostReceiptsAction(): Promise<
                 and lcvl.item_id = prl.item_id
                 and lcvl.warehouse_id = coalesce(prl.warehouse_id, ${purchaseReceipts.warehouseId})
                 and lcvl.allocated_amount > 0
+                ${excludeId ? sql`and lcv.id <> ${excludeId}` : sql``}
             )
         )`,
       })
