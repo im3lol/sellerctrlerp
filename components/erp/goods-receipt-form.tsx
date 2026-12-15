@@ -6,7 +6,7 @@ import { fill } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "@/lib/i18n/toast";
-import { createReceiptFromOrderAction, updateReceiptDraftAction, getReceivableOrderLinesAction, type ReceivableLine, type ReceiptDraftInitial } from "@/app/actions/erp/goods-receipts";
+import { createReceiptFromOrderAction, updateReceiptDraftAction, getReceivableLinesForOrdersAction, type ReceivableLine, type ReceiptDraftInitial } from "@/app/actions/erp/goods-receipts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,7 +20,8 @@ import { displayQuantity, fromBaseQuantity } from "@/lib/erp/item-units";
 
 type Supplier = { id: string; nameAr: string };
 type Warehouse = { id: string; nameAr: string };
-type OpenOrder = { id: string; number: string; supplierId: string | null; dateLabel: string };
+// notes usually carry the marketplace order number, which is how people tell orders apart.
+type OpenOrder = { id: string; number: string; supplierId: string | null; dateLabel: string; notes?: string | null; remainingQty?: number; amountLabel?: string };
 // One row per (order, item): the same item can be open on two orders received together.
 type Line = Omit<ReceivableLine, "received"> & { key: string; orderId: string; warehouseId: string; received: string; rejected: string; batchNo: string; expiryDate: string; shippingPerUnit: number; selected: boolean; receivedBefore: number };
 
@@ -77,35 +78,54 @@ export function GoodsReceiptForm({
   const supplierOrders = useMemo(() => openOrders.filter((o) => o.supplierId === supplierId), [openOrders, supplierId]);
   const orderById = useMemo(() => new Map(openOrders.map((o, i) => [o.id, { ...o, rank: i }])), [openOrders]);
   const supplierOptions = useMemo(() => suppliers.map((s) => ({ id: s.id, label: t(s.nameAr) })), [suppliers, t]);
+  const [orderFilter, setOrderFilter] = useState("");
+  const visibleOrders = useMemo(() => {
+    const q = orderFilter.trim().toLowerCase();
+    return q ? supplierOrders.filter((o) => `${o.number} ${o.notes ?? ""} ${o.dateLabel}`.toLowerCase().includes(q)) : supplierOrders;
+  }, [supplierOrders, orderFilter]);
   const supplierLabelById = useMemo(() => new Map(supplierOptions.map((o) => [o.id, o.label])), [supplierOptions]);
 
-  const onSupplier = (id: string) => { ++requestVersion.current; setSupplierId(id); setOrderIds([]); setLines([]); setLineFilter(""); };
+  const onSupplier = (id: string) => { ++requestVersion.current; setSupplierId(id); setOrderIds([]); setLines([]); setLineFilter(""); setOrderFilter(""); };
 
-  const toggleOrder = (id: string, on: boolean) => {
+  const toggleOrders = (ids: string[], on: boolean) => {
     if (!on) {
-      setOrderIds(orderIdsRef.current.filter((x) => x !== id));
-      setLines((ls) => ls.filter((l) => l.orderId !== id));
+      const off = new Set(ids);
+      setOrderIds(orderIdsRef.current.filter((x) => !off.has(x)));
+      setLines((ls) => ls.filter((l) => !off.has(l.orderId)));
       return;
     }
-    if (orderIdsRef.current.includes(id)) return;
-    setOrderIds([...orderIdsRef.current, id]);
+    const fresh = ids.filter((id) => !orderIdsRef.current.includes(id));
+    if (!fresh.length) return;
+    setOrderIds([...orderIdsRef.current, ...fresh]);
     const version = requestVersion.current;
-    const drop = () => setOrderIds(orderIdsRef.current.filter((x) => x !== id));
     startLoad(async () => {
-      const r = await getReceivableOrderLinesAction(id);
-      // A supplier change or an untick while loading makes this answer stale.
-      if (version !== requestVersion.current || !orderIdsRef.current.includes(id)) return;
-      if (!r.ok || !r.lines) { drop(); toast.error(r.error ?? t("تعذّر استدعاء الأمر")); return; }
-      if (r.lines.length === 0) { drop(); toast.message("تم استلام كل أصناف هذا الأمر"); return; }
-      const def = warehouses.some(w => w.id === r.defaultWarehouseId) ? r.defaultWarehouseId! : warehouses[0]?.id ?? "";
-      const added: Line[] = r.lines.map((l) => ({
-        ...l, key: lineKey(id, l.itemId), orderId: id, receivedBefore: l.received, selected: l.remaining > 0, warehouseId: def, received: String(l.remaining), rejected: "0",
-        batchNo: "", expiryDate: l.isPerishable && l.shelfLifeDays ? addDays(date, l.shelfLifeDays) : "",
-        shippingPerUnit: l.poShippingPerUnit,
-      }));
+      const res = await getReceivableLinesForOrdersAction(fresh);
+      // A supplier change makes the whole answer stale; an untick drops just that order.
+      if (version !== requestVersion.current) return;
+      const failed: string[] = [], done: string[] = [];
+      let firstError = "";
+      const added: Line[] = [];
+      type OrderResult = NonNullable<typeof res.results>[number];
+      const results: OrderResult[] = res.results ?? fresh.map((orderId) => ({ orderId, error: res.error ?? "تعذّر استدعاء الأمر" }));
+      for (const r of results) {
+        if (!orderIdsRef.current.includes(r.orderId)) continue;
+        if (!r.ok || !r.lines) { failed.push(r.orderId); firstError ||= r.error ?? "تعذّر استدعاء الأمر"; continue; }
+        if (r.lines.length === 0) { done.push(r.orderId); continue; }
+        const def = warehouses.some(w => w.id === r.defaultWarehouseId) ? r.defaultWarehouseId! : warehouses[0]?.id ?? "";
+        added.push(...r.lines.map((l) => ({
+          ...l, key: lineKey(r.orderId, l.itemId), orderId: r.orderId, receivedBefore: l.received, selected: l.remaining > 0, warehouseId: def, received: String(l.remaining), rejected: "0",
+          batchNo: "", expiryDate: l.isPerishable && l.shelfLifeDays ? addDays(date, l.shelfLifeDays) : "",
+          shippingPerUnit: l.poShippingPerUnit,
+        })));
+      }
+      const drop = new Set([...failed, ...done]);
+      if (drop.size) setOrderIds(orderIdsRef.current.filter((x) => !drop.has(x)));
+      if (failed.length) toast.error(t(firstError));
+      if (done.length) toast.message("تم استلام كل أصناف هذا الأمر");
+      const loaded = new Set(added.map((l) => l.orderId));
       const rank = (l: Line) => orderById.get(l.orderId)?.rank ?? 0;
       // Stable sort: lines keep the order's own sequence inside each order.
-      setLines((ls) => [...ls.filter((l) => l.orderId !== id), ...added].sort((a, b) => rank(a) - rank(b)));
+      setLines((ls) => [...ls.filter((l) => !loaded.has(l.orderId)), ...added].sort((a, b) => rank(a) - rank(b)));
     });
   };
 
@@ -181,7 +201,7 @@ export function GoodsReceiptForm({
         </div>
       </CardHeader>
       <CardContent className="space-y-5">
-        <fieldset disabled={pending || loading} className="min-w-0 space-y-5" aria-label={t("بيانات إذن الاستلام")}>
+        <fieldset disabled={pending} className="min-w-0 space-y-5" aria-label={t("بيانات إذن الاستلام")}>
         {/* Section 1 — البيانات */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="space-y-2">
@@ -200,28 +220,52 @@ export function GoodsReceiptForm({
           <div className="space-y-2"><Label htmlFor="receipt-date">{t("تاريخ الاستلام")}</Label><Input id="receipt-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
         </div>
 
-        {/* Recall an open purchase order for the chosen supplier */}
-        <div className="grid gap-4 rounded-xl border bg-muted/30 p-4 sm:grid-cols-2">
-          <fieldset className="min-w-0 space-y-2 sm:col-span-2">
-            <legend className="mb-2 text-sm font-medium">{t(initial ? "أمر الشراء" : "أوامر الشراء المستلمة")}</legend>
-            {!supplierId ? <p className="text-sm text-muted-foreground">{t("اختر المورد أولاً")}</p>
-              : supplierOrders.length === 0 ? <p className="text-sm text-muted-foreground">{t("لا توجد أوامر شراء مفتوحة لهذا المورد.")}</p>
-              : <div className="flex flex-wrap gap-2">
-                {supplierOrders.map((o) => (
-                  <label key={o.id} className="inline-flex cursor-pointer items-center gap-2 rounded-md border bg-background px-3 py-1.5 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:disabled]:cursor-default">
-                    <input type="checkbox" className="size-4" disabled={!!initial} checked={orderIds.includes(o.id)} onChange={(e) => toggleOrder(o.id, e.target.checked)} />
-                    <span className="font-mono font-medium">{o.number}</span>
-                    <span className="text-muted-foreground tabular-nums">{o.dateLabel}</span>
-                  </label>
-                ))}
-              </div>}
-            <p className="text-xs text-muted-foreground">
-              {loading ? <span className="flex items-center gap-2"><Loader2 className="size-4 animate-spin" />{t("جارٍ تحميل بنود الأمر…")}</span>
-                : initial ? t("تنزل أصناف الأمر المتبقّية (غير المستلمة) في الجدول.")
-                : t("اختر أمرًا أو أكثر وصلت بضاعته. أصناف كل الأوامر تنزل في جدول واحد من الأقدم للأحدث، وعند الحفظ يُنشأ إذن استلام لكل أمر.")}
-            </p>
-          </fieldset>
-        </div>
+        {/* The supplier's open orders, oldest first: tick every order that arrived. */}
+        <section className="space-y-3 rounded-xl border bg-muted/30 p-4" aria-labelledby="receipt-orders-title">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 id="receipt-orders-title" className="me-auto text-sm font-medium">
+              {t(initial ? "أمر الشراء" : "أوامر الشراء المستلمة")}
+              {!initial && supplierOrders.length > 0 && <span className="ms-2 font-normal text-muted-foreground">{fill(t("محدّد {0} من {1}"), [orderIds.length, supplierOrders.length])}</span>}
+            </h3>
+            {loading && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader2 className="size-3.5 animate-spin" />{t("جارٍ تحميل بنود الأمر…")}</span>}
+            {!initial && supplierOrders.length > 5 && <Input className="h-8 w-full sm:w-64" aria-label={t("بحث أوامر الشراء")} placeholder={t("ابحث برقم الأمر أو الملاحظات…")} value={orderFilter} onChange={(e) => setOrderFilter(e.target.value)} />}
+            {!initial && visibleOrders.length > 1 && <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => toggleOrders(visibleOrders.map((o) => o.id), true)}>{fill(t("اختيار الظاهرة ({0})"), [visibleOrders.length])}</Button>}
+            {!initial && orderIds.length > 0 && <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => toggleOrders([...orderIds], false)}>{t("امسح الاختيار")}</Button>}
+          </div>
+          {!supplierId ? <p className="text-sm text-muted-foreground">{t("اختر المورد أولاً")}</p>
+            : supplierOrders.length === 0 ? <p className="text-sm text-muted-foreground">{t("لا توجد أوامر شراء مفتوحة لهذا المورد.")}</p>
+            : <div className="max-h-72 overflow-auto rounded-lg border bg-background">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 z-10 bg-muted/80 text-xs text-muted-foreground backdrop-blur">
+                  <tr>
+                    <th className="w-10 px-3 py-2"><span className="sr-only">{t("اختيار")}</span></th>
+                    <th className="px-3 py-2 text-start font-medium">{t("أمر الشراء")}</th>
+                    <th className="hidden px-3 py-2 text-start font-medium sm:table-cell">{t("التاريخ")}</th>
+                    <th className="hidden px-3 py-2 text-start font-medium sm:table-cell">{t("ملاحظات")}</th>
+                    <th className="px-3 py-2 text-start font-medium">{t("المتبقّي")}</th>
+                    <th className="hidden px-3 py-2 text-start font-medium sm:table-cell">{t("الإجمالي")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleOrders.length === 0 && <tr><td colSpan={6} className="px-3 py-6 text-center text-muted-foreground">{t("لا توجد أوامر مطابقة للبحث")}</td></tr>}
+                  {visibleOrders.map((o) => {
+                    const on = orderIds.includes(o.id);
+                    return (
+                      <tr key={o.id} className={`border-t ${on ? "bg-primary/5" : "hover:bg-muted/40"}`}>
+                        <td className="px-3 py-1.5"><input type="checkbox" id={`receipt-order-${o.id}`} className="size-4 cursor-pointer disabled:cursor-default" disabled={!!initial || pending} checked={on} onChange={(e) => toggleOrders([o.id], e.target.checked)} /></td>
+                        <td className="whitespace-nowrap px-3 py-1.5"><label htmlFor={`receipt-order-${o.id}`} className="cursor-pointer font-mono font-medium">{o.number}</label>{o.notes && <div dir="auto" className="max-w-40 truncate text-xs text-muted-foreground sm:hidden">{o.notes}</div>}</td>
+                        <td className="hidden whitespace-nowrap px-3 py-1.5 tabular-nums text-muted-foreground sm:table-cell">{o.dateLabel}</td>
+                        <td className="hidden max-w-64 truncate px-3 py-1.5 text-xs tabular-nums sm:table-cell" dir="auto" title={o.notes ?? ""}>{o.notes || <span className="text-muted-foreground">—</span>}</td>
+                        <td className="whitespace-nowrap px-3 py-1.5 tabular-nums">{o.remainingQty != null ? qtyf(o.remainingQty) : "—"}</td>
+                        <td className="hidden whitespace-nowrap px-3 py-1.5 tabular-nums text-muted-foreground sm:table-cell">{o.amountLabel ?? "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>}
+          {!initial && supplierOrders.length > 0 && <p className="text-xs text-muted-foreground">{t("أصناف الأوامر المحدّدة تنزل في جدول واحد من الأقدم للأحدث، وعند الحفظ يُنشأ إذن استلام لكل أمر.")}</p>}
+        </section>
 
         <div className="space-y-2"><Label htmlFor="receipt-notes">{t("ملاحظات")}</Label><Input id="receipt-notes" value={notes} onChange={e => setNotes(e.target.value)} maxLength={2000} /></div>
         {lines.length > 0 && <div className="flex flex-wrap items-center gap-2">
