@@ -18,6 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { CellCombobox } from "@/components/erp/cell-combobox";
 import { PaginatedTableRows } from "@/components/erp/paginated-table-rows";
 import { selectCls } from "@/lib/utils";
+import { itemHref } from "@/lib/erp/item-href";
 
 type Supplier = { id: string; nameAr: string };
 type Receipt = LcReceipt;
@@ -58,6 +59,7 @@ export function LandedCostForm({ suppliers, receipts, initial, receiptId }: { su
   const initialRef = useRef(initial);
   const [basisReady, setBasisReady] = useState(false);
   const [onlySelected, setOnlySelected] = useState(false);
+  const [onlyNoWeight, setOnlyNoWeight] = useState(false);
 
 
   // Every supplier is listed — picking one with no confirmed receipt is a legitimate
@@ -83,12 +85,32 @@ export function LandedCostForm({ suppliers, receipts, initial, receiptId }: { su
       : !r.fullyCosted));
   }, [openReceipts, receiptFilter, picked]);
   const pickedReceipts = useMemo(() => receipts.filter((r) => picked.includes(r.id)), [receipts, picked]);
+  // By weight, a selected product with no weight silently takes none of the freight.
+  // Name them, one per product, so they can be fixed before saving.
+  const missingWeight = useMemo(() => {
+    const seen = new Map<string, { code: string; name: string }>();
+    for (const l of lines) if (selection[landedLineKey(l)] && !(l.weightKg > 0) && !seen.has(l.itemId)) seen.set(l.itemId, { code: l.code, name: l.name });
+    return [...seen.values()];
+  }, [lines, selection]);
+  // Turns itself off once nothing is missing, or the table would empty out.
+  const showNoWeightOnly = onlyNoWeight && method === "weight" && missingWeight.length > 0;
   const visibleLines = useMemo(() => lines.filter(l => {
     const selected = !!selection[landedLineKey(l)];
     if (onlySelected && !selected) return false;
+    if (showNoWeightOnly) return selected && !(l.weightKg > 0);
     if (itemFilter.trim()) return matchesLandedSearch(itemFilter, l.code, l.name, l.receiptNumber);
     return selected || !hasPriorLandedCost(l, initial?.id) || matchesLandedSearch(receiptFilter, l.receiptNumber);
-  }), [lines, selection, onlySelected, itemFilter, receiptFilter, initial?.id]);
+  }), [lines, selection, onlySelected, showNoWeightOnly, itemFilter, receiptFilter, initial?.id]);
+
+  const [refreshing, startRefresh] = useTransition();
+  // After weights were added in another tab: reload them without touching the selection.
+  const refreshWeights = () => startRefresh(async () => {
+    const r = await getLandedCostBasisAction(picked);
+    if (!r.ok || !r.lines) { toast.error(r.error ?? t("تعذّر تحميل بنود الإذون")); return; }
+    const byKey = new Map(r.lines.map((l) => [landedLineKey(l), l.weightKg]));
+    setLines((ls) => ls.map((l) => ({ ...l, weightKg: byKey.get(landedLineKey(l)) ?? l.weightKg })));
+    toast.success(t("تم تحديث الأوزان"));
+  });
 
   const totalWeightKg = useMemo(() => lines.reduce((s, l) => s + (selection[landedLineKey(l)] ? l.quantity * l.weightKg : 0), 0), [lines, selection]);
   const effectiveShipping = method === "weight" && pricePerKg ? round2(Number(pricePerKg) * totalWeightKg) : (Number(charges.shipping) || 0);
@@ -312,6 +334,20 @@ export function LandedCostForm({ suppliers, receipts, initial, receiptId }: { su
           </div>
         </div>
 
+        {method === "weight" && missingWeight.length > 0 && (
+          <div role="alert" className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <p className="font-medium">{fill(t("{0} صنف مختار بدون وزن، فلن يُحمَّل عليه شيء من الشحن. أضف الوزن ثم اضغط «تحديث الأوزان»."), [missingWeight.length])}</p>
+            <ul className="flex flex-wrap gap-1.5">
+              {missingWeight.map((m) => (
+                <li key={m.code}><a href={itemHref(m.code, "/edit")} target="_blank" rel="noopener noreferrer" title={m.name} className="inline-block rounded-md border border-amber-300 bg-white px-2 py-0.5 font-mono text-xs underline-offset-2 hover:underline">{m.code}</a></li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" variant="outline" className="bg-white" onClick={() => setOnlyNoWeight(!showNoWeightOnly)}>{t(showNoWeightOnly ? "إظهار كل الأصناف" : "إظهار الأصناف بدون وزن فقط")}</Button>
+              <Button type="button" size="sm" variant="outline" className="bg-white" disabled={refreshing || !picked.length} onClick={refreshWeights}>{refreshing && <Loader2 className="size-4 animate-spin" />}{t("تحديث الأوزان")}</Button>
+            </div>
+          </div>
+        )}
         {method === "manual" && <p className="text-sm text-muted-foreground">{t("أدخل الشحن لكل وحدة؛ إجمالي الصنف وإجمالي المستند يُحسبان تلقائيًا. الإدخال اليدوي يمثل إجمالي التكلفة الإضافية، ولا يضيف خانات التوزيع بالأعلى.")}</p>}
         {preview.error && lines.length > 0 && <p role="status" className="text-sm text-amber-700">{t(preview.error)}</p>}
         {lines.length > 0 && <div className="flex flex-wrap items-center gap-3">
@@ -361,6 +397,9 @@ export function LandedCostForm({ suppliers, receipts, initial, receiptId }: { su
                       <TableCell className="min-w-[15rem] max-w-[22rem] whitespace-normal">
                         <div dir="ltr" className="line-clamp-2 text-start leading-snug" title={l.name}>{t(l.name)}</div>
                         <div className="mt-0.5 font-mono text-xs text-muted-foreground">{l.code}</div>
+                        {method === "weight" && (l.weightKg > 0
+                          ? <div className="mt-0.5 text-xs text-muted-foreground">{fill(t("الوزن: {0} جم/وحدة"), [qtyf(round2(l.weightKg * 1000))])}</div>
+                          : <a href={itemHref(l.code, "/edit")} target="_blank" rel="noopener noreferrer" className="mt-0.5 block text-xs font-medium text-amber-700 underline">{t("بدون وزن — أضف الوزن")}</a>)}
                         {l.vouchers.filter(v => v.id !== initial?.id).map(v => <a key={v.id} href={`/purchases/landed-costs/${encodeURIComponent(v.number)}`} className="mt-1 block text-xs text-primary underline">{v.number} · {t(v.status === "DRAFT" ? "مسودة غير مرحلة" : "مُرحّل")} · {fmt(v.perUnit)}/{t("وحدة")}</a>)}
                       </TableCell>
                       <TableCell>{t(l.warehouseName)}</TableCell>
