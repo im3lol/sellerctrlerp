@@ -30,7 +30,7 @@ const num = (v: string | number | null) => Number(v ?? 0);
 
 const STATUS_AR: Record<string, string> = {
   DRAFT: "مسودة", CONFIRMED: "مؤكّد", PARTIALLY_RECEIVED: "استلام جزئي", RECEIVED: "تم الاستلام",
-  INVOICED: "مفوتر", CANCELLED: "ملغى", POSTED: "مُرحّل", PARTIAL_PAID: "مدفوع جزئيًا", PAID: "مدفوع",
+  INVOICED: "مفوتر", CLOSED: "مغلق", CANCELLED: "ملغى", POSTED: "مُرحّل", PARTIAL_PAID: "مدفوع جزئيًا", PAID: "مدفوع",
   SHIPPED: "مشحون", DELIVERED: "مُسلّم", COMPLETED: "مكتمل", APPROVED: "معتمد", REJECTED: "مرفوض", SENT: "مُرسل",
 };
 const st = (s: string | null) => (s ? STATUS_AR[s] ?? s : "");

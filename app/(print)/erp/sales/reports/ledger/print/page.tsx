@@ -17,7 +17,7 @@ const DOC_LABELS: Record<string, string> = {
 const STATUS: Record<string, string> = {
   DRAFT: "مسودة", CONFIRMED: "مؤكّد", DELIVERED: "مُسلّم", PARTIALLY_DELIVERED: "مُسلّم جزئياً",
   INVOICED: "مُفوتر", POSTED: "مُرحَّل", PARTIAL_PAID: "مدفوعة جزئياً",
-  PAID: "مدفوعة", CANCELLED: "ملغاة",
+  PAID: "مدفوعة", CLOSED: "مغلق", CANCELLED: "ملغاة",
 };
 
 const MAX_ROWS = 3000;

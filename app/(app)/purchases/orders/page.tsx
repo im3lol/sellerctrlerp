@@ -26,7 +26,7 @@ const day = (d: Date, locale: Locale = "ar") => new Date(d).toLocaleDateString((
 const money = (n: number) => n.toLocaleString("ar-EG-u-nu-latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const STATUS_OPTIONS: [string, string][] = [
   ["DRAFT", "مسودة"], ["CONFIRMED", "مؤكّد"], ["PARTIALLY_RECEIVED", "استلام جزئي"],
-  ["RECEIVED", "تم الاستلام"], ["INVOICED", "مفوتر"], ["CANCELLED", "ملغى"],
+  ["RECEIVED", "تم الاستلام"], ["INVOICED", "مفوتر"], ["CLOSED", "مغلق"], ["CANCELLED", "ملغى"],
 ];
 
 type SP = { [k: string]: string | string[] | undefined };
@@ -61,7 +61,7 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
       // Filter-aware commitment value: total, still-open (not invoiced/cancelled), invoiced.
       db.select({
         value: sql<string>`coalesce(sum(${purchaseOrders.totalAmount}), 0)`,
-        open: sql<string>`coalesce(sum(${purchaseOrders.totalAmount}) filter (where ${purchaseOrders.status} not in ('INVOICED','CANCELLED')), 0)`,
+        open: sql<string>`coalesce(sum(${purchaseOrders.totalAmount}) filter (where ${purchaseOrders.status} not in ('INVOICED','CANCELLED','CLOSED')), 0)`,
         invoiced: sql<string>`coalesce(sum(${purchaseOrders.totalAmount}) filter (where ${purchaseOrders.status} = 'INVOICED'), 0)`,
       }).from(purchaseOrders).where(where),
     ]);

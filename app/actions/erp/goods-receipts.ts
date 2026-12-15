@@ -357,6 +357,7 @@ export async function confirmReceiptAction(receiptId: string): Promise<ActionSta
     // without this a stale draft still receives stock against a cancelled order —
     // and recomputePurchaseOrderStatus below would then flip it back to RECEIVED.
     if (po.status === "CANCELLED") return { error: "أمر الشراء ملغي — لا يمكن تأكيد الاستلام" };
+    if (po.status === "CLOSED") return { error: "أمر الشراء مغلق — أعد فتحه أولاً لتأكيد الاستلام" };
     if (po.status === "DRAFT") return { error: "أمر الشراء لم يُؤكَّد بعد" };
     // The order was converted straight to an invoice (standalone branch posts the
     // stock itself) — confirming a stale GRN draft on top would receive the goods a

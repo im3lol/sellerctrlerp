@@ -53,7 +53,7 @@ export async function getAvailability(orgId: string, itemIds: string[]): Promise
     })
     .from(salesOrderLines)
     .innerJoin(salesOrders, eq(salesOrders.id, salesOrderLines.salesOrderId))
-    .where(and(eq(salesOrders.organizationId, orgId), notInArray(salesOrders.status, ["CANCELLED", "INVOICED"]), inArray(salesOrderLines.itemId, ids)))
+    .where(and(eq(salesOrders.organizationId, orgId), notInArray(salesOrders.status, ["CANCELLED", "INVOICED", "CLOSED"]), inArray(salesOrderLines.itemId, ids)))
     .groupBy(salesOrderLines.itemId, salesOrders.id, salesOrders.number);
 
   const reservedBy = new Map<string, { orderId: string; number: string; qty: number }[]>();

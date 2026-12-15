@@ -8,7 +8,8 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { nextDocumentNumber } from "@/lib/erp/sequence";
-import { purchaseOrders, purchaseOrderLines, suppliers, warehouses, materialRequests } from "@/db/schema";
+import { purchaseOrders, purchaseOrderLines, purchaseReceipts, suppliers, warehouses, materialRequests } from "@/db/schema";
+import { recomputePurchaseOrderStatus } from "@/lib/erp/purchase-order";
 import { authorizeErp, type ActionState } from "@/lib/erp/action-auth";
 import { getBaseCurrencyCode, getLatestExchangeRate } from "@/lib/erp/currency";
 import { validateRate, rateSourceOf } from "@/lib/erp/fx";
@@ -333,6 +334,52 @@ export async function cancelPurchaseOrderAction(id: string): Promise<ActionState
       .returning({ id: purchaseOrders.id });
     if (!cancelled.length) return { error: "تغيّرت حالة الأمر — حدّث الصفحة" };
     await tryRecordAudit({ orgId: auth.orgId, userId: auth.userId, action: "CANCEL", entityType: "PURCHASE_ORDER", entityId: id, entityNumber: po.number, summary: `إلغاء أمر شراء ${po.number}` });
+    revalidatePath("/purchases/orders");
+    return { ok: true };
+  });
+}
+
+/**
+ * Close a confirmed or part-received order: the rest will not come, but nothing is
+ * undone. Receipts already confirmed keep their stock and entries and can still be
+ * invoiced; the order just stops expecting more. A draft receipt would be confirmable
+ * against a closed order, so it has to be confirmed or deleted first.
+ */
+export async function closePurchaseOrderAction(id: string): Promise<ActionState> {
+  const auth = await authorizeErp("purchases.confirm");
+  if ("error" in auth) return auth;
+  return withOrgScope(auth.orgId, false, async () => {
+    const [po] = await db.select({ status: purchaseOrders.status, number: purchaseOrders.number }).from(purchaseOrders)
+      .where(and(eq(purchaseOrders.id, id), eq(purchaseOrders.organizationId, auth.orgId))).limit(1);
+    if (!po) return { error: "الأمر غير موجود" };
+    if (po.status !== "CONFIRMED" && po.status !== "PARTIALLY_RECEIVED") return { error: "يمكن إغلاق أمر مؤكّد أو مستلم جزئيًا فقط" };
+    const drafts = await db.select({ number: purchaseReceipts.number }).from(purchaseReceipts)
+      .where(and(eq(purchaseReceipts.organizationId, auth.orgId), eq(purchaseReceipts.purchaseOrderId, id), eq(purchaseReceipts.status, "DRAFT")));
+    if (drafts.length) return { error: `فيه إذن استلام مسودة على الأمر (${drafts.map((d) => d.number).join("، ")}) — أكّده أو احذفه قبل الإغلاق` };
+    const closed = await db.update(purchaseOrders).set({ status: "CLOSED" })
+      .where(and(eq(purchaseOrders.id, id), eq(purchaseOrders.organizationId, auth.orgId), eq(purchaseOrders.status, po.status)))
+      .returning({ id: purchaseOrders.id });
+    if (!closed.length) return { error: "تغيّرت حالة الأمر — حدّث الصفحة" };
+    await tryRecordAudit({ orgId: auth.orgId, userId: auth.userId, action: "UPDATE", entityType: "PURCHASE_ORDER", entityId: id, entityNumber: po.number, summary: `إغلاق أمر شراء ${po.number} — إيقاف استلام الكمية المتبقية` });
+    revalidatePath("/purchases/orders");
+    return { ok: true };
+  });
+}
+
+/** Reopen a closed order: its status goes back to what its lines say. */
+export async function reopenPurchaseOrderAction(id: string): Promise<ActionState> {
+  const auth = await authorizeErp("purchases.confirm");
+  if ("error" in auth) return auth;
+  return withOrgScope(auth.orgId, false, async () => {
+    const [po] = await db.select({ status: purchaseOrders.status, number: purchaseOrders.number }).from(purchaseOrders)
+      .where(and(eq(purchaseOrders.id, id), eq(purchaseOrders.organizationId, auth.orgId))).limit(1);
+    if (!po) return { error: "الأمر غير موجود" };
+    if (po.status !== "CLOSED") return { error: "الأمر غير مغلق" };
+    await db.transaction(async (tx) => {
+      await tx.update(purchaseOrders).set({ status: "CONFIRMED" }).where(and(eq(purchaseOrders.id, id), eq(purchaseOrders.status, "CLOSED")));
+      await recomputePurchaseOrderStatus(tx, id);
+    });
+    await tryRecordAudit({ orgId: auth.orgId, userId: auth.userId, action: "UPDATE", entityType: "PURCHASE_ORDER", entityId: id, entityNumber: po.number, summary: `إعادة فتح أمر شراء ${po.number} بعد الإغلاق` });
     revalidatePath("/purchases/orders");
     return { ok: true };
   });

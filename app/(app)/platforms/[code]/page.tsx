@@ -42,6 +42,7 @@ const STATUS: Record<string, { label: string; color: string }> = {
   PARTIALLY_DELIVERED: { label: "تسليم جزئي", color: "#eda100" },
   DELIVERED: { label: "مُسلّم", color: "#008300" },
   INVOICED: { label: "مفوتر", color: "#4a3aa7" },
+  CLOSED: { label: "مغلق", color: "#8a8a8a" },
   CANCELLED: { label: "ملغى", color: "#e34948" },
 };
 

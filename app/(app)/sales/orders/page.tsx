@@ -24,7 +24,7 @@ const day = (d: Date, locale: Locale = "ar") => new Date(d).toLocaleDateString((
 const money = (n: number) => n.toLocaleString("ar-EG-u-nu-latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const STATUS_OPTIONS: [string, string][] = [
   ["DRAFT", "مسودة"], ["CONFIRMED", "مؤكّد"], ["PARTIALLY_DELIVERED", "تسليم جزئي"],
-  ["DELIVERED", "تم التسليم"], ["INVOICED", "مفوتر"], ["CANCELLED", "ملغى"],
+  ["DELIVERED", "تم التسليم"], ["INVOICED", "مفوتر"], ["CLOSED", "مغلق"], ["CANCELLED", "ملغى"],
 ];
 const CHANNEL_OPTIONS: [string, string][] = [["AMAZON", "أمازون"], ["NOON", "نون"], ["SHOPIFY", "شوبيفاي"], ["MANUAL", "يدوي"]];
 
@@ -65,7 +65,7 @@ export default async function SalesOrdersPage({ searchParams }: { searchParams: 
       // Filter-aware pipeline value: total, still-open (not invoiced/cancelled), invoiced.
       db.select({
         value: sql<string>`coalesce(sum(${salesOrders.totalAmount}), 0)`,
-        open: sql<string>`coalesce(sum(${salesOrders.totalAmount}) filter (where ${salesOrders.status} not in ('INVOICED','CANCELLED')), 0)`,
+        open: sql<string>`coalesce(sum(${salesOrders.totalAmount}) filter (where ${salesOrders.status} not in ('INVOICED','CANCELLED','CLOSED')), 0)`,
         invoiced: sql<string>`coalesce(sum(${salesOrders.totalAmount}) filter (where ${salesOrders.status} = 'INVOICED'), 0)`,
       }).from(salesOrders).where(where),
     ]);

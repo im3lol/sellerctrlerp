@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/i18n/toast";
 import {
-  confirmPurchaseOrderAction, cancelPurchaseOrderAction, deletePurchaseOrderAction, revertPurchaseOrderToDraftAction, approvePurchaseOrderAction,
+  confirmPurchaseOrderAction, cancelPurchaseOrderAction, deletePurchaseOrderAction, revertPurchaseOrderToDraftAction, closePurchaseOrderAction, reopenPurchaseOrderAction, approvePurchaseOrderAction,
 } from "@/app/actions/erp/purchase-orders";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/icon";
@@ -37,6 +37,16 @@ export function PurchaseOrderRowMenu({
       });
     })();
   };
+
+  const closeOrder = () =>
+    void (async () => {
+      if (!(await confirm({ title: t("إغلاق الأمر"), description: t("إغلاق الأمر يوقف استلام الكمية المتبقية، وما تم استلامه يبقى كما هو ويمكن فوترته. تقدر تعيد فتح الأمر بعدين."), confirmText: t("أغلق الأمر") }))) return;
+      start(async () => {
+        const r = await closePurchaseOrderAction(orderId);
+        if (r.ok) { toast.success(t("تم إغلاق الأمر")); router.refresh(); }
+        else toast.error(r.error ?? t("تعذّر التنفيذ"));
+      });
+    })();
 
   const encoded = encodeURIComponent(number);
   const needApprove = !!poNeedsApproval && !poApproved;
@@ -85,6 +95,7 @@ export function PurchaseOrderRowMenu({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild><Link href={`/purchases/orders/${orderId}/receive`}><Icon name="PackageCheck" className="size-4" />{t("متابعة الاستلام")}</Link></DropdownMenuItem>
+            <DropdownMenuItem onClick={closeOrder}><Icon name="Lock" className="size-4" />{t("إغلاق الأمر")}</DropdownMenuItem>
           </>
         )}
 
@@ -95,9 +106,19 @@ export function PurchaseOrderRowMenu({
             <DropdownMenuItem onClick={() => run(() => revertPurchaseOrderToDraftAction(orderId), "تم إعادة فتح الأمر كمسودة")}>
               <Icon name="Undo2" className="size-4" />{t("إعادة فتح كمسودة")}
             </DropdownMenuItem>
+            <DropdownMenuItem onClick={closeOrder}><Icon name="Lock" className="size-4" />{t("إغلاق الأمر")}</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => run(() => cancelPurchaseOrderAction(orderId), "تم إلغاء الأمر")}>
               <Icon name="X" className="size-4" />{t("إلغاء الأمر")}
+            </DropdownMenuItem>
+          </>
+        )}
+
+        {canManage && status === "CLOSED" && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => run(() => reopenPurchaseOrderAction(orderId), "تم إعادة فتح الأمر")}>
+              <Icon name="LockOpen" className="size-4" />{t("إعادة فتح الأمر")}
             </DropdownMenuItem>
           </>
         )}

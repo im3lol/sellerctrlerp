@@ -23,7 +23,7 @@ const DOC = {
 const STATUS: Record<string, string> = {
   DRAFT: "مسودة", CONFIRMED: "مؤكّد", DELIVERED: "مُسلّم", PARTIALLY_DELIVERED: "مُسلّم جزئياً",
   INVOICED: "مُفوتر", POSTED: "مُرحَّل", PARTIAL_PAID: "مدفوعة جزئياً",
-  PAID: "مدفوعة", CANCELLED: "ملغاة",
+  PAID: "مدفوعة", CLOSED: "مغلق", CANCELLED: "ملغاة",
 };
 
 function MoneyCell({ v }: { v: number | null }) {

@@ -8,7 +8,8 @@ import { and, eq, gte, ilike, inArray, lte, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { nextDocumentNumber } from "@/lib/erp/sequence";
-import { salesOrders, salesOrderLines, customers, items, salesInvoices } from "@/db/schema";
+import { salesOrders, salesOrderLines, customers, items, salesInvoices, deliveryNotes } from "@/db/schema";
+import { recomputeSalesOrderStatus } from "@/lib/erp/sales-order";
 import { authorizeErp, type ActionState } from "@/lib/erp/action-auth";
 import { createSalesInvoiceAction } from "@/app/actions/erp/sales-invoices";
 import { createDeliveryFromOrderAction } from "@/app/actions/erp/deliveries";
@@ -448,6 +449,52 @@ export async function bulkSalesOrdersAction(op: "confirm" | "cancel" | "delete" 
     revalidatePath("/sales/orders");
     revalidatePath("/sales/deliveries");
     return op === "confirm" ? { ok: true, count, skipped } : { ok: true, count };
+  });
+}
+
+/**
+ * Close a confirmed or part-delivered order: the rest will not ship, but nothing is
+ * undone. Deliveries already confirmed keep their stock and entries and can still be
+ * invoiced; the order stops reserving stock. A draft delivery has to be confirmed or
+ * deleted first.
+ */
+export async function closeSalesOrderAction(id: string): Promise<ActionState> {
+  const auth = await authorizeErp("sales.confirm");
+  if ("error" in auth) return auth;
+  return withOrgScope(auth.orgId, false, async () => {
+    const [so] = await db.select({ status: salesOrders.status, number: salesOrders.number }).from(salesOrders)
+      .where(and(eq(salesOrders.id, id), eq(salesOrders.organizationId, auth.orgId))).limit(1);
+    if (!so) return { error: "الأمر غير موجود" };
+    if (so.status !== "CONFIRMED" && so.status !== "PARTIALLY_DELIVERED") return { error: "يمكن إغلاق أمر مؤكّد أو مُسلَّم جزئيًا فقط" };
+    const drafts = await db.select({ number: deliveryNotes.number }).from(deliveryNotes)
+      .where(and(eq(deliveryNotes.organizationId, auth.orgId), eq(deliveryNotes.salesOrderId, id), eq(deliveryNotes.status, "DRAFT")));
+    if (drafts.length) return { error: `فيه إذن صرف مسودة على الأمر (${drafts.map((d) => d.number).join("، ")}) — أكّده أو احذفه قبل الإغلاق` };
+    const closed = await db.update(salesOrders).set({ status: "CLOSED" })
+      .where(and(eq(salesOrders.id, id), eq(salesOrders.organizationId, auth.orgId), eq(salesOrders.status, so.status)))
+      .returning({ id: salesOrders.id });
+    if (!closed.length) return { error: "تغيّرت حالة الأمر — حدّث الصفحة" };
+    await tryRecordAudit({ orgId: auth.orgId, userId: auth.userId, action: "UPDATE", entityType: "SALES_ORDER", entityId: id, entityNumber: so.number, summary: `إغلاق أمر بيع ${so.number} — إيقاف تسليم الكمية المتبقية` });
+    revalidatePath("/sales/orders");
+    return { ok: true };
+  });
+}
+
+/** Reopen a closed order: its status goes back to what its lines say. */
+export async function reopenSalesOrderAction(id: string): Promise<ActionState> {
+  const auth = await authorizeErp("sales.confirm");
+  if ("error" in auth) return auth;
+  return withOrgScope(auth.orgId, false, async () => {
+    const [so] = await db.select({ status: salesOrders.status, number: salesOrders.number }).from(salesOrders)
+      .where(and(eq(salesOrders.id, id), eq(salesOrders.organizationId, auth.orgId))).limit(1);
+    if (!so) return { error: "الأمر غير موجود" };
+    if (so.status !== "CLOSED") return { error: "الأمر غير مغلق" };
+    await db.transaction(async (tx) => {
+      await tx.update(salesOrders).set({ status: "CONFIRMED" }).where(and(eq(salesOrders.id, id), eq(salesOrders.status, "CLOSED")));
+      await recomputeSalesOrderStatus(tx, id);
+    });
+    await tryRecordAudit({ orgId: auth.orgId, userId: auth.userId, action: "UPDATE", entityType: "SALES_ORDER", entityId: id, entityNumber: so.number, summary: `إعادة فتح أمر بيع ${so.number} بعد الإغلاق` });
+    revalidatePath("/sales/orders");
+    return { ok: true };
   });
 }
 
