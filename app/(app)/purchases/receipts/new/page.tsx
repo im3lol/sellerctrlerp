@@ -1,8 +1,8 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { getT } from "@/lib/i18n/server";
 import { loadErpPage } from "@/lib/erp/org";
 import { db } from "@/lib/db";
-import { suppliers, warehouses, purchaseOrders, organizations } from "@/db/schema";
+import { suppliers, warehouses, purchaseOrders, purchaseOrderLines, organizations } from "@/db/schema";
 import { ErpPageHeader } from "@/components/erp/page-header";
 import { GoodsReceiptForm } from "@/components/erp/goods-receipt-form";
 import { getReceivableOrderLinesAction } from "@/app/actions/erp/goods-receipts";
@@ -20,14 +20,22 @@ export default async function NewReceiptPage({ searchParams }: { searchParams: P
       db.select({ id: warehouses.id, nameAr: warehouses.nameAr }).from(warehouses)
         .where(and(eq(warehouses.organizationId, orgId), eq(warehouses.isActive, true))).orderBy(asc(warehouses.code)),
       db.select({ nameAr: organizations.nameAr }).from(organizations).where(eq(organizations.id, orgId)).limit(1),
-      db.select({ id: purchaseOrders.id, number: purchaseOrders.number, supplierId: purchaseOrders.supplierId, date: purchaseOrders.date })
+      db.select({ id: purchaseOrders.id, number: purchaseOrders.number, supplierId: purchaseOrders.supplierId, date: purchaseOrders.date,
+        notes: purchaseOrders.notes, currencyCode: purchaseOrders.currencyCode, foreignAmount: purchaseOrders.foreignAmount, totalAmount: purchaseOrders.totalAmount,
+        // Table-qualified on purpose: a bare ${purchaseOrders.id} renders as "id" here and binds to pol.id.
+        remainingQty: sql<string>`(select coalesce(sum(greatest(pol.quantity - pol.received_qty, 0)), 0) from ${purchaseOrderLines} pol where pol.purchase_order_id = "purchase_orders"."id")` })
         .from(purchaseOrders)
         .where(and(eq(purchaseOrders.organizationId, orgId), inArray(purchaseOrders.status, ["CONFIRMED", "PARTIALLY_RECEIVED"])))
         // Oldest first: the form lists and fills the table in this order.
         .orderBy(asc(purchaseOrders.date), asc(purchaseOrders.number)),
     ]);
 
-    const orders = openOrders.map((o) => ({ id: o.id, number: o.number, supplierId: o.supplierId, dateLabel: dt(o.date) }));
+    const amount = (n: number, ccy: string) => `${n.toLocaleString("en-US", { maximumFractionDigits: 2 })} ${ccy}`;
+    const orders = openOrders.map((o) => ({
+      id: o.id, number: o.number, supplierId: o.supplierId, dateLabel: dt(o.date), notes: o.notes, remainingQty: Number(o.remainingQty),
+      // Show the order in its own currency when it has one; base amounts otherwise.
+      amountLabel: o.foreignAmount != null && o.currencyCode !== "EGP" ? amount(Number(o.foreignAmount), o.currencyCode) : amount(Number(o.totalAmount), "EGP"),
+    }));
     const selected = requested ? orders.find(o => o.number === requested) : undefined;
     if (requested && !selected) notFound();
     const basis = selected ? await getReceivableOrderLinesAction(selected.id) : undefined;

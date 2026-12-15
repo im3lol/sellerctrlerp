@@ -102,6 +102,19 @@ export async function getReceivableOrderLinesAction(purchaseOrderId: string, inc
 }
 
 /**
+ * Recall several orders' receivable lines in one round trip, for a delivery that brings
+ * goods from more than one order. Each order keeps its own result (and its own error).
+ */
+export async function getReceivableLinesForOrdersAction(purchaseOrderIds: string[]): Promise<
+  ActionState & { results?: ({ orderId: string } & Awaited<ReturnType<typeof getReceivableOrderLinesAction>>)[] }
+> {
+  if (!Array.isArray(purchaseOrderIds) || purchaseOrderIds.length > 200 || purchaseOrderIds.some((id) => typeof id !== "string")) return { error: "قائمة أوامر الشراء غير صالحة" };
+  const results = [];
+  for (const orderId of [...new Set(purchaseOrderIds)]) results.push({ orderId, ...(await getReceivableOrderLinesAction(orderId)) });
+  return { ok: true, results };
+}
+
+/**
  * Save a goods receipt as a DRAFT from a confirmed/partial purchase order — no
  * stock, no GL, the order is NOT advanced (matches the document cycle: save →
  * draft, confirm → post). `picks` set the accepted quantity per item
