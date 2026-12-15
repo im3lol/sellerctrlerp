@@ -35,6 +35,16 @@ const receiptQtyDisplay = (base: number, line: Pick<ReceivableLine, "uomFactor" 
 const addDays = (iso: string, days: number) => { const d = new Date(iso); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };
 const lineKey = (orderId: string, itemId: string) => `${orderId}|${itemId}`;
 
+/** Header checkbox for a list: ticked when every row is, half-ticked when some are. */
+function SelectAllBox({ total, selected, label, disabled, onChange }: { total: number; selected: number; label: string; disabled?: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <input type="checkbox" className="size-4 cursor-pointer disabled:cursor-default" aria-label={label} title={label}
+      disabled={disabled || total === 0} checked={total > 0 && selected === total}
+      ref={(el) => { if (el) el.indeterminate = selected > 0 && selected < total; }}
+      onChange={(e) => onChange(e.target.checked)} />
+  );
+}
+
 export function GoodsReceiptForm({
   orgName, suppliers, warehouses, openOrders, preset, initial, backHref = "/purchases/receipts",
 }: {
@@ -248,7 +258,7 @@ export function GoodsReceiptForm({
               <table className="w-full text-sm">
                 <thead className="sticky top-0 z-10 bg-muted/80 text-xs text-muted-foreground backdrop-blur">
                   <tr>
-                    <th className="w-10 px-3 py-2"><span className="sr-only">{t("اختيار")}</span></th>
+                    <th className="w-10 px-3 py-2">{initial ? <span className="sr-only">{t("اختيار")}</span> : <SelectAllBox total={visibleOrders.length} selected={visibleOrders.filter((o) => orderIds.includes(o.id)).length} label={t("تحديد الكل")} disabled={pending} onChange={(on) => toggleOrders(visibleOrders.map((o) => o.id), on)} />}</th>
                     <th className="px-3 py-2 text-start font-medium">{t("أمر الشراء")}</th>
                     <th className="hidden px-3 py-2 text-start font-medium sm:table-cell">{t("التاريخ")}</th>
                     <th className="hidden px-3 py-2 text-start font-medium sm:table-cell">{t("ملاحظات")}</th>
@@ -300,7 +310,7 @@ export function GoodsReceiptForm({
           <Table className={hasLotFields ? "min-w-[68rem]" : "min-w-[56rem]"}>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-12">{t("اختيار")}</TableHead>
+                <TableHead className="w-12"><SelectAllBox total={visibleLines.filter((l) => l.remaining > 0).length} selected={visibleLines.filter((l) => l.remaining > 0 && l.selected).length} label={t("تحديد الكل")} disabled={pending || loading} onChange={(on) => { const keys = new Set(visibleLines.filter((l) => l.remaining > 0).map((l) => l.key)); setLines((cur) => cur.map((l) => (keys.has(l.key) ? { ...l, selected: on } : l))); }} /></TableHead>
                 <TableHead className="w-14 text-start">{t("صورة")}</TableHead>
                 <TableHead className="w-40 text-start sm:w-56">{t("المنتج")}</TableHead>
                 <TableHead className="w-44 text-start">{t("مخزن الاستلام")}</TableHead>
