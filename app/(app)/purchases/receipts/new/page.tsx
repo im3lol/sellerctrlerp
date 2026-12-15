@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { getT } from "@/lib/i18n/server";
 import { loadErpPage } from "@/lib/erp/org";
 import { db } from "@/lib/db";
@@ -23,7 +23,8 @@ export default async function NewReceiptPage({ searchParams }: { searchParams: P
       db.select({ id: purchaseOrders.id, number: purchaseOrders.number, supplierId: purchaseOrders.supplierId, date: purchaseOrders.date })
         .from(purchaseOrders)
         .where(and(eq(purchaseOrders.organizationId, orgId), inArray(purchaseOrders.status, ["CONFIRMED", "PARTIALLY_RECEIVED"])))
-        .orderBy(desc(purchaseOrders.date), desc(purchaseOrders.number)),
+        // Oldest first: the form lists and fills the table in this order.
+        .orderBy(asc(purchaseOrders.date), asc(purchaseOrders.number)),
     ]);
 
     const orders = openOrders.map((o) => ({ id: o.id, number: o.number, supplierId: o.supplierId, dateLabel: dt(o.date) }));
@@ -34,7 +35,7 @@ export default async function NewReceiptPage({ searchParams }: { searchParams: P
 
     return (
       <div className="space-y-6">
-        <ErpPageHeader icon="PackageCheck" title={t("إذن استلام جديد")} subtitle={t("اختر المورد ثم استدعِ أمر شراء لاستلام بضاعته (كاملاً أو جزئياً)")} backHref={back} />
+        <ErpPageHeader icon="PackageCheck" title={t("إذن استلام جديد")} subtitle={t("اختر المورد ثم أمر شراء أو أكثر لاستلام بضاعته (كاملاً أو جزئياً)")} backHref={back} />
         {basis && !basis.ok ? <p role="alert" className="text-destructive">{t(basis.error ?? "تعذّر استدعاء الأمر")}</p> : <GoodsReceiptForm key={selected?.id ?? "new"} orgName={org[0]?.nameAr ?? "—"} suppliers={supList} warehouses={whList} openOrders={orders} backHref={back}
           preset={selected && basis?.ok ? { orderId: selected.id, supplierId: selected.supplierId ?? "", defaultWarehouseId: basis.defaultWarehouseId ?? "", lines: basis.lines ?? [] } : undefined} />}
       </div>
