@@ -16,7 +16,7 @@ try{
  for(const locale of ['ar','en']){
   const ar=locale==='ar';await ctx.addCookies([{name:'locale',value:locale,url:origin}]);await p.goto(origin+'/purchases/receipts/'+f.receiptId+'/edit',{waitUntil:'networkidle'});assert.equal(p.url(),origin+'/purchases/receipts/'+encodeURIComponent(f.receiptNumber)+'/edit','UUID edit links redirect to readable document number');await p.goto(origin+'/purchases/orders/'+encodeURIComponent(f.poNumber)+'/receive',{waitUntil:'networkidle'});
   assert.equal(new URL(p.url()).pathname,'/purchases/receipts/new');assert.equal(new URL(p.url()).searchParams.get('order'),f.poNumber);
-  await p.locator('#receipt-order').waitFor();assert.equal(await p.locator('#receipt-order').inputValue(),f.poId);
+  const poBox=p.getByRole('checkbox',{name:new RegExp(f.poNumber)});await poBox.waitFor();assert(await poBox.isChecked());
   const table=p.locator('main table');assert.equal(await table.locator('thead th').count(),10);assert.equal(await table.locator('tbody tr:has(input[type=checkbox])').count(),3);assert.equal(await table.locator('input[type=checkbox]:checked').count(),0,'new receipt does not silently select the order');
   const choose=code=>p.getByRole('checkbox',{name:(ar?'استلام الصنف':'Receive item')+' '+code,exact:true});
   const qty=code=>p.getByRole('spinbutton',{name:(ar?'الكمية المستلمة':'Received quantity')+' '+code,exact:true});
