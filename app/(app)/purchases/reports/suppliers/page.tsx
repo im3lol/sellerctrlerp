@@ -54,7 +54,7 @@ export default async function SupplierRankingPage({ searchParams }: { searchPara
         subtitle={t("أعلى الموردين بالمشتريات مع الرصيد المستحق وآخر تعامل")}
         query={qsStr}
         permissions={permissions}
-        filtersRaw={<ItemSalesFilters from={from} to={to} q={search} />}
+        filtersRaw={<ItemSalesFilters from={from} to={to} q={search} searchLabel="بحث بالمورد" />}
         kpis={[
           { label: "موردون لديهم مشتريات", value: String(list.length), tone: "muted" },
           { label: "إجمالي المشتريات", value: fmt(tSpend), hint: "بدون ضريبة" },

@@ -142,6 +142,7 @@ export const NAV: NavSection[] = [
       { label: "تقييم الموردين", href: "/purchases/suppliers/rating", icon: "Star", capability: "erp.purchases.view", group: "الموردون والتقارير" },
       { label: "دفتر المشتريات", href: "/purchases/reports/ledger", icon: "BookOpen", capability: "erp.purchases.view", group: "الموردون والتقارير" },
       { label: "ترتيب الموردين", href: "/purchases/reports/suppliers", icon: "Users", capability: "erp.purchases.view", group: "الموردون والتقارير" },
+      { label: "مشتريات الموردين", href: "/purchases/reports/supplier-purchases", icon: "PackageCheck", capability: "erp.purchases.view", group: "الموردون والتقارير" },
     ],
   },
   {
