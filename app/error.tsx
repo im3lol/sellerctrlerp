@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { canReloadForStaleDeploy, isStaleDeployError, reloadForStaleDeploy } from "@/lib/stale-deploy";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/client";
@@ -13,9 +14,15 @@ export default function Error({
   reset: () => void;
 }) {
   const t = useT();
+  // A tab from before the last deploy: reload into the new version rather than show an error.
+  const [reloading] = useState(() => isStaleDeployError(error) && canReloadForStaleDeploy());
   useEffect(() => {
+    if (reloading) { reloadForStaleDeploy(); return; }
     console.error(error);
-  }, [error]);
+  }, [error, reloading]);
+  if (reloading) {
+    return <p role="status" className="p-8 text-center text-sm text-muted-foreground">{t("تم تحديث النظام — جارٍ تحميل النسخة الجديدة…")}</p>;
+  }
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-8 text-center">

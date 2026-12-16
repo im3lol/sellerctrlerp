@@ -569,6 +569,7 @@ export const EN: Record<string, string> = {
   "استدعاء أمر بيع": "Pull in a sales order",
   "استدعاء أمر شراء": "Pull in a purchase order",
   "أوامر الشراء المستلمة": "Purchase orders received",
+  "تم تحديث النظام — جارٍ تحميل النسخة الجديدة…": "The system was updated — loading the new version…",
   "مغلق": "Closed",
   "إغلاق الأمر": "Close order",
   "أغلق الأمر": "Close the order",
