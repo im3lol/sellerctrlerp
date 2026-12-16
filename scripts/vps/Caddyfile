@@ -27,7 +27,14 @@
         Referrer-Policy strict-origin-when-cross-origin
         -Server
     }
-    reverse_proxy 127.0.0.1:3001
+    # A deploy swaps the app container, leaving a few seconds with nothing on :3001.
+    # Without this, every request in that gap (a save, a confirm, a page load) got an
+    # instant 502 and the user saw an error page. Retrying the dial holds the request
+    # until the new container answers; a request that already reached the app is not resent.
+    reverse_proxy 127.0.0.1:3001 {
+        lb_try_duration 30s
+        lb_try_interval 250ms
+    }
 }
 
 # File portal and path-style S3 share the host. Preserve bucket paths and Host
@@ -56,7 +63,10 @@
         encode zstd gzip
         @portalRoot path /
         rewrite @portalRoot /storage
-        reverse_proxy 127.0.0.1:3001
+        reverse_proxy 127.0.0.1:3001 {
+            lb_try_duration 30s
+            lb_try_interval 250ms
+        }
     }
 }
 

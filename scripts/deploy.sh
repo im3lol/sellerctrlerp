@@ -43,6 +43,16 @@ echo "▶ 2/7  host build (${FREE_MB}MB free → heap ${HEAP_MB}MB)…"
 # deadlocks right after spawning its PostCSS workers — idle CPU, no .next writes, forever
 # (deploy24/25/27, 2026-09-14). A cold build compiles in ~4 min, faster than the old warm ones.
 rm -rf .next/cache/turbopack
+# Server action ids are hashed with this key. Unset, Next caches a random one that expires
+# after a while; the first build after that renames every action, and every tab left open
+# fails its next save until reloaded. A fixed key in .env keeps the ids across deploys.
+if [ -z "${NEXT_SERVER_ACTIONS_ENCRYPTION_KEY:-}" ]; then
+  echo "⚠️  NEXT_SERVER_ACTIONS_ENCRYPTION_KEY is not set in .env — open tabs may break after this deploy."
+fi
+# One id per deploy: a tab still running the previous build reloads on its next navigation
+# instead of mixing old client code with the new server.
+export NEXT_DEPLOYMENT_ID="${NEXT_DEPLOYMENT_ID:-$(date -u +%Y%m%d%H%M%S)}"
+echo "    deployment id ${NEXT_DEPLOYMENT_ID}"
 NODE_OPTIONS="--max-old-space-size=${HEAP_MB}" npm run build
 
 echo "▶ 3/7  copy static + public into standalone…"
