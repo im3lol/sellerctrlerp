@@ -69,7 +69,6 @@ export const REPORT_MODULES: ReportModule[] = [
     icon: "Truck",
     reports: [
       { key: "purch-suppliers", label: "ترتيب الموردين", view: "/purchases/reports/suppliers", excel: "/api/erp/purchases/suppliers/export", print: "/erp/purchases/reports/suppliers/print", dates: "range" },
-      { key: "purch-supplier-purchases", label: "مشتريات الموردين", view: "/purchases/reports/supplier-purchases", excel: "/api/erp/purchases/supplier-purchases/export", print: null, dates: "range" },
       { key: "purch-ledger", label: "دفتر المشتريات", view: "/purchases/reports/ledger", excel: "/api/erp/purchases/ledger/export", print: "/erp/purchases/reports/ledger/print", dates: "range" },
       { key: "purch-aging", label: "أعمار الذمم الدائنة", view: "/purchases/aging", excel: "/api/erp/purchases/aging/export", print: "/erp/purchases/aging/print", dates: "asOf" },
     ],
