@@ -37,6 +37,14 @@ export async function fulfillOrder(orgId: string, orderId: string, opts: { mode?
   const mode = opts.mode ?? "invoice";
   if (mode === "draft" || mode === "order") return { ok: true, noop: true }; // no auto delivery/invoice — left to the user
 
+  // Only an order still on its way out runs the cycle. The sync calls this for every
+  // order Amazon reports as Shipped, including ones already invoiced, closed after a
+  // return, or cancelled — none of which may be delivered again. (DELIVERED stays: its
+  // invoice step may have failed and is resumed below.)
+  const [so] = await db.select({ status: salesOrders.status }).from(salesOrders)
+    .where(and(eq(salesOrders.id, orderId), eq(salesOrders.organizationId, orgId))).limit(1);
+  if (!so || !["CONFIRMED", "PARTIALLY_DELIVERED", "DELIVERED"].includes(so.status)) return { ok: true, noop: true };
+
   const lines = await db
     .select({ itemId: salesOrderLines.itemId, qty: salesOrderLines.quantity, delivered: salesOrderLines.deliveredQty, warehouseId: salesOrderLines.warehouseId, name: items.nameAr, code: items.code })
     .from(salesOrderLines).leftJoin(items, eq(items.id, salesOrderLines.itemId))

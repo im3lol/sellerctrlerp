@@ -13,7 +13,7 @@ import { resolveAccountIds } from "@/lib/erp/accounting-config";
 import { postEntry, reverseEntry } from "@/lib/erp/posting";
 import { postStockMovement, currentStock } from "@/lib/erp/inventory";
 import { recordAudit, tryRecordAudit } from "@/lib/erp/audit";
-import { recomputeSalesOrderStatus } from "@/lib/erp/sales-order";
+import { closeReturnedMarketplaceOrder, recomputeAfterReturnReversal, recomputeSalesOrderStatus } from "@/lib/erp/sales-order";
 import { planReturnStock, RETURN_DISPOSITIONS } from "@/lib/erp/return-disposition";
 
 export type SaveReturnState = ActionState & { id?: string };
@@ -254,7 +254,7 @@ export async function confirmSalesReturnAction(id: string, opts?: ConfirmReturnO
             { accountId: plan.kind === "RESTOCK" ? A["1104"] : A["5301"], debit: plan.kind === "RESTOCK" ? restockCost : net, credit: 0, description: plan.kind === "RESTOCK" ? `إرجاع مخزون ${ret.number}` : `تالف مرتجع ${ret.number}` },
             { accountId: A["5101"], debit: 0, credit: plan.kind === "RESTOCK" ? restockCost : net, description: `عكس ت.ب.م ${ret.number}` },
           ] });
-          if (dn.salesOrderId) await recomputeSalesOrderStatus(tx, dn.salesOrderId);
+          if (dn.salesOrderId) { await recomputeSalesOrderStatus(tx, dn.salesOrderId); await closeReturnedMarketplaceOrder(tx, dn.salesOrderId); }
           await tx.update(salesReturns).set({ status: "POSTED" }).where(eq(salesReturns.id, ret.id));
           await recordAudit(tx, { orgId: auth.orgId, userId: auth.userId, action: "POST", entityType: "SALES_RETURN", entityId: ret.id, entityNumber: ret.number, summary: `تأكيد مرتجع إذن صرف ${dn.number}`, metadata: { net } });
         });
@@ -367,6 +367,7 @@ export async function confirmSalesReturnAction(id: string, opts?: ConfirmReturnO
             if (sol) await tx.update(salesOrderLines).set({ invoicedQty: sql`GREATEST(0, ${salesOrderLines.invoicedQty} - ${l.quantity})` }).where(eq(salesOrderLines.id, sol.id));
           }
           await recomputeSalesOrderStatus(tx, ret.salesOrderId);
+          await closeReturnedMarketplaceOrder(tx, ret.salesOrderId);
         }
 
         // The credit note reduces what the customer owes, so it has to move BOTH
@@ -500,7 +501,7 @@ export async function reverseSalesReturnAction(id: string): Promise<ActionState>
             const soLines = await tx.select({ id: salesOrderLines.id, itemId: salesOrderLines.itemId }).from(salesOrderLines).where(eq(salesOrderLines.salesOrderId, ret.salesOrderId));
             const soByItem = new Map(soLines.map((l) => [l.itemId, l]));
             for (const l of rLines) { const sol = soByItem.get(l.itemId); if (sol) await tx.update(salesOrderLines).set({ deliveredQty: sql`${salesOrderLines.deliveredQty} + ${Number(l.quantity)}` }).where(eq(salesOrderLines.id, sol.id)); }
-            await recomputeSalesOrderStatus(tx, ret.salesOrderId);
+            await recomputeAfterReturnReversal(tx, ret.salesOrderId);
           }
         } else if (ret.customerId) {
           await tx.update(customers).set({ balance: sql`${customers.balance} + ${total}` }).where(eq(customers.id, ret.customerId));
@@ -519,7 +520,7 @@ export async function reverseSalesReturnAction(id: string): Promise<ActionState>
               const sol = soByItem.get(l.itemId);
               if (sol) await tx.update(salesOrderLines).set({ invoicedQty: sql`LEAST(${salesOrderLines.quantity}, ${salesOrderLines.invoicedQty} + ${Number(l.quantity)})` }).where(eq(salesOrderLines.id, sol.id));
             }
-            await recomputeSalesOrderStatus(tx, ret.salesOrderId);
+            await recomputeAfterReturnReversal(tx, ret.salesOrderId);
           }
         }
         await tx.update(salesReturns).set({ status: "CANCELLED" }).where(eq(salesReturns.id, ret.id));

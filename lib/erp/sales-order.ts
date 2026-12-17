@@ -1,4 +1,4 @@
-import { and, eq, notInArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne, notInArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { salesOrders, salesOrderLines } from "@/db/schema";
 
@@ -31,4 +31,31 @@ export async function recomputeSalesOrderStatus(tx: Tx, soId: string) {
   // Not updated: the order is CANCELLED or CLOSED, and keeps that status.
   const [kept] = await tx.select({ status: salesOrders.status }).from(salesOrders).where(eq(salesOrders.id, soId));
   return kept?.status ?? "CANCELLED";
+}
+
+/**
+ * A marketplace order that took a return is finished: the platform refunds or replaces
+ * through its own orders (a replacement is a new S02- order), never by shipping this one
+ * again. But a return lowers the line's delivered/invoiced quantity, so the recompute
+ * puts the order back to CONFIRMED — reserving stock for it, and handing it to the next
+ * sync or «تنفيذ الدورة», which delivered and invoiced it a second time. Close it instead.
+ * A manual order keeps the reopen (a returned unit there may be re-shipped).
+ * Call after recomputeSalesOrderStatus on every return path.
+ */
+export async function closeReturnedMarketplaceOrder(tx: Tx, soId: string) {
+  await tx.update(salesOrders).set({ status: "CLOSED" })
+    .where(and(eq(salesOrders.id, soId), isNotNull(salesOrders.channel), ne(salesOrders.channel, "MANUAL"),
+      inArray(salesOrders.status, ["CONFIRMED", "PARTIALLY_DELIVERED", "DELIVERED"])));
+}
+
+/**
+ * Undoing a return: a marketplace order this module closed goes back through the
+ * recompute (INVOICED again once everything is restored), and is closed again if some
+ * other return still leaves it short.
+ */
+export async function recomputeAfterReturnReversal(tx: Tx, soId: string) {
+  await tx.update(salesOrders).set({ status: "CONFIRMED" })
+    .where(and(eq(salesOrders.id, soId), eq(salesOrders.status, "CLOSED"), isNotNull(salesOrders.channel), ne(salesOrders.channel, "MANUAL")));
+  await recomputeSalesOrderStatus(tx, soId);
+  await closeReturnedMarketplaceOrder(tx, soId);
 }
