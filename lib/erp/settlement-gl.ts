@@ -28,10 +28,16 @@ export function orderFees(t: SettleAmounts): number {
  * Split released rows into: order groups (Order rows keyed by salesOrderId — one
  * per-order entry each), held order rows (Order rows with no imported sales order —
  * NOT posted, so AR is never touched for un-imported orders), non-order rows
- * (everything else — one aggregated entry), and refund rows (owned by the return
- * cycle; folding them into AR here would double-count the credit note's reversal).
+ * (everything else — one aggregated entry), and refund rows.
+ *
+ * `postRefunds`: a Refund row is the money Amazon took back out of the wallet to repay
+ * the customer. Posted with its order (Dr receivable / Cr wallet / Cr refunded fees) it
+ * re-opens the invoice by the refunded amount, and the credit note the trader confirms
+ * later closes it again (Cr receivable) — the two legs never touch AR twice. Left
+ * unposted, the wallet kept every refunded sale forever and never matched Amazon's
+ * balance. Off only when the return workflow posts the refund itself (its own writer).
  */
-export function splitSettlementRows<T extends { type: string; salesOrderId?: string | null }>(rows: T[]): {
+export function splitSettlementRows<T extends { type: string; salesOrderId?: string | null }>(rows: T[], opts: { postRefunds?: boolean } = {}): {
   orderGroups: Map<string, T[]>; heldOrderRows: T[]; nonOrderRows: T[]; refundRows: T[];
 } {
   const orderGroups = new Map<string, T[]>();
@@ -39,8 +45,8 @@ export function splitSettlementRows<T extends { type: string; salesOrderId?: str
   const nonOrderRows: T[] = [];
   const refundRows: T[] = [];
   for (const r of rows) {
-    if (r.type === "Refund") refundRows.push(r);
-    else if (r.type === "Order") {
+    if (r.type === "Refund" && !opts.postRefunds) refundRows.push(r);
+    else if (r.type === "Order" || r.type === "Refund") {
       if (r.salesOrderId) { const g = orderGroups.get(r.salesOrderId) ?? []; g.push(r); orderGroups.set(r.salesOrderId, g); }
       else heldOrderRows.push(r);
     } else nonOrderRows.push(r);

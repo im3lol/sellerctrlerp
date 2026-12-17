@@ -161,8 +161,10 @@ export async function processSettlementRefunds(orgId: string, channel: string): 
     const [dn] = await db.select({ id: deliveryNotes.id, warehouseId: deliveryNotes.warehouseId }).from(deliveryNotes)
       .where(and(eq(deliveryNotes.organizationId, orgId), eq(deliveryNotes.salesOrderId, order.id))).orderBy(desc(deliveryNotes.createdAt)).limit(1);
     if (!dn) { flag(rf.orderId, "لا يوجد إذن صرف"); continue; }
+    // Any live invoice: once the settlement collects it the invoice is PAID, and a
+    // POSTED-only lookup missed every refund that arrived after its order was paid out.
     const [inv] = await db.select({ id: salesInvoices.id }).from(salesInvoices)
-      .where(and(eq(salesInvoices.organizationId, orgId), eq(salesInvoices.deliveryNoteId, dn.id), eq(salesInvoices.status, "POSTED"))).limit(1);
+      .where(and(eq(salesInvoices.organizationId, orgId), eq(salesInvoices.deliveryNoteId, dn.id), liveInvoice(salesInvoices.status))).limit(1);
     if (!inv) { flag(rf.orderId, "لا توجد فاتورة مُرحّلة"); continue; }
 
     // Resolve the refunded SKU → item, then the invoice line to reverse at its price.
@@ -428,7 +430,12 @@ export async function postSettlements(orgId: string, userId?: string | null, cha
       sql`${marketplaceSettlementTxns.status} <> 'Released'`,
     )))[0]?.n ?? 0);
 
-  const { orderGroups, heldOrderRows, nonOrderRows } = splitSettlementRows(toPost);
+  // Refund rows post with their order unless the return workflow owns the refund's wallet leg.
+  const workflowOwnsRefunds = await (await import("@/lib/erp/return-workflow/sources")).newReturnWriterEnabled(orgId, channel);
+  const { orderGroups, heldOrderRows, nonOrderRows } = splitSettlementRows(
+    toPost,
+    { postRefunds: !workflowOwnsRefunds },
+  );
 
   // Which order groups have a LIVE invoice (via delivery → invoice)? Only those get
   // a per-order collection; the rest are held (their AR was never booked).
@@ -522,7 +529,8 @@ export async function postSettlements(orgId: string, userId?: string | null, cha
           await tx.update(salesInvoices).set({
             balanceDue: sql`${salesInvoices.balanceDue} - ${amt}`,
             paidAmount: sql`${salesInvoices.paidAmount} + ${amt}`,
-            status: sql`CASE WHEN ${salesInvoices.balanceDue} - ${amt} <= 0.01 THEN 'PAID' ELSE 'PARTIAL_PAID' END`,
+            // A refund leg (amt < 0) can take the paid amount back to nothing → POSTED again.
+            status: sql`CASE WHEN ${salesInvoices.paidAmount} + ${amt} <= 0.01 THEN 'POSTED' WHEN ${salesInvoices.balanceDue} - ${amt} <= 0.01 THEN 'PAID' ELSE 'PARTIAL_PAID' END`,
           }).where(eq(salesInvoices.id, inv.invoiceId));
           await tx.update(customers).set({ balance: sql`${customers.balance} - ${amt}` })
             .where(eq(customers.id, inv.customerId));
