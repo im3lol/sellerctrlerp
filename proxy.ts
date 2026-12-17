@@ -41,6 +41,9 @@ export default auth((req) => {
     const redirectUrl = nextUrl.clone();
     redirectUrl.protocol = marketingOrigin.protocol;
     redirectUrl.host = marketingOrigin.host;
+    // Setting `host` without a port keeps the old one, and nextUrl carries the
+    // container's internal port (3000) — set it explicitly or www → sellerctrl.com:3000.
+    redirectUrl.port = marketingOrigin.port;
     return Response.redirect(redirectUrl, 308);
   }
 
