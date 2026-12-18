@@ -14,7 +14,7 @@ import {
 import { authorizeErp, type ActionState } from "@/lib/erp/action-auth";
 import { resolveAccountIds } from "@/lib/erp/accounting-config";
 import { postEntry, reverseEntry } from "@/lib/erp/posting";
-import { applyCostAdjustment, LANDED_UPLIFT_REFS } from "@/lib/erp/cost-adjust";
+import { applyCostAdjustment, upliftPerUnit, LANDED_UPLIFT_REFS } from "@/lib/erp/cost-adjust";
 import { allocateVoucherLines, groupLandedAdjustments, landedLineKey } from "@/lib/erp/landed-cost";
 import { recordAudit } from "@/lib/erp/audit";
 import { linkDocuments } from "@/lib/erp/links";
@@ -409,11 +409,10 @@ async function cancelOrCorrectLandedCost(auth: { orgId: string; userId: string }
         }))).map(l => {
           const moves = originalMoves.filter(m => m.itemId === l.itemId && m.warehouseId === l.warehouseId);
           if (!moves.length) return { ...l, quantity: 0, perUnit: 0 };
-          const quantity = Number(moves[0].balanceQuantity);
-          const applied = moves.reduce((n, m) => n + Number(m.totalCost), 0);
+          const { quantity, perUnit } = upliftPerUnit(moves.map((m) => ({ value: Number(m.totalCost), onHand: Number(m.balanceQuantity) })));
           // The original revaluation was spread over ALL stock then on hand,
           // which can exceed this receipt's quantity. Remove that actual unit uplift.
-          return { ...l, quantity, perUnit: quantity > 0 ? -applied / quantity : 0 };
+          return { ...l, quantity, perUnit: -perUnit };
         });
         const removed = await applyCostAdjustment(tx, {
           orgId: auth.orgId, refType: "LANDED_COST_CANCEL", refId: v.id, date: d,

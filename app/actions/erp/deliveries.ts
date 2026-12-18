@@ -16,7 +16,7 @@ import { resolveAccountIds } from "@/lib/erp/accounting-config";
 import { postEntry, reverseEntry } from "@/lib/erp/posting";
 import { deliveryDependents, dependentsList } from "@/lib/erp/doc-dependents";
 import { movementBatches, putBackOutbound } from "@/lib/erp/stock-reversal";
-import { recaptureLandedCost } from "@/lib/erp/cost-adjust";
+import { settleLandedCostOnSaleCancel } from "@/lib/erp/cost-adjust";
 import { postStockMovement } from "@/lib/erp/inventory";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -363,8 +363,9 @@ export async function cancelDeliveryAction(deliveryId: string): Promise<ActionSt
             originalValue: Number(m.totalCost), date: d,
             referenceType: "DELIVERY_REVERSE", referenceId: dn.id, reason: `إلغاء إذن صرف ${dn.number}`,
           });
-          // Landed cost posted while these goods were out went to COGS — it belongs on them again.
-          await recaptureLandedCost(tx, {
+          // Landed cost posted while these goods were out belongs on them again; one cancelled
+          // while they were out must come off them.
+          await settleLandedCostOnSaleCancel(tx, {
             orgId: auth.orgId, itemId: m.itemId, warehouseId: m.warehouseId, quantity: Math.abs(Number(m.quantity)),
             soldAt: m.createdAt, date: d, userId: auth.userId, reason: `إلغاء إذن صرف ${dn.number}`,
           });

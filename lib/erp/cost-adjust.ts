@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { stockBatches, stockMovements, journalEntries, landedCostVouchers, landedCostVoucherLines } from "@/db/schema";
 import { round2 } from "@/lib/erp/money";
@@ -153,4 +153,92 @@ export async function recaptureLandedCost(
     total = round2(total + back);
   }
   return total;
+}
+
+/**
+ * The mirror of `recaptureLandedCost`: a sale is being CANCELLED whose goods left while a
+ * landed cost voucher was live, and that voucher was cancelled while they were out. The
+ * voucher's cancel could only strip the goods still on the shelf, so these come back at a
+ * cost that still includes a charge nobody owes any more. Take it off the stock and return
+ * it to COGS (Dr 5101 / Cr 1104), which the sale's reversal has just over-credited.
+ *
+ * What is still stranded on a voucher = uplift it put on stock − what its cancel removed −
+ * what earlier calls stripped; never more than that is taken. Each strip is its own movement
+ * (referenced to the voucher) and entry (keyed to that movement).
+ *
+ * Call right AFTER the goods were put back. Returns the total taken off inventory.
+ */
+export async function stripCancelledLandedCost(
+  tx: Tx,
+  input: { orgId: string; itemId: string; warehouseId: string; quantity: number; soldAt: Date; date: Date; userId: string; reason: string },
+): Promise<number> {
+  if (input.quantity <= EPS) return 0;
+  // Uplifted before the goods left, voucher cancelled after.
+  const uplifts = await tx.select({
+    id: landedCostVouchers.id, number: landedCostVouchers.number,
+    value: stockMovements.totalCost, onHand: stockMovements.balanceQuantity,
+  }).from(stockMovements)
+    .innerJoin(landedCostVouchers, eq(landedCostVouchers.id, stockMovements.referenceId))
+    .where(and(
+      eq(stockMovements.organizationId, input.orgId), eq(stockMovements.type, "REVALUE"),
+      inArray(stockMovements.referenceType, LANDED_UPLIFT_REFS),
+      eq(stockMovements.itemId, input.itemId), eq(stockMovements.warehouseId, input.warehouseId),
+      lt(stockMovements.createdAt, input.soldAt),
+      eq(landedCostVouchers.organizationId, input.orgId), eq(landedCostVouchers.status, "CANCELLED"),
+      gt(landedCostVouchers.updatedAt, input.soldAt)));
+  if (!uplifts.length) return 0;
+
+  const A = await resolveAccountIds(input.orgId, ["1104", "5101"], tx);
+  if (!A["1104"] || !A["5101"]) return 0;
+
+  let total = 0;
+  for (const id of new Set(uplifts.map((u) => u.id))) {
+    const own = uplifts.filter((u) => u.id === id);
+    const number = own[0].number;
+    const perUnit = upliftPerUnit(own.map((u) => ({ value: Number(u.value), onHand: Number(u.onHand) }))).perUnit;
+
+    // totalCost is a magnitude, so the removals are subtracted by reference type.
+    const [net] = await tx.select({
+      v: sql<string>`coalesce(sum(case when ${inArray(stockMovements.referenceType, LANDED_UPLIFT_REFS)} then ${stockMovements.totalCost} else -${stockMovements.totalCost} end), 0)`,
+    }).from(stockMovements).where(and(
+      eq(stockMovements.organizationId, input.orgId), eq(stockMovements.referenceId, id), eq(stockMovements.type, "REVALUE"),
+      inArray(stockMovements.referenceType, [...LANDED_UPLIFT_REFS, "LANDED_COST_CANCEL", "LANDED_COST_STRIP"]),
+      eq(stockMovements.itemId, input.itemId), eq(stockMovements.warehouseId, input.warehouseId)));
+    const off = round2(Math.min(Number(net?.v ?? 0), perUnit * input.quantity));
+    if (off < 0.01) continue;
+
+    const r = await postStockMovement(tx, {
+      orgId: input.orgId, itemId: input.itemId, warehouseId: input.warehouseId, type: "REVALUE",
+      quantity: 0, valueDelta: -off, date: input.date,
+      referenceType: "LANDED_COST_STRIP", referenceId: id,
+      reason: `${input.reason} — استبعاد تكاليف استيراد ملغاة ${number}`,
+    });
+    await postEntry(tx, {
+      orgId: input.orgId, date: input.date, sourceType: "LANDED_COST_STRIP", sourceId: r.movementId,
+      description: `استبعاد تكاليف استيراد ملغاة ${number} من المخزون — ${input.reason}`,
+      journalType: "PURCHASE", userId: input.userId,
+      lines: [
+        { accountId: A["5101"], debit: off, credit: 0 },
+        { accountId: A["1104"], debit: 0, credit: off },
+      ],
+    });
+    total = round2(total + off);
+  }
+  return total;
+}
+
+/**
+ * The uplift one unit carries after a voucher's revaluations of a bin. Recaptures add units
+ * one cancelled sale at a time, so the widest quantity seen is how many units share it.
+ */
+export function upliftPerUnit(moves: { value: number; onHand: number }[]): { quantity: number; perUnit: number } {
+  const quantity = Math.max(0, ...moves.map((m) => m.onHand));
+  const applied = moves.reduce((n, m) => n + m.value, 0);
+  return { quantity, perUnit: quantity > 0 ? applied / quantity : 0 };
+}
+
+/** Everything a cancelled sale must settle with landed cost vouchers, in one call. */
+export async function settleLandedCostOnSaleCancel(tx: Tx, input: Parameters<typeof recaptureLandedCost>[1]): Promise<void> {
+  await stripCancelledLandedCost(tx, input);
+  await recaptureLandedCost(tx, input);
 }

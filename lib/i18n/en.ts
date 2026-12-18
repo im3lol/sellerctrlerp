@@ -1090,6 +1090,8 @@ export const EN: Record<string, string> = {
   "تكلفة الساعة غير سعرها للعميل — خلط الاتنين بيدّي هامش مش موجود.": "An hour's cost isn't its price to the customer — mixing the two shows a margin that doesn't exist.",
   "تكلفة المقعد": "Seat cost",
   "تكلفة الوحدة": "Unit cost",
+  "إرجاع تكاليف استيراد للمخزون": "Landed cost returned to stock",
+  "استبعاد تكاليف استيراد ملغاة": "Cancelled landed cost removed",
   "تكلفة/ساعة": "Cost/hour",
   "تلقائي": "Automatic",
   "تلقائي (النظام)": "Automatic (system)",
