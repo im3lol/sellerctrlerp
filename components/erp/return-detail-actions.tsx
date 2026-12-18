@@ -14,11 +14,10 @@ import { deleteCancelledDocumentAction } from "@/app/actions/erp/doc-purge";
 import { confirmPurge } from "@/components/erp/purge-confirm";
 
 /** Manage a return from its detail page: delete a draft, or cancel (reverse) a posted one. */
-export function ReturnDetailActions({ id, type, status, canManage, dest: destProp }: { id: string; type: "sales" | "purchase"; status: string; canManage: boolean; dest?: string }) {
+export function ReturnDetailActions({ id, type, status, canManage, dest: destProp, printHref }: { id: string; type: "sales" | "purchase"; status: string; canManage: boolean; dest?: string; printHref?: string }) {
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
-  if (!canManage) return null;
 
   const dest = destProp ?? (type === "sales" ? "/sales/invoices" : "/purchases/invoices");
   const run = (fn: () => Promise<{ ok?: boolean; error?: string }>, ok: string) => {
@@ -33,7 +32,7 @@ export function ReturnDetailActions({ id, type, status, canManage, dest: destPro
   };
 
   const items: DocAction[] = [];
-  if (status === "DRAFT") {
+  if (!canManage) { /* viewers get print only */ } else if (status === "DRAFT") {
     items.push({ label: "حذف المرتجع", icon: "Trash2", danger: true, disabled: pending,
       onSelect: () => run(() => type === "sales" ? deleteSalesReturnAction(id) : deletePurchaseReturnAction(id), "تم حذف المرتجع") });
   } else if (status === "POSTED") {
@@ -54,7 +53,8 @@ export function ReturnDetailActions({ id, type, status, canManage, dest: destPro
 
   return (
     <DocumentActions
-      primary={status === "DRAFT" ? (
+      printHref={printHref}
+      primary={canManage && status === "DRAFT" ? (
         <Button size="sm" disabled={pending} onClick={() => run(() => type === "sales" ? confirmSalesReturnAction(id) : confirmPurchaseReturnAction(id), "تم تأكيد المرتجع وترحيله")}>
           <Icon name="Check" className="size-4" />{t("تأكيد المرتجع")}
         </Button>

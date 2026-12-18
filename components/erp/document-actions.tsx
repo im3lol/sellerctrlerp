@@ -39,12 +39,15 @@ export type DocAction = {
  */
 export function DocumentActions({
   primary,
+  printHref,
   items = [],
   barcode,
   extra,
   compact,
 }: {
   primary?: ReactNode;
+  /** The document's print view — always the first menu item. */
+  printHref?: string;
   items?: DocAction[];
   barcode?: { docTitle: string; rows: BulkRow[] };
   /** Anything that must stay outside the menu (a second dialog-owning component). */
@@ -54,7 +57,10 @@ export function DocumentActions({
 }) {
   const t = useT();
   const [barcodeOpen, setBarcodeOpen] = useState(false);
-  const visible = items.filter(Boolean);
+  const visible = [
+    ...(printHref ? [{ label: "طباعة", icon: "Printer", href: printHref, newTab: true } as DocAction] : []),
+    ...items.filter(Boolean),
+  ];
   const hasBarcode = !!barcode?.rows.length;
   if (!visible.length && !hasBarcode && !primary && !extra) return null;
 

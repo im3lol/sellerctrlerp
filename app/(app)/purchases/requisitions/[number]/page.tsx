@@ -10,7 +10,6 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpPageHeader } from "@/components/erp/page-header";
 import { RequisitionRowActions } from "@/components/erp/requisition-row-actions";
-import { PrintDocLink } from "@/components/erp/print/print-doc-link";
 import { docNumberParam } from "@/lib/erp/doc-route";
 import { PaginatedTableRows } from "@/components/erp/paginated-table-rows";
 
@@ -37,7 +36,7 @@ export default async function RequisitionDetailPage({ params }: { params: Promis
     return (
       <div className="space-y-6">
         <ErpPageHeader icon="ClipboardList" title={fill(t("طلب مواد {0}"), [mr.number])} subtitle={`${mr.requester ?? "—"} · ${dt(mr.date)}`} backHref="/purchases/requisitions"
-          action={<div className="flex gap-2"><PrintDocLink href={`/purchases/requisitions/${encodeURIComponent(mr.number)}/print`} /><RequisitionRowActions id={mr.id} number={mr.number} status={mr.status} canManage={can("purchases.create")} canCancel={can("purchases.confirm")} /></div>} />
+          action={<RequisitionRowActions id={mr.id} number={mr.number} status={mr.status} canManage={can("purchases.create")} canCancel={can("purchases.confirm")} printHref={`/purchases/requisitions/${encodeURIComponent(mr.number)}/print`} />} />
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle>{t("البنود المطلوبة")}</CardTitle>

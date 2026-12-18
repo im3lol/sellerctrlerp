@@ -1,8 +1,7 @@
 "use client";
 
-import { useTransition } from "react";
+import { useTransition, type ReactNode } from "react";
 import { useT } from "@/lib/i18n/client";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/i18n/toast";
 import {
@@ -14,17 +13,25 @@ import {
 import { fulfillOrderAction } from "@/app/actions/erp/fulfillment";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/icon";
-import {
-  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
 import { confirm, doneAsQuestion } from "@/components/erp/confirm";
 import { confirmPurge } from "@/components/erp/purge-confirm";
+import { DocumentActions, type DocAction } from "@/components/erp/document-actions";
+import { useOrderChainCancel } from "@/components/erp/use-order-chain-cancel";
 
+/** Statuses where something already hangs off the order, so «cancel the whole chain» applies. */
+const CHAIN_STATUSES = new Set(["PARTIALLY_DELIVERED", "PARTIALLY_RECEIVED", "DELIVERED", "RECEIVED", "INVOICED", "CLOSED"]);
+
+/**
+ * A sales/purchase order's header actions: the next workflow step as a visible button,
+ * everything else (print included) in the «إجراءات» menu.
+ */
 export function OrderRowActions({
   orderId,
   type,
   status,
   canManage,
+  canChain = false,
+  printHref,
   poNeedsApproval,
   poApproved,
 }: {
@@ -32,13 +39,17 @@ export function OrderRowActions({
   type: "sales" | "purchase";
   status: string;
   canManage: boolean;
+  /** sales.confirm / purchases.confirm — may undo the whole chain behind the order. */
+  canChain?: boolean;
+  printHref?: string;
   poNeedsApproval?: boolean;
   poApproved?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
-  if (!canManage || status === "INVOICED") return null;
+  const chain = useOrderChainCancel(orderId, type);
+  const busy = pending || chain.pending;
 
   const isSales = type === "sales";
   const invoiceDest = isSales ? "/sales/invoices" : "/purchases/invoices";
@@ -66,11 +77,6 @@ export function OrderRowActions({
         else toast.error(r.error ?? t("تعذّر التنفيذ"));
       });
     })();
-  const closeItem = (
-    <DropdownMenuItem onClick={closeOrder}>
-      <Icon name="Lock" className="size-4" />{t("إغلاق الأمر")}
-    </DropdownMenuItem>
-  );
 
   /**
    * Confirming a sales order can bounce off the customer's credit limit. When the caller
@@ -102,123 +108,65 @@ ${t("التأكيد هيتسجّل في سجل المراجعة كتجاوز ب�
       });
     })();
 
-  // CLOSED: stopped by hand; reopening brings back the status its lines say.
-  if (status === "CLOSED") {
-    return (
-      <Button size="sm" variant="outline" disabled={pending}
-        onClick={() => run(() => isSales ? reopenSalesOrderAction(orderId) : reopenPurchaseOrderAction(orderId), "تم إعادة فتح الأمر")}>
-        <Icon name="LockOpen" className="size-4" />{t("إعادة فتح الأمر")}
-      </Button>
-    );
-  }
+  let primary: ReactNode;
+  const items: DocAction[] = [];
 
-  // CANCELLED: can be deleted if it isn't linked to any receipt/delivery.
-  if (status === "CANCELLED") {
-    return (
-      <Button size="sm" variant="ghost" disabled={pending}
-        onClick={() => run(() => isSales ? deleteSalesOrderAction(orderId) : deletePurchaseOrderAction(orderId), "تم حذف الأمر", isSales ? "/sales/orders" : "/purchases/orders", isSales ? t("أمر البيع") : t("أمر الشراء"))}>
-        <Icon name="Trash2" className="size-4 text-destructive" />{t("حذف")}
-      </Button>
-    );
-  }
-
-  // DRAFT: confirm or cancel (delete the draft) — no stock/GL yet. A purchase
-  // order above the approval threshold must be approved before it can be confirmed.
-  if (status === "DRAFT") {
-    const needApprove = type === "purchase" && poNeedsApproval && !poApproved;
-    return (
-      <div className="flex flex-wrap gap-1">
-        {needApprove ? (
-          <Button size="sm" disabled={pending}
-            onClick={() => run(() => approvePurchaseOrderAction(orderId), "تم اعتماد الأمر")}>
-            <Icon name="ShieldCheck" className="size-4" />{t("اعتماد")}
-          </Button>
-        ) : (
-          <Button size="sm" disabled={pending}
-            onClick={() => (isSales ? confirmSales() : run(() => confirmPurchaseOrderAction(orderId), "تم تأكيد الأمر"))}>
-            <Icon name="Check" className="size-4" />{t("تأكيد")}
-          </Button>
-        )}
-        {/* Drafts are freely editable (no stock/GL yet). */}
-        <Button asChild size="sm" variant="outline" disabled={pending}>
-          <Link href={`/${isSales ? "sales" : "purchases"}/orders/${orderId}/edit`}><Icon name="Pencil" className="size-4" />{t("تعديل")}</Link>
+  if (canManage) {
+    if (status === "CLOSED") {
+      items.push({ label: "إعادة فتح الأمر", icon: "LockOpen", disabled: busy,
+        onSelect: () => run(() => isSales ? reopenSalesOrderAction(orderId) : reopenPurchaseOrderAction(orderId), "تم إعادة فتح الأمر") });
+    } else if (status === "CANCELLED") {
+      // Can be deleted if it isn't linked to any receipt/delivery.
+      items.push({ label: "حذف", icon: "Trash2", danger: true, disabled: busy,
+        onSelect: () => run(() => isSales ? deleteSalesOrderAction(orderId) : deletePurchaseOrderAction(orderId), "تم حذف الأمر", isSales ? "/sales/orders" : "/purchases/orders", isSales ? t("أمر البيع") : t("أمر الشراء")) });
+    } else if (status === "DRAFT") {
+      // No stock/GL yet. A purchase order above the approval threshold must be approved first.
+      const needApprove = type === "purchase" && poNeedsApproval && !poApproved;
+      primary = needApprove ? (
+        <Button size="sm" disabled={busy} onClick={() => run(() => approvePurchaseOrderAction(orderId), "تم اعتماد الأمر")}>
+          <Icon name="ShieldCheck" className="size-4" />{t("اعتماد")}
         </Button>
-        <Button size="sm" variant="ghost" disabled={pending}
-          onClick={() => run(() => isSales ? deleteSalesOrderAction(orderId) : deletePurchaseOrderAction(orderId), "تم حذف المسودة")}>
-          <Icon name="X" className="size-4 text-destructive" />{t("إلغاء")}
+      ) : (
+        <Button size="sm" disabled={busy}
+          onClick={() => (isSales ? confirmSales() : run(() => confirmPurchaseOrderAction(orderId), "تم تأكيد الأمر"))}>
+          <Icon name="Check" className="size-4" />{t("تأكيد")}
         </Button>
-      </div>
-    );
-  }
-
-  // Partially executed: continue fulfilling (rest stays as backorder).
-  if (status === "PARTIALLY_DELIVERED" || status === "PARTIALLY_RECEIVED") {
-    return (
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" disabled={pending} onClick={() => router.push(fulfillPath)}>
+      );
+      items.push({ label: "تعديل", icon: "Pencil", href: `/${isSales ? "sales" : "purchases"}/orders/${orderId}/edit` });
+      items.push({ label: "حذف المسودة", icon: "Trash2", danger: true, disabled: busy,
+        onSelect: () => run(() => isSales ? deleteSalesOrderAction(orderId) : deletePurchaseOrderAction(orderId), "تم حذف المسودة") });
+    } else if (status === "PARTIALLY_DELIVERED" || status === "PARTIALLY_RECEIVED") {
+      primary = (
+        <Button size="sm" disabled={busy} onClick={() => router.push(fulfillPath)}>
           <Icon name={isSales ? "Truck" : "PackageCheck"} className="size-4" />{isSales ? t("متابعة التسليم") : t("متابعة الاستلام")}
         </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="sm" variant="outline" disabled={pending}>
-              {t("إجراءات")}<Icon name="ChevronDown" className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">{closeItem}</DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    );
+      );
+      items.push({ label: "إغلاق الأمر", icon: "Lock", disabled: busy, onSelect: closeOrder });
+    } else if (status === "CONFIRMED") {
+      primary = (
+        <Button size="sm" disabled={busy} onClick={() => router.push(fulfillPath)}>
+          <Icon name={isSales ? "Truck" : "PackageCheck"} className="size-4" />{isSales ? t("إنشاء إذن صرف") : t("إنشاء إذن استلام")}
+        </Button>
+      );
+      if (isSales) {
+        items.push({ label: "الدورة الكاملة (صرف + فاتورة)", icon: "Zap", disabled: busy,
+          onSelect: () => run(() => fulfillOrderAction(orderId), "تم تنفيذ الدورة: إذن صرف + فاتورة مُرحّلة") });
+        // Purchases have ONE cycle (أمر ← إذن استلام ← فاتورة) — the direct-to-invoice
+        // shortcut is sales-only, where no goods-receipt step exists.
+        items.push({ label: "إنشاء فاتورة بيع", icon: "FileText", disabled: busy,
+          onSelect: () => run(() => convertSalesOrderToInvoiceAction(orderId), "تم التحويل إلى فاتورة (مسودة)", invoiceDest) });
+      }
+      items.push({ label: "إعادة فتح كمسودة", icon: "Undo2", disabled: busy,
+        onSelect: () => run(() => isSales ? revertSalesOrderToDraftAction(orderId) : revertPurchaseOrderToDraftAction(orderId), "تم إعادة فتح الأمر كمسودة") });
+      items.push({ label: "إغلاق الأمر", icon: "Lock", disabled: busy, onSelect: closeOrder });
+      items.push({ label: "إلغاء الأمر", icon: "X", danger: true, disabled: busy,
+        onSelect: () => run(() => isSales ? cancelSalesOrderAction(orderId) : cancelPurchaseOrderAction(orderId), "تم إلغاء الأمر") });
+    }
   }
 
-  // Fully delivered/received but not invoiced — bill from the delivery/receipt.
-  if (status === "DELIVERED" || status === "RECEIVED") return null;
+  if (canChain && CHAIN_STATUSES.has(status)) {
+    items.push({ label: "إلغاء السلسلة كلها", icon: "Undo2", danger: true, disabled: busy, onSelect: chain.run });
+  }
 
-  // CONFIRMED: the next step (create the delivery/receipt) is a visible primary button;
-  // the rest — shortcuts, reopen, cancel — sit in the actions menu.
-  const fulfillLabel = isSales ? t("إنشاء إذن صرف") : t("إنشاء إذن استلام");
-  const fulfillIcon = isSales ? "Truck" : "PackageCheck";
-  return (
-    <div className="flex flex-wrap gap-2">
-      <Button size="sm" disabled={pending} onClick={() => router.push(fulfillPath)}>
-        <Icon name={fulfillIcon} className="size-4" />{fulfillLabel}
-      </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="outline" disabled={pending}>
-            {t("إجراءات")}<Icon name="ChevronDown" className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          {isSales && (
-            <>
-              <DropdownMenuItem className="font-medium text-emerald-700 focus:text-emerald-700"
-                onClick={() => run(() => fulfillOrderAction(orderId), "تم تنفيذ الدورة: إذن صرف + فاتورة مُرحّلة")}>
-                <Icon name="Zap" className="size-4" />{t("الدورة الكاملة (صرف + فاتورة)")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-            </>
-          )}
-          {/* Purchases have ONE cycle (أمر ← إذن استلام ← فاتورة) — the direct-to-invoice
-              shortcut is sales-only, where no goods-receipt step exists. */}
-          {isSales && (
-            <DropdownMenuItem
-              onClick={() => run(() => convertSalesOrderToInvoiceAction(orderId), "تم التحويل إلى فاتورة (مسودة)", invoiceDest)}>
-              <Icon name="FileText" className="size-4" />{t("إنشاء فاتورة بيع")}
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem
-            onClick={() => run(() => isSales ? revertSalesOrderToDraftAction(orderId) : revertPurchaseOrderToDraftAction(orderId), "تم إعادة فتح الأمر كمسودة")}>
-            <Icon name="Undo2" className="size-4" />{t("إعادة فتح كمسودة")}
-          </DropdownMenuItem>
-          {closeItem}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            className="text-destructive focus:text-destructive"
-            onClick={() => run(() => isSales ? cancelSalesOrderAction(orderId) : cancelPurchaseOrderAction(orderId), "تم إلغاء الأمر")}>
-            <Icon name="X" className="size-4" />{t("إلغاء الأمر")}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
-  );
+  return <DocumentActions primary={primary} printHref={printHref} items={items} />;
 }

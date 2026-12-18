@@ -47,7 +47,8 @@ export default async function ExpensePage({ params }: { params: Promise<{ number
     return (
       <div className="space-y-6">
         <ErpPageHeader icon="Wallet" title={`${t("مصروف")} ${e.number}`} backHref="/accounting/expenses"
-          subtitle={posted ? t("مرحّل") : e.status === "CANCELLED" ? t("ملغي") : t("مسودة")} />
+          subtitle={posted ? t("مرحّل") : e.status === "CANCELLED" ? t("ملغي") : t("مسودة")}
+          action={<ExpenseRowActions id={e.id} number={e.number} status={e.status} canManage={can("accounting.create")} canCancel={can("accounting.post")} afterDelete="/accounting/expenses" header />} />
         <Card>
           <CardContent className="grid gap-4 pt-6 sm:grid-cols-2 lg:grid-cols-3">
             {field("الحالة", <Badge variant={posted ? "default" : e.status === "CANCELLED" ? "destructive" : "secondary"}>{posted ? t("مرحّل") : e.status === "CANCELLED" ? t("ملغي") : t("مسودة")}</Badge>)}
@@ -64,7 +65,6 @@ export default async function ExpensePage({ params }: { params: Promise<{ number
             {e.notes && <div className="sm:col-span-2 lg:col-span-3">{field("ملاحظات", e.notes)}</div>}
           </CardContent>
         </Card>
-        {e.status !== "CANCELLED" && <ExpenseRowActions id={e.id} number={e.number} status={e.status} canManage={can("accounting.create")} canCancel={can("accounting.post")} afterDelete="/accounting/expenses" />}
       </div>
     );
   });

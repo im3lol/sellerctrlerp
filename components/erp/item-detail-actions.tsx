@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { itemHref } from "@/lib/erp/item-href";
 import { useT } from "@/lib/i18n/client";
 import { fill } from "@/lib/i18n";
@@ -9,14 +8,13 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/i18n/toast";
 import { deleteItemAction } from "@/app/actions/erp/items";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/icon";
+import { DocumentActions, type DocAction } from "@/components/erp/document-actions";
+import { type PrintCode } from "@/lib/erp/print-codes";
 
-export function ItemDetailActions({ itemId, itemCode, canEdit, canDelete }: { itemId: string; itemCode: string; canEdit: boolean; canDelete: boolean }) {
+export function ItemDetailActions({ itemId, itemCode, itemName, codes, canEdit, canDelete }: { itemId: string; itemCode: string; itemName: string; codes: PrintCode[]; canEdit: boolean; canDelete: boolean }) {
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
-  if (!canEdit && !canDelete) return null;
 
   const del = async () => {
     const go = await confirm({ danger: true, title: fill(t("حذف الصنف {0}؟"), [itemCode]), description: t("الحذف نهائي ولا يمكن التراجع عنه."), confirmText: t("احذف") });
@@ -28,10 +26,12 @@ export function ItemDetailActions({ itemId, itemCode, canEdit, canDelete }: { it
     });
   };
 
+  const items: DocAction[] = [];
+  if (canEdit) items.push({ label: "تعديل", icon: "Pencil", href: itemHref(itemCode, "/edit") });
+  if (canDelete) items.push({ label: "حذف الصنف", icon: "Trash2", danger: true, disabled: pending, onSelect: () => void del() });
+
   return (
-    <div className="flex gap-2">
-      {canEdit && <Button asChild variant="outline" size="sm"><Link href={itemHref(itemCode, "/edit")}><Icon name="Pencil" className="size-4" />{t("تعديل")}</Link></Button>}
-      {canDelete && <Button variant="ghost" size="sm" disabled={pending} onClick={del}><Icon name="Trash2" className="size-4 text-destructive" />{t("حذف")}</Button>}
-    </div>
+    <DocumentActions items={items}
+      barcode={codes.length ? { docTitle: itemName, rows: [{ itemName, qty: 1, codes }] } : undefined} />
   );
 }

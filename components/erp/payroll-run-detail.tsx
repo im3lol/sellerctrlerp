@@ -4,9 +4,11 @@ import { useState, useTransition } from "react";
 import { useT } from "@/lib/i18n/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle, RotateCcw, ExternalLink, Printer } from "lucide-react";
+import { CheckCircle, ExternalLink, Printer } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DocumentActions, type DocAction } from "@/components/erp/document-actions";
+import { toast } from "@/lib/i18n/toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -94,20 +96,7 @@ function ReverseDialog({ runId, onClose }: { runId: string; onClose: () => void 
 }
 
 export function PayrollRunDetail({ run, lines }: { run: Run; lines: Line[] }) {
-  const router = useRouter();
   const t = useT();
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string>();
-  const [showReverse, setShowReverse] = useState(false);
-
-  function confirmRun() {
-    setError(undefined);
-    startTransition(async () => {
-      const res = await confirmPayrollRunAction(run.id);
-      if (res.error) { setError(res.error ? t(res.error) : res.error); return; }
-      router.refresh();
-    });
-  }
 
   return (
     <div className="space-y-6">
@@ -127,23 +116,7 @@ export function PayrollRunDetail({ run, lines }: { run: Run; lines: Line[] }) {
               </Link>
             )}
           </div>
-
-          <div className="flex gap-2">
-            {run.status === "DRAFT" && (
-              <Button size="sm" onClick={confirmRun} disabled={pending}>
-                <CheckCircle className="me-1.5 h-4 w-4" />
-                {pending ? t("جارٍ الترحيل…") : t("ترحيل وتسجيل القيد")}
-              </Button>
-            )}
-            {run.status === "POSTED" && (
-              <Button size="sm" variant="outline" onClick={() => setShowReverse(true)}>
-                <RotateCcw className="me-1.5 h-4 w-4" /> {t("عكس")}
-              </Button>
-            )}
-          </div>
         </div>
-
-        {error && <p className="mt-3 text-sm text-destructive">{t(error)}</p>}
 
         {/* Totals */}
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -218,11 +191,44 @@ export function PayrollRunDetail({ run, lines }: { run: Run; lines: Line[] }) {
         </table>
       </div>
 
-      <Dialog open={showReverse} onOpenChange={setShowReverse}>
-        {showReverse && (
-          <ReverseDialog runId={run.id} onClose={() => setShowReverse(false)} />
-        )}
-      </Dialog>
     </div>
+  );
+}
+
+/** The payroll run's header: post (the next step) as a button; print and reverse in «إجراءات». */
+export function PayrollRunActions({ runId, status, printHref }: { runId: string; status: string; printHref: string }) {
+  const router = useRouter();
+  const t = useT();
+  const [pending, startTransition] = useTransition();
+  const [showReverse, setShowReverse] = useState(false);
+
+  function confirmRun() {
+    startTransition(async () => {
+      const res = await confirmPayrollRunAction(runId);
+      if (res.error) { toast.error(t(res.error)); return; }
+      router.refresh();
+    });
+  }
+
+  const items: DocAction[] = status === "POSTED"
+    ? [{ label: "عكس", icon: "Undo2", danger: true, onSelect: () => setShowReverse(true) }]
+    : [];
+
+  return (
+    <DocumentActions
+      printHref={printHref}
+      primary={status === "DRAFT" ? (
+        <Button size="sm" onClick={confirmRun} disabled={pending}>
+          <CheckCircle className="me-1.5 h-4 w-4" />
+          {pending ? t("جارٍ الترحيل…") : t("ترحيل وتسجيل القيد")}
+        </Button>
+      ) : undefined}
+      items={items}
+      extra={
+        <Dialog open={showReverse} onOpenChange={setShowReverse}>
+          {showReverse && <ReverseDialog runId={runId} onClose={() => setShowReverse(false)} />}
+        </Dialog>
+      }
+    />
   );
 }

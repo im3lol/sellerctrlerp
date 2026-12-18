@@ -15,9 +15,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { ErpPageHeader } from "@/components/erp/page-header";
 import { ItemThumb } from "@/components/erp/item-thumb";
 import { PaginatedTableRows } from "@/components/erp/paginated-table-rows";
-import { PrintDocLink } from "@/components/erp/print/print-doc-link";
 import { OrderRowActions } from "@/components/erp/order-row-actions";
-import { SalesOrderChainCancel } from "@/components/erp/sales-order-chain-cancel";
 import { Field, LinkedDocsCard, UUID_RE, type DocLink } from "@/components/erp/document-detail";
 import { DocChatter } from "@/components/erp/doc-chatter";
 import { getDocumentAudit } from "@/lib/erp/audit";
@@ -101,9 +99,7 @@ export default async function PurchaseOrderDetailPage({ params }: { params: Prom
           backHref="/purchases/orders"
           action={
             <div className="flex gap-2">
-              <OrderRowActions orderId={po.id} type="purchase" status={po.status} canManage={canManage} poNeedsApproval={poNeedsApproval} poApproved={!!po.approvedAt} />
-              {po.status !== "DRAFT" && po.status !== "CANCELLED" && can("purchases.confirm") && <SalesOrderChainCancel orderId={po.id} type="purchase" />}
-              <PrintDocLink href={`/purchases/orders/${encodeURIComponent(po.number)}/print`} />
+              <OrderRowActions orderId={po.id} type="purchase" status={po.status} canManage={canManage} poNeedsApproval={poNeedsApproval} poApproved={!!po.approvedAt} canChain={can("purchases.confirm")} printHref={`/purchases/orders/${encodeURIComponent(po.number)}/print`} />
             </div>
           }
         />
