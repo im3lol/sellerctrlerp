@@ -51,7 +51,7 @@ export function ConfirmHost() {
       <AlertDialogContent size="sm">
         <AlertDialogHeader>
           <AlertDialogTitle>{o.title ?? t("تأكيد الإجراء")}</AlertDialogTitle>
-          <AlertDialogDescription>{o.description ?? t("هل تريد تنفيذ هذا الأمر؟")}</AlertDialogDescription>
+          <AlertDialogDescription className="whitespace-pre-line">{o.description ?? t("هل تريد تنفيذ هذا الأمر؟")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel onClick={() => settle(false)}>{o.cancelText ?? t("إلغاء")}</AlertDialogCancel>
