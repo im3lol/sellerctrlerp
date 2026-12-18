@@ -47,10 +47,10 @@ export default async function ExpensePage({ params }: { params: Promise<{ number
     return (
       <div className="space-y-6">
         <ErpPageHeader icon="Wallet" title={`${t("مصروف")} ${e.number}`} backHref="/accounting/expenses"
-          subtitle={posted ? t("مرحّل") : t("مسودة")} />
+          subtitle={posted ? t("مرحّل") : e.status === "CANCELLED" ? t("ملغي") : t("مسودة")} />
         <Card>
           <CardContent className="grid gap-4 pt-6 sm:grid-cols-2 lg:grid-cols-3">
-            {field("الحالة", <Badge variant={posted ? "default" : "secondary"}>{posted ? t("مرحّل") : t("مسودة")}</Badge>)}
+            {field("الحالة", <Badge variant={posted ? "default" : e.status === "CANCELLED" ? "destructive" : "secondary"}>{posted ? t("مرحّل") : e.status === "CANCELLED" ? t("ملغي") : t("مسودة")}</Badge>)}
             {field("التاريخ", formatErpDate(e.date, "en-GB", { year: "numeric", month: "2-digit", day: "2-digit" }))}
             {field("المبلغ", Number(e.amount ?? 0).toLocaleString("ar-EG-u-nu-latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
             {field("البند", e.category ? `${e.categoryCode} — ${t(e.category)}` : null)}
@@ -64,7 +64,7 @@ export default async function ExpensePage({ params }: { params: Promise<{ number
             {e.notes && <div className="sm:col-span-2 lg:col-span-3">{field("ملاحظات", e.notes)}</div>}
           </CardContent>
         </Card>
-        {!posted && <ExpenseRowActions id={e.id} number={e.number} status={e.status} canManage={can("accounting.create")} afterDelete="/accounting/expenses" />}
+        {e.status !== "CANCELLED" && <ExpenseRowActions id={e.id} number={e.number} status={e.status} canManage={can("accounting.create")} canCancel={can("accounting.post")} afterDelete="/accounting/expenses" />}
       </div>
     );
   });

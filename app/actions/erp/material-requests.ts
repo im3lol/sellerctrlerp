@@ -114,6 +114,31 @@ export async function approveMaterialRequestAction(id: string): Promise<ActionSt
   });
 }
 
+/**
+ * Cancel an APPROVED requisition that won't be ordered — kept (not deleted) so the
+ * approval trail survives. Once it raised a purchase order, cancel that order instead.
+ */
+export async function cancelMaterialRequestAction(id: string): Promise<ActionState> {
+  const auth = await authorizeErp("purchases.confirm");
+  if ("error" in auth) return auth;
+  return withOrgScope(auth.orgId, false, async () => {
+    const [mr] = await db.select({ status: materialRequests.status, number: materialRequests.number }).from(materialRequests)
+      .where(and(eq(materialRequests.id, id), eq(materialRequests.organizationId, auth.orgId))).limit(1);
+    if (!mr) return { error: "الطلب غير موجود" };
+    if (mr.status === "DRAFT") return { error: "المسودة تُحذف مباشرة — لا تحتاج إلغاء" };
+    if (mr.status === "CANCELLED") return { error: "الطلب ملغي بالفعل" };
+    if (mr.status === "ORDERED") return { error: "الطلب اتحوّل لأمر شراء — ألغِ أمر الشراء بدلاً منه" };
+    const done = await db.update(materialRequests).set({ status: "CANCELLED", updatedAt: new Date() })
+      .where(and(eq(materialRequests.id, id), eq(materialRequests.organizationId, auth.orgId), eq(materialRequests.status, "APPROVED")))
+      .returning({ id: materialRequests.id });
+    if (!done.length) return { error: "تغيّرت حالة الطلب — حدّث الصفحة" };
+    await tryRecordAudit({ orgId: auth.orgId, userId: auth.userId, action: "CANCEL", entityType: "MATERIAL_REQUEST", entityId: id, entityNumber: mr.number, summary: `إلغاء طلب شراء داخلي ${mr.number}` });
+    revalidatePath("/purchases/requisitions");
+    revalidatePath(`/purchases/requisitions/${mr.number}`);
+    return { ok: true };
+  });
+}
+
 /** Delete a DRAFT requisition. */
 export async function deleteMaterialRequestAction(id: string): Promise<ActionState> {
   const auth = await authorizeErp("purchases.create");
@@ -122,7 +147,7 @@ export async function deleteMaterialRequestAction(id: string): Promise<ActionSta
     const [mr] = await db.select({ status: materialRequests.status }).from(materialRequests)
       .where(and(eq(materialRequests.id, id), eq(materialRequests.organizationId, auth.orgId))).limit(1);
     if (!mr) return { error: "الطلب غير موجود" };
-    if (mr.status === "APPROVED") return { error: "لا يمكن حذف طلب معتمد" };
+    if (mr.status === "APPROVED" || mr.status === "ORDERED") return { error: "لا يمكن حذف طلب معتمد" };
     const gone = await db.delete(materialRequests)
       .where(and(eq(materialRequests.id, id), eq(materialRequests.organizationId, auth.orgId), eq(materialRequests.status, mr.status)))
       .returning({ id: materialRequests.id });

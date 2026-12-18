@@ -15,6 +15,7 @@ import { authorizeErp, type ActionState } from "@/lib/erp/action-auth";
 import { resolveAccountIds } from "@/lib/erp/accounting-config";
 import { postEntry, reverseEntry } from "@/lib/erp/posting";
 import { deliveryDependents, dependentsList } from "@/lib/erp/doc-dependents";
+import { movementBatches, putBackOutbound } from "@/lib/erp/stock-reversal";
 import { postStockMovement } from "@/lib/erp/inventory";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -347,16 +348,17 @@ export async function cancelDeliveryAction(deliveryId: string): Promise<ActionSt
         if (locked.invId) throw new Error("إذن الصرف مفوتر — ألغِ الفاتورة أولاً");
 
         // Put the goods back into the exact lots they were taken from, at their own cost.
-        const moves = await tx.select({ id: stockMovements.id, itemId: stockMovements.itemId, quantity: stockMovements.quantity, unitCost: stockMovements.unitCost, warehouseId: stockMovements.warehouseId })
+        // At the value they left with, so the reversed COGS entry matches the stock exactly.
+        const moves = await tx.select({ id: stockMovements.id, itemId: stockMovements.itemId, quantity: stockMovements.quantity, unitCost: stockMovements.unitCost, totalCost: stockMovements.totalCost, warehouseId: stockMovements.warehouseId })
           .from(stockMovements)
           .where(and(eq(stockMovements.organizationId, auth.orgId), eq(stockMovements.referenceType, "DELIVERY"), eq(stockMovements.referenceId, dn.id)));
         for (const m of moves) {
-          const smb = await tx.select({ batchId: stockMovementBatches.batchId, quantity: stockMovementBatches.quantity })
-            .from(stockMovementBatches).where(eq(stockMovementBatches.movementId, m.id));
-          await postStockMovement(tx, {
-            orgId: auth.orgId, itemId: m.itemId, warehouseId: m.warehouseId, type: "IN",
-            quantity: Number(m.quantity), unitCost: Number(m.unitCost), date: d,
-            allocations: smb.map((s) => ({ batchId: s.batchId, quantity: Math.abs(Number(s.quantity)) })),
+          const smb = await movementBatches(tx, [m.id]);
+          await putBackOutbound(tx, {
+            orgId: auth.orgId, itemId: m.itemId, warehouseId: m.warehouseId,
+            quantity: Number(m.quantity), unitCost: Number(m.unitCost),
+            pinned: smb.map((s) => ({ batchId: s.batchId, quantity: Math.abs(s.quantity) })),
+            originalValue: Number(m.totalCost), date: d,
             referenceType: "DELIVERY_REVERSE", referenceId: dn.id, reason: `إلغاء إذن صرف ${dn.number}`,
           });
         }

@@ -48,7 +48,7 @@ export default async function ExpenseClaimDetailPage({ params }: { params: Promi
         <ApprovalBanner approval={approval} canDecide={can("approvals.decide")} currentUserId={me.id}
           isAdmin={role === "admin" || role === "super_admin"} />
         <Card>
-          <CardHeader className="flex-row items-center justify-between"><CardTitle>{t("بنود المصروف")}</CardTitle><Badge variant={claim.status === "APPROVED" ? "default" : "secondary"}>{claim.status === "APPROVED" ? t("معتمد") : t("مسودة")}</Badge></CardHeader>
+          <CardHeader className="flex-row items-center justify-between"><CardTitle>{t("بنود المصروف")}</CardTitle><Badge variant={claim.status === "APPROVED" ? "default" : claim.status === "CANCELLED" ? "destructive" : "secondary"}>{claim.status === "APPROVED" ? t("معتمد") : claim.status === "CANCELLED" ? t("ملغي") : t("مسودة")}</Badge></CardHeader>
           <CardContent>
             <Table>
               <TableHeader><TableRow><TableHead className="text-start">{t("البند")}</TableHead><TableHead className="text-start">{t("وصف")}</TableHead><TableHead className="text-end">{t("المبلغ")}</TableHead></TableRow></TableHeader>

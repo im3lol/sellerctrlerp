@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { journalEntries, journalEntryLines, fiscalPeriods, accountingJournals, accounts, organizations } from "@/db/schema";
 import { nextDocumentNumber } from "@/lib/erp/sequence";
@@ -82,6 +82,44 @@ async function ensurePeriod(tx: Tx, orgId: string, date: Date, allowSoftClosed =
   if (!now) throw new Error("تعذّر تحديد الفترة المالية");
   if (blocked(now.status)) throw new Error("الفترة المالية مقفلة أو مجمّدة — لا يمكن الترحيل فيها");
   return now.id;
+}
+
+/**
+ * The date a cancellation books its reversal on: the ORIGINAL document's date while its
+ * fiscal period is still open (so the period's reports show the document as never having
+ * happened), otherwise today — a closed/frozen period can't be written into, so the undo
+ * lands in the current period instead (how Odoo/SAP cancel across a closed period).
+ */
+export async function cancellationDate(tx: Tx, orgId: string, docDate: Date | string): Promise<Date> {
+  const d = new Date(docDate);
+  const [p] = await tx.select({ status: fiscalPeriods.status }).from(fiscalPeriods)
+    .where(and(eq(fiscalPeriods.organizationId, orgId), lte(fiscalPeriods.startDate, d), gte(fiscalPeriods.endDate, d)))
+    .limit(1);
+  return p && (p.status === "CLOSED" || p.status === "SOFT_CLOSED") ? new Date() : d;
+}
+
+/** Reverse every live (POSTED, not yet reversed) entry a document posted under these source types. */
+export async function reverseDocumentEntries(
+  tx: Tx,
+  input: { orgId: string; sourceTypes: string[]; sourceId: string; date: Date; userId?: string | null; reason: string },
+): Promise<number> {
+  const entries = await tx.select({ id: journalEntries.id }).from(journalEntries)
+    .where(and(
+      eq(journalEntries.organizationId, input.orgId),
+      inArray(journalEntries.sourceType, input.sourceTypes),
+      eq(journalEntries.sourceId, input.sourceId),
+      eq(journalEntries.status, "POSTED"),
+      isNull(journalEntries.reversedById),
+    ));
+  if (entries.length) {
+    // A cleared bank line is a fact on a bank statement — undo the match first, or the
+    // reconciliation would silently stop balancing.
+    const [cleared] = await tx.select({ id: journalEntryLines.id }).from(journalEntryLines)
+      .where(and(inArray(journalEntryLines.journalEntryId, entries.map((e) => e.id)), eq(journalEntryLines.reconciled, true))).limit(1);
+    if (cleared) throw new Error("القيد مُطابق في تسوية بنكية — ألغِ المطابقة أولاً ثم ألغِ المستند");
+  }
+  for (const e of entries) await reverseEntry(tx, { orgId: input.orgId, entryId: e.id, date: input.date, userId: input.userId, reason: input.reason });
+  return entries.length;
 }
 
 /** Next general journal-entry number JV-YYYY-NNNN for the org (atomic). */

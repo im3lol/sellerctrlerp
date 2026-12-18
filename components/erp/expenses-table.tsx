@@ -69,8 +69,8 @@ export function ExpensesTable({ rows, canPost, canCreate, total, filter }: { row
               <TableCell>{r.payee ?? "—"}</TableCell>
               <TableCell>{r.paidFrom ?? "—"}</TableCell>
               <TableCell>{fmt(r.amount)}</TableCell>
-              <TableCell><Badge variant={r.status === "POSTED" ? "default" : "secondary"}>{r.status === "POSTED" ? t("مرحّل") : t("مسودة")}</Badge></TableCell>
-              {showSelect && <TableCell><ExpenseRowActions id={r.id} number={r.number} status={r.status} canManage /></TableCell>}
+              <TableCell><Badge variant={r.status === "POSTED" ? "default" : r.status === "CANCELLED" ? "destructive" : "secondary"}>{r.status === "POSTED" ? t("مرحّل") : r.status === "CANCELLED" ? t("ملغي") : t("مسودة")}</Badge></TableCell>
+              {showSelect && <TableCell><ExpenseRowActions id={r.id} number={r.number} status={r.status} canManage={canCreate || canPost} canCancel={canPost} /></TableCell>}
             </TableRow>
           ))}
         </TableBody>

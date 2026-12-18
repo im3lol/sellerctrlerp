@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { nextDocumentNumber } from "@/lib/erp/sequence";
 import { expenses, accounts } from "@/db/schema";
 import { authorizeErp, type ActionState } from "@/lib/erp/action-auth";
-import { postEntry } from "@/lib/erp/posting";
+import { postEntry, cancellationDate, reverseDocumentEntries } from "@/lib/erp/posting";
 import { recordAudit, tryRecordAudit } from "@/lib/erp/audit";
 import { approvalGate, cancelApprovals } from "@/lib/erp/approvals";
 import { bulkOp, type BulkOpResult } from "@/lib/erp/bulk-delete";
@@ -149,6 +149,35 @@ export async function confirmExpenseAction(id: string): Promise<ActionState> {
     } catch (err) {
       const msg = err instanceof Error ? err.message : "تعذّر تأكيد المصروف";
       return { error: msg.includes("unique") || msg.includes("23505") ? "المصروف مؤكّد بالفعل" : msg };
+    }
+  });
+}
+
+/** Cancel a POSTED expense: reverse its entry (on the expense's date while that period is open). */
+export async function cancelExpenseAction(id: string): Promise<ActionState> {
+  const auth = await authorizeErp("accounting.post");
+  if ("error" in auth) return auth;
+  return withOrgScope(auth.orgId, false, async () => {
+    const [e] = await db.select().from(expenses)
+      .where(and(eq(expenses.id, id), eq(expenses.organizationId, auth.orgId))).limit(1);
+    if (!e) return { error: "المصروف غير موجود" };
+    if (e.status === "DRAFT") return { error: "المسودة تُحذف مباشرة — لا تحتاج إلغاء" };
+    if (e.status === "CANCELLED") return { error: "المصروف ملغي بالفعل" };
+    const reason = `إلغاء مصروف ${e.number}`;
+    try {
+      await db.transaction(async (tx) => {
+        const [claimed] = await tx.update(expenses).set({ status: "CANCELLED" })
+          .where(and(eq(expenses.id, e.id), eq(expenses.status, "POSTED"))).returning({ id: expenses.id });
+        if (!claimed) throw new Error("المصروف ملغي بالفعل");
+        const d = await cancellationDate(tx, auth.orgId, e.date);
+        await reverseDocumentEntries(tx, { orgId: auth.orgId, sourceTypes: ["EXPENSE"], sourceId: e.id, date: d, userId: auth.userId, reason });
+        await recordAudit(tx, { orgId: auth.orgId, userId: auth.userId, action: "CANCEL", entityType: "EXPENSE", entityId: e.id, entityNumber: e.number, summary: `${reason} وعكس قيده`, metadata: { amount: Number(e.amount) } });
+      });
+      revalidatePath("/accounting/expenses");
+      revalidatePath("/accounting/journal");
+      return { ok: true };
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : "تعذّر إلغاء المصروف" };
     }
   });
 }

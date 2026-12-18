@@ -15,6 +15,7 @@ type Row = { id: string; number: string; date: unknown; status: string; notes: s
 const dt = (d: unknown) => formatErpDate(d as string, "en-GB", { year: "numeric", month: "2-digit", day: "2-digit" });
 const ST: Record<string, { label: string; variant: "default" | "secondary" | "outline" }> = {
   DRAFT: { label: "مسودة", variant: "secondary" }, APPROVED: { label: "معتمد", variant: "default" }, ORDERED: { label: "تم التحويل لأمر شراء", variant: "default" },
+  CANCELLED: { label: "ملغي", variant: "outline" },
 };
 
 export function MaterialRequestsTable({ rows, canApprove, canCreate }: { rows: Row[]; canApprove: boolean; canCreate: boolean }) {
@@ -64,7 +65,7 @@ export function MaterialRequestsTable({ rows, canApprove, canCreate }: { rows: R
                 <TableCell>{r.requester ?? "—"}</TableCell>
                 <TableCell className="tabular-nums">{Number(r.lineCount)}</TableCell>
                 <TableCell><Badge variant={st.variant}>{t(st.label)}</Badge></TableCell>
-                {showSelect && <TableCell><RequisitionRowActions id={r.id} number={r.number} status={r.status} canManage={showSelect} /></TableCell>}
+                {showSelect && <TableCell><RequisitionRowActions id={r.id} number={r.number} status={r.status} canManage={canCreate} canCancel={canApprove} /></TableCell>}
               </TableRow>
             );
           })}

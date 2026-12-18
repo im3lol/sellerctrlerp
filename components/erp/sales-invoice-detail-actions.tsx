@@ -7,7 +7,7 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "@/lib/i18n/toast";
-import { postSalesInvoiceAction, deleteSalesInvoiceAction } from "@/app/actions/erp/sales-invoices";
+import { postSalesInvoiceAction, deleteSalesInvoiceAction, cancelSalesInvoiceAction } from "@/app/actions/erp/sales-invoices";
 import { Button } from "@/components/ui/button";
 import { DocumentActions, type DocAction } from "@/components/erp/document-actions";
 import { Icon } from "@/components/icon";
@@ -68,6 +68,11 @@ export function SalesInvoiceDetailActions({
       onSelect: () => run(() => deleteSalesInvoiceAction(id), "تم حذف المسودة", "/sales/invoices") });
   } else if (status !== "CANCELLED" && canManage) {
     items.push({ label: "مرتجع", icon: "Undo2", href: `/sales/invoices/${encodeURIComponent(number)}/return` });
+  }
+  // Data-entry undo — refuses (naming them) once a receipt, return or settlement touched it.
+  if (status !== "DRAFT" && status !== "CANCELLED" && canPost) {
+    items.push({ label: "إلغاء الفاتورة", icon: "Ban", danger: true, disabled: pending,
+      onSelect: () => run(() => cancelSalesInvoiceAction(id), "تم إلغاء الفاتورة وعكس أثرها") });
   }
 
   // Collecting a payment is the next step on an unpaid posted invoice, so it stays visible.

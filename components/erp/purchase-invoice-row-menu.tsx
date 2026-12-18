@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import { useT } from "@/lib/i18n/client";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/i18n/toast";
-import { postPurchaseInvoiceAction, deletePurchaseInvoiceAction } from "@/app/actions/erp/purchase-invoices";
+import { postPurchaseInvoiceAction, deletePurchaseInvoiceAction, cancelPurchaseInvoiceAction } from "@/app/actions/erp/purchase-invoices";
 import { DocumentActions, type DocAction } from "@/components/erp/document-actions";
 import { confirm, doneAsQuestion } from "@/components/erp/confirm";
 
@@ -38,6 +38,8 @@ export function PurchaseInvoiceRowMenu({ id, number, status, canPost, canManage 
     if (canManage) items.push({ label: "حذف المسودة", icon: "Trash2", danger: true, disabled: pending, onSelect: () => run(() => deletePurchaseInvoiceAction(id), "تم حذف المسودة", "/purchases/invoices") });
   } else if (status !== "CANCELLED" && canManage) {
     items.push({ label: "مرتجع", icon: "Undo2", href: `/purchases/invoices/${encoded}/return` });
+    if (canPost) items.push({ label: "إلغاء الفاتورة", icon: "Ban", danger: true, disabled: pending,
+      onSelect: () => run(() => cancelPurchaseInvoiceAction(id), "تم إلغاء الفاتورة وعكس أثرها") });
   }
 
   return <DocumentActions items={items} compact />;
