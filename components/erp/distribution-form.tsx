@@ -8,9 +8,11 @@ import { useRouter } from "next/navigation";
 import { toast } from "@/lib/i18n/toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/icon";
+import { confirm } from "@/components/erp/confirm";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { createDistributionAction, confirmDistributionAction, deleteDistributionAction } from "@/app/actions/erp/investor-equity";
+import { createDistributionAction, confirmDistributionAction, deleteDistributionAction, cancelDistributionAction } from "@/app/actions/erp/investor-equity";
 
 /** Draft a distribution. Shares are allocated server-side from each investor's net capital. */
 export function DistributionForm({ suggestedProfit }: { suggestedProfit: number }) {
@@ -90,6 +92,18 @@ export function DistributionActions({ id, status }: { id: string; status: string
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
+  if (status === "POSTED") {
+    return (
+      <Button size="sm" variant="outline" className="text-destructive" disabled={pending} onClick={() => void (async () => {
+        if (!(await confirm({ danger: true, title: t("إلغاء التوزيع"), description: t("هيتعكس قيد توزيع الأرباح والمستحق للمستثمرين. لو اتصرف لحد من التوزيع ده، الإلغاء هيترفض."), confirmText: t("إلغاء المستند") }))) return;
+        start(async () => {
+          const res = await cancelDistributionAction(id);
+          if (res.ok) { toast.success("تم إلغاء التوزيع وعكس قيده"); router.refresh(); }
+          else toast.error(res.error ?? t("تعذّر التنفيذ"));
+        });
+      })()}><Icon name="Ban" className="size-4" />{t("إلغاء التوزيع")}</Button>
+    );
+  }
   if (status !== "DRAFT") return null;
 
   return (

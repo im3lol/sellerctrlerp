@@ -3214,6 +3214,8 @@ export const investments = pgTable("investments", {
   type: text("type").notNull().default("cash"), // cash, bank, asset
   accountId: text("account_id"),
   notes: text("notes"),
+  /** POSTED | CANCELLED — a cancelled contribution keeps its row; its entry is reversed. */
+  status: text("status").notNull().default("POSTED"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -3256,6 +3258,8 @@ export const withdrawals = pgTable("withdrawals", {
   type: text("type").notNull().default("profit"), // capital, profit
   accountId: text("account_id"),
   notes: text("notes"),
+  /** POSTED | CANCELLED — a cancelled withdrawal keeps its row; its entry is reversed. */
+  status: text("status").notNull().default("POSTED"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

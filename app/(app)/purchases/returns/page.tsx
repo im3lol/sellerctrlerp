@@ -5,6 +5,7 @@ import { and, count, desc, eq, sql } from "drizzle-orm";
 import { loadErpPage } from "@/lib/erp/org";
 import { db } from "@/lib/db";
 import { purchaseReturns, purchaseInvoices, purchaseReceipts, suppliers } from "@/db/schema";
+import { ReturnRowActions } from "@/components/erp/return-row-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -26,7 +27,8 @@ const STATUS: Record<string, { label: string; variant: "default" | "secondary" |
 
 export default async function PurchaseReturnsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const t = await getT();
-  return loadErpPage("purchases.view", async ({ orgId }) => {
+  return loadErpPage("purchases.view", async ({ orgId, can }) => {
+    const canReverse = can("purchases.confirm");
     const sp = await searchParams;
     const page = Math.max(1, parseInt(one(sp.page) || "1", 10) || 1);
     const where = eq(purchaseReturns.organizationId, orgId);
@@ -88,6 +90,7 @@ export default async function PurchaseReturnsPage({ searchParams }: { searchPara
                         <TableHead className="text-start">{t("المصدر")}</TableHead>
                         <TableHead className="text-start">{t("الحالة")}</TableHead>
                         <TableHead className="text-start">{t("الإجمالي")}</TableHead>
+                        {canReverse && <TableHead className="text-start">{t("إجراءات")}</TableHead>}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -106,6 +109,7 @@ export default async function PurchaseReturnsPage({ searchParams }: { searchPara
                             <TableCell>{source ? <Link href={source.href} className="text-primary hover:underline">{source.number}</Link> : "—"}</TableCell>
                             <TableCell><Badge variant={status.variant}>{t(status.label)}</Badge></TableCell>
                             <TableCell className="tabular-nums">{money(row.total)}</TableCell>
+                            {canReverse && <TableCell><ReturnRowActions returnId={row.id} type="purchase" status={row.status} canManage /></TableCell>}
                           </TableRow>
                         );
                       })}

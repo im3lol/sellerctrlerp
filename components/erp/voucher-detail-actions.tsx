@@ -20,9 +20,11 @@ import { confirmPurge } from "@/components/erp/purge-confirm";
  * (receipt) / purchases.pay (payment) — the same permission the server enforces.
  */
 export function VoucherDetailActions({
-  id, number, type, status, canManage,
+  id, number, type, status, canManage, compact = false,
 }: {
   id: string; number: string; type: "receipt" | "payment"; status: string; canManage: boolean;
+  /** A list row's "⋮" menu: the same actions, confirm included, no header button. */
+  compact?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -43,6 +45,11 @@ export function VoucherDetailActions({
   };
 
   const items: DocAction[] = [{ label: "طباعة", icon: "Printer", href: printHref, newTab: true }];
+  if (compact) {
+    items.unshift({ label: "فتح", icon: "Eye", href: `${listHref}/${encodeURIComponent(number)}` });
+    if (canManage && status === "DRAFT") items.push({ label: "تأكيد", icon: "Check", disabled: pending,
+      onSelect: () => run(() => isReceipt ? confirmReceiptVoucherAction(id) : confirmPaymentVoucherAction(id), "تم تأكيد السند وترحيله", false) });
+  }
   if (canManage && status === "DRAFT") {
     items.push({ label: "حذف المسودة", icon: "Trash2", danger: true, disabled: pending,
       onSelect: () => run(() => isReceipt ? deleteReceiptVoucherAction(id) : deletePaymentVoucherAction(id), "تم حذف المسودة", true, listHref) });
@@ -66,6 +73,7 @@ export function VoucherDetailActions({
       })() });
   }
 
+  if (compact) return <DocumentActions items={items} compact />;
   return (
     <DocumentActions
       primary={canManage && status === "DRAFT" ? (

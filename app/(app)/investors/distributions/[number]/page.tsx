@@ -58,7 +58,7 @@ export default async function DistributionDetailPage({ params }: { params: Promi
         <div className="grid gap-4 sm:grid-cols-3">
           <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("إجمالي الربح الموزَّع")}</div><div className="text-2xl font-bold tabular-nums">{money(header)}</div></CardContent></Card>
           <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("مجموع الحصص")}</div><div className={`text-2xl font-bold tabular-nums ${drift !== 0 ? "text-destructive" : ""}`}>{money(sum)}</div></CardContent></Card>
-          <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("الحالة")}</div><div className="mt-2"><Badge variant={dist.status === "POSTED" ? "default" : "secondary"}>{dist.status === "POSTED" ? t("مُرحّل") : t("مسودة")}</Badge></div></CardContent></Card>
+          <Card><CardContent className="pt-6"><div className="text-sm text-muted-foreground">{t("الحالة")}</div><div className="mt-2"><Badge variant={dist.status === "POSTED" ? "default" : dist.status === "CANCELLED" ? "destructive" : "secondary"}>{dist.status === "POSTED" ? t("مُرحّل") : dist.status === "CANCELLED" ? t("ملغي") : t("مسودة")}</Badge></div></CardContent></Card>
         </div>
 
         {drift !== 0 && (

@@ -14,7 +14,7 @@ import { confirm, doneAsQuestion } from "@/components/erp/confirm";
 import { DocumentActions, type DocAction } from "@/components/erp/document-actions";
 
 /** DRAFT: post / delete. POSTED: cancel (reverses the revaluation + the GL). */
-export function LandedCostDetailActions({ id, number, status, canManage, canPost }: { id: string; number: string; status: string; canManage: boolean; canPost: boolean }) {
+export function LandedCostDetailActions({ id, number, status, canManage, canPost, compact = false }: { id: string; number: string; status: string; canManage: boolean; canPost: boolean; compact?: boolean }) {
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -31,6 +31,11 @@ export function LandedCostDetailActions({ id, number, status, canManage, canPost
   };
 
   const items: DocAction[] = [];
+  if (compact) {
+    items.push({ label: "فتح", icon: "Eye", href: `/purchases/landed-costs/${encodeURIComponent(number)}` });
+    if (status === "DRAFT" && canPost) items.push({ label: "ترحيل", icon: "Check", disabled: pending,
+      onSelect: () => run(() => postLandedCostVoucherAction(id), "تم ترحيل التكاليف على المخزون") });
+  }
   if (status === "DRAFT" && canManage) {
     items.push({ label: "تعديل المسودة", icon: "Pencil", disabled: pending, onSelect: () => router.push(`/purchases/landed-costs/${encodeURIComponent(number)}/edit`) });
     items.push({ label: "حذف المسودة", icon: "Trash2", danger: true, disabled: pending,
@@ -59,6 +64,7 @@ export function LandedCostDetailActions({ id, number, status, canManage, canPost
         })() });
   }
 
+  if (compact) return <DocumentActions items={items} compact />;
   return (
     <DocumentActions
       primary={status === "DRAFT" && canPost ? (

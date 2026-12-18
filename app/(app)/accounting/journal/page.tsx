@@ -78,6 +78,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
           description: journalEntries.description,
           status: journalEntries.status,
           sourceType: journalEntries.sourceType,
+          reversed: sql<boolean>`${journalEntries.reversedById} is not null`,
           total: sql<string>`coalesce(sum(${journalEntryLines.debit}), 0)`,
         })
         .from(journalEntries)
@@ -193,7 +194,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
               </div>
             ) : (
               <>
-                <JournalTable rows={rows} canPost={can("accounting.post")} canCreate={can("accounting.create")} total={total} filter={{ q, status, source, from, to }} />
+                <JournalTable rows={rows} canPost={can("accounting.post")} canCreate={can("accounting.create")} canReverse={can("accounting.reverse")} total={total} filter={{ q, status, source, from, to }} />
 
                 <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
                   <span>{t("صفحة")} {num(page)} {t("من")} {num(pages)} · {num(total)} {t("قيد")}</span>

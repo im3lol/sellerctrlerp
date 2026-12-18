@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { accounts, investors, investments } from "@/db/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { ErpPageHeader } from "@/components/erp/page-header";
+import { InvestorTxnCancel } from "@/components/erp/investor-txn-cancel";
 import { InvestorTxnForm } from "@/components/erp/investor-txn-form";
 
 const money = (n: number) => n.toLocaleString("ar-EG-u-nu-latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -16,7 +17,7 @@ export default async function InvestmentsPage() {
   return loadErpPage("investors.view", async ({ orgId, can }) => {
     const [rows, people, cash] = await Promise.all([
       db.select({
-        id: investments.id, date: investments.date, amount: investments.amount,
+        id: investments.id, date: investments.date, amount: investments.amount, status: investments.status,
         notes: investments.notes, investor: investors.fullName,
         account: sql<string>`(SELECT code || ' — ' || name_ar FROM accounts WHERE id = ${investments.accountId})`,
       }).from(investments)
@@ -30,7 +31,7 @@ export default async function InvestmentsPage() {
           sql`(${accounts.code} LIKE '1101%' OR ${accounts.code} LIKE '1102%')`)),
     ]);
 
-    const total = rows.reduce((s, r) => s + Number(r.amount), 0);
+    const total = rows.filter((r) => r.status !== "CANCELLED").reduce((s, r) => s + Number(r.amount), 0);
 
     return (
       <div className="space-y-6">
@@ -55,16 +56,18 @@ export default async function InvestmentsPage() {
                     <th className="p-3 font-medium">{t("استُلم في")}</th>
                     <th className="p-3 font-medium">{t("ملاحظات")}</th>
                     <th className="p-3 text-left font-medium">{t("المبلغ")}</th>
+                    {can("accounting.post") && <th className="p-3" />}
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((r) => (
-                    <tr key={r.id} className="border-b last:border-0">
+                    <tr key={r.id} className={`border-b last:border-0 ${r.status === "CANCELLED" ? "text-muted-foreground line-through" : ""}`}>
                       <td className="p-3 tabular-nums text-muted-foreground">{dt(r.date)}</td>
-                      <td className="p-3">{r.investor}</td>
+                      <td className="p-3">{r.investor}{r.status === "CANCELLED" && <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{t("ملغي")}</span>}</td>
                       <td className="p-3 text-muted-foreground">{r.account ?? "—"}</td>
                       <td className="p-3 text-muted-foreground">{r.notes ?? "—"}</td>
                       <td className="p-3 text-left font-semibold tabular-nums">{money(Number(r.amount))}</td>
+                      {can("accounting.post") && <td className="p-3">{r.status !== "CANCELLED" && <InvestorTxnCancel id={r.id} kind="investment" />}</td>}
                     </tr>
                   ))}
                 </tbody>

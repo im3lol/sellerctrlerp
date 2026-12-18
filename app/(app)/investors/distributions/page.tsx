@@ -68,8 +68,8 @@ export default async function DistributionsPage() {
                       <td className="p-3 tabular-nums text-muted-foreground">{dt(r.distributionDate)}</td>
                       <td className="p-3 tabular-nums text-muted-foreground">{Number(r.shares)}</td>
                       <td className="p-3">
-                        <Badge variant={r.status === "POSTED" ? "default" : "secondary"}>
-                          {r.status === "POSTED" ? t("مُرحّل") : t("مسودة")}
+                        <Badge variant={r.status === "POSTED" ? "default" : r.status === "CANCELLED" ? "destructive" : "secondary"}>
+                          {r.status === "POSTED" ? t("مُرحّل") : r.status === "CANCELLED" ? t("ملغي") : t("مسودة")}
                         </Badge>
                       </td>
                       <td className="p-3 text-left font-semibold tabular-nums">{money(Number(r.totalProfit))}</td>

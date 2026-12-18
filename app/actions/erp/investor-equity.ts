@@ -7,7 +7,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { accounts, investors, investments, investorShares, profitDistributions, withdrawals } from "@/db/schema";
 import { authorizeErp, type ActionState } from "@/lib/erp/action-auth";
-import { postEntry } from "@/lib/erp/posting";
+import { postEntry, cancellationDate, reverseDocumentEntries } from "@/lib/erp/posting";
 import { allocateProfit } from "@/lib/erp/investors";
 import { round2 } from "@/lib/erp/money";
 import { tryRecordAudit } from "@/lib/erp/audit";
@@ -345,3 +345,105 @@ export async function deleteDistributionAction(id: string): Promise<ActionState>
 
 /* Queries moved to lib/erp/investor-equity-queries.ts (server-only) — they take an
    orgId directly and must not be callable server actions. Re-imported above. */
+
+/* ══════════════════ Cancel (undo a mistake) ══════════════════ */
+
+/**
+ * Cancel a capital contribution entered by mistake: its entry is reversed and the row
+ * kept as CANCELLED. Refused when the investor already withdrew capital that only this
+ * contribution covers (their net capital would go negative).
+ */
+export async function cancelInvestmentAction(id: string): Promise<ActionState> {
+  const auth = await authorizeErp("accounting.post");
+  if ("error" in auth) return auth;
+  return withOrgScope(auth.orgId, false, async () => {
+    const [row] = await db.select().from(investments).where(and(eq(investments.id, id), eq(investments.organizationId, auth.orgId))).limit(1);
+    if (!row) return { error: "المساهمة غير موجودة" };
+    if (row.status === "CANCELLED") return { error: "المساهمة ملغية بالفعل" };
+    const net = await investorNetCapital(auth.orgId, row.investorId);
+    if (net - Number(row.amount) < -0.004) return { error: "المستثمر سحب جزء من رأس المال ده — ألغِ سحب رأس المال الأول" };
+    try {
+      await db.transaction(async (tx) => {
+        const [claimed] = await tx.update(investments).set({ status: "CANCELLED", updatedAt: new Date() })
+          .where(and(eq(investments.id, id), eq(investments.status, "POSTED"))).returning({ id: investments.id });
+        if (!claimed) throw new Error("المساهمة ملغية بالفعل");
+        const d = await cancellationDate(tx, auth.orgId, row.date);
+        await reverseDocumentEntries(tx, { orgId: auth.orgId, sourceTypes: ["INVESTMENT"], sourceId: id, date: d, userId: auth.userId, reason: "إلغاء مساهمة رأس مال" });
+      });
+      await tryRecordAudit({ orgId: auth.orgId, userId: auth.userId, action: "CANCEL", entityType: "INVESTMENT", entityId: id, summary: `إلغاء مساهمة رأس مال ${row.amount}` });
+      revalidatePath("/investors");
+      revalidatePath("/investors/investments");
+      revalidatePath("/accounting/journal");
+      return { ok: true };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "تعذّر إلغاء المساهمة" };
+    }
+  });
+}
+
+/** Cancel a withdrawal entered by mistake: its entry is reversed; capital / profit due are restored. */
+export async function cancelWithdrawalAction(id: string): Promise<ActionState> {
+  const auth = await authorizeErp("accounting.post");
+  if ("error" in auth) return auth;
+  return withOrgScope(auth.orgId, false, async () => {
+    const [row] = await db.select().from(withdrawals).where(and(eq(withdrawals.id, id), eq(withdrawals.organizationId, auth.orgId))).limit(1);
+    if (!row) return { error: "السحب غير موجود" };
+    if (row.status === "CANCELLED") return { error: "السحب ملغي بالفعل" };
+    try {
+      await db.transaction(async (tx) => {
+        const [claimed] = await tx.update(withdrawals).set({ status: "CANCELLED", updatedAt: new Date() })
+          .where(and(eq(withdrawals.id, id), eq(withdrawals.status, "POSTED"))).returning({ id: withdrawals.id });
+        if (!claimed) throw new Error("السحب ملغي بالفعل");
+        const d = await cancellationDate(tx, auth.orgId, row.date);
+        await reverseDocumentEntries(tx, { orgId: auth.orgId, sourceTypes: ["INVESTOR_WITHDRAWAL"], sourceId: id, date: d, userId: auth.userId, reason: "إلغاء سحب مستثمر" });
+      });
+      await tryRecordAudit({ orgId: auth.orgId, userId: auth.userId, action: "CANCEL", entityType: "INVESTOR_WITHDRAWAL", entityId: id, summary: `إلغاء سحب ${row.amount}` });
+      revalidatePath("/investors");
+      revalidatePath("/investors/withdrawals");
+      revalidatePath("/accounting/journal");
+      return { ok: true };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "تعذّر إلغاء السحب" };
+    }
+  });
+}
+
+/**
+ * Cancel a POSTED profit distribution: reverse Dr 3103 / Cr 2104. Refused once any
+ * investor has been paid out of it — their profit due would go negative; cancel those
+ * profit withdrawals first.
+ */
+export async function cancelDistributionAction(id: string): Promise<ActionState> {
+  const auth = await authorizeErp("accounting.post");
+  if ("error" in auth) return auth;
+  return withOrgScope(auth.orgId, false, async () => {
+    const [dist] = await db.select().from(profitDistributions)
+      .where(and(eq(profitDistributions.id, id), eq(profitDistributions.organizationId, auth.orgId))).limit(1);
+    if (!dist) return { error: "التوزيع غير موجود" };
+    if (dist.status === "DRAFT") return { error: "المسودة تُحذف مباشرة — لا تحتاج إلغاء" };
+    if (dist.status === "CANCELLED") return { error: "التوزيع ملغي بالفعل" };
+    const shares = await db.select({ investorId: investorShares.investorId, share: investorShares.profitShare, name: investors.fullName })
+      .from(investorShares).leftJoin(investors, eq(investors.id, investorShares.investorId))
+      .where(eq(investorShares.distributionId, id));
+    for (const s of shares) {
+      const due = await investorProfitDue(auth.orgId, s.investorId);
+      if (due - Number(s.share) < -0.004) return { error: `المستثمر «${s.name ?? ""}» اتصرف له من أرباح التوزيع ده — ألغِ صرف الأرباح الأول` };
+    }
+    try {
+      await db.transaction(async (tx) => {
+        const [claimed] = await tx.update(profitDistributions).set({ status: "CANCELLED", updatedAt: new Date() })
+          .where(and(eq(profitDistributions.id, id), eq(profitDistributions.status, "POSTED"))).returning({ id: profitDistributions.id });
+        if (!claimed) throw new Error("التوزيع ملغي بالفعل");
+        const d = await cancellationDate(tx, auth.orgId, dist.distributionDate);
+        await reverseDocumentEntries(tx, { orgId: auth.orgId, sourceTypes: ["PROFIT_DISTRIBUTION"], sourceId: id, date: d, userId: auth.userId, reason: `إلغاء توزيع أرباح ${dist.number}` });
+      });
+      await tryRecordAudit({ orgId: auth.orgId, userId: auth.userId, action: "CANCEL", entityType: "PROFIT_DISTRIBUTION", entityId: id, entityNumber: dist.number, summary: `إلغاء توزيع أرباح ${dist.periodName}` });
+      revalidatePath("/investors");
+      revalidatePath("/investors/distributions");
+      revalidatePath("/accounting/journal");
+      return { ok: true };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "تعذّر إلغاء التوزيع" };
+    }
+  });
+}

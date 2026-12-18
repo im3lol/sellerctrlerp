@@ -11,6 +11,7 @@ import { ErpPageHeader } from "@/components/erp/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Icon } from "@/components/icon";
 import { AssetDisposeForm } from "@/components/erp/asset-dispose-form";
+import { AssetActions } from "@/components/erp/asset-actions";
 import { PrintDocLink } from "@/components/erp/print/print-doc-link";
 
 const fmt = (n: number | string) =>
@@ -22,7 +23,7 @@ const CATEGORIES: Record<string, string> = {
   FURNITURE: "أثاث", IT: "تقنية المعلومات", OTHER: "أخرى",
 };
 const STATUS: Record<string, string> = {
-  ACTIVE: "نشط", FULLY_DEPRECIATED: "مكتمل الإهلاك", DISPOSED: "مُستبعَد",
+  ACTIVE: "نشط", FULLY_DEPRECIATED: "مكتمل الإهلاك", DISPOSED: "مُستبعَد", CANCELLED: "ملغي",
 };
 
 type Params = { params: Promise<{ id: string }> };
@@ -78,7 +79,7 @@ export default async function AssetDetailPage({ params }: Params) {
           title={a.nameAr}
           subtitle={`${a.code} · ${t(CATEGORIES[a.category] ?? a.category)}`}
           backHref="/accounting/assets"
-          action={<PrintDocLink href={`/erp/accounting/assets/${id}/print`} />}
+          action={<div className="flex gap-2"><PrintDocLink href={`/erp/accounting/assets/${id}/print`} />{can("accounting.post") && <AssetActions id={id} status={a.status} hasDepreciation={deprecLines.length > 0} />}</div>}
         />
 
         {/* Summary tiles */}
@@ -120,7 +121,7 @@ export default async function AssetDetailPage({ params }: Params) {
           </Card>
 
           {/* Dispose — needs accounting.post, since it writes the disposal entry. */}
-          {can("accounting.post") && a.status !== "DISPOSED" && (
+          {can("accounting.post") && a.status !== "DISPOSED" && a.status !== "CANCELLED" && (
             <AssetDisposeForm assetId={id} assetName={a.nameAr} cashAccounts={cashAccounts} />
           )}
         </div>
