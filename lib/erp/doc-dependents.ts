@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, ne, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, ne, notInArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   stockMovements, purchaseInvoices, purchaseReturns, salesInvoices, salesReturns,
@@ -158,7 +158,7 @@ export async function purchaseInvoiceDependents(orgId: string, invoiceId: string
 
   if (Number(inv.paidAmount) > 0.004) {
     const pays = await db.select({ number: paymentVouchers.number }).from(paymentVouchers)
-      .where(and(eq(paymentVouchers.purchaseInvoiceId, inv.id), eq(paymentVouchers.organizationId, orgId), ne(paymentVouchers.status, "CANCELLED")));
+      .where(and(eq(paymentVouchers.purchaseInvoiceId, inv.id), eq(paymentVouchers.organizationId, orgId), notInArray(paymentVouchers.status, ["CANCELLED", "REVERSED"])));
     for (const p of pays) deps.push({ label: "سند صرف", number: p.number, href: `/purchases/payments/${encodeURIComponent(p.number)}` });
   }
 
@@ -204,7 +204,7 @@ export async function salesInvoiceDependents(orgId: string, invoiceId: string): 
 
   const rvs = await db.selectDistinct({ number: receiptVouchers.number }).from(receiptVouchers)
     .leftJoin(receiptLines, eq(receiptLines.receiptVoucherId, receiptVouchers.id))
-    .where(and(eq(receiptVouchers.organizationId, orgId), ne(receiptVouchers.status, "CANCELLED"),
+    .where(and(eq(receiptVouchers.organizationId, orgId), notInArray(receiptVouchers.status, ["CANCELLED", "REVERSED"]),
       sql`(${receiptVouchers.salesInvoiceId} = ${inv.id} or ${receiptLines.salesInvoiceId} = ${inv.id})`));
   for (const r of rvs) deps.push({ label: "سند قبض", number: r.number, href: `/sales/receipts/${encodeURIComponent(r.number)}` });
 
