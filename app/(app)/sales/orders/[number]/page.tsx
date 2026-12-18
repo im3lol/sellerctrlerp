@@ -9,9 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpPageHeader } from "@/components/erp/page-header";
-import { PrintDocLink } from "@/components/erp/print/print-doc-link";
 import { OrderRowActions } from "@/components/erp/order-row-actions";
-import { SalesOrderChainCancel } from "@/components/erp/sales-order-chain-cancel";
 import { Icon } from "@/components/icon";
 import { Field, LinkedDocsCard, UUID_RE, type DocLink } from "@/components/erp/document-detail";
 import { DocChatter } from "@/components/erp/doc-chatter";
@@ -138,9 +136,7 @@ export default async function SalesOrderDetailPage({ params }: { params: Promise
           backHref="/sales/orders"
           action={
             <div className="flex gap-2">
-              <PrintDocLink href={`/sales/orders/${encodeURIComponent(so.number)}/print`} />
-              <OrderRowActions orderId={so.id} type="sales" status={so.status} canManage={canManage} />
-              {so.status !== "DRAFT" && so.status !== "CANCELLED" && can("sales.confirm") && <SalesOrderChainCancel orderId={so.id} />}
+              <OrderRowActions orderId={so.id} type="sales" status={so.status} canManage={canManage} canChain={can("sales.confirm")} printHref={`/sales/orders/${encodeURIComponent(so.number)}/print`} />
             </div>
           }
         />

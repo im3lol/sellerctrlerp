@@ -12,7 +12,6 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { ErpPageHeader } from "@/components/erp/page-header";
 import { ReturnDetailActions } from "@/components/erp/return-detail-actions";
 import { SalesReturnConfirm } from "@/components/erp/sales-return-confirm";
-import { PrintDocLink } from "@/components/erp/print/print-doc-link";
 import { Field, LinkedDocsCard, UUID_RE, type DocLink } from "@/components/erp/document-detail";
 import { DocChatter } from "@/components/erp/doc-chatter";
 import { getDocumentAudit } from "@/lib/erp/audit";
@@ -87,10 +86,9 @@ export default async function SalesReturnDetailPage({ params }: { params: Promis
           backHref={backHref}
           action={
             <div className="flex flex-wrap gap-2">
-              <PrintDocLink href={`/sales/returns/${encodeURIComponent(ret.number)}/print`} />
               {canManage && ret.status === "DRAFT"
-                ? <SalesReturnConfirm id={ret.id} defaultDisposition={ret.disposition} warehouses={whs} dest={backHref} />
-                : <ReturnDetailActions id={ret.id} type="sales" status={ret.status} canManage={canManage} dest={backHref} />}
+                ? <SalesReturnConfirm id={ret.id} defaultDisposition={ret.disposition} warehouses={whs} dest={backHref} printHref={`/sales/returns/${encodeURIComponent(ret.number)}/print`} />
+                : <ReturnDetailActions id={ret.id} type="sales" status={ret.status} canManage={canManage} dest={backHref} printHref={`/sales/returns/${encodeURIComponent(ret.number)}/print`} />}
             </div>
           }
         />

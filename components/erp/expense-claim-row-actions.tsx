@@ -8,21 +8,39 @@ import { approveExpenseClaimAction, deleteExpenseClaimAction, cancelExpenseClaim
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/icon";
 import { confirm } from "@/components/erp/confirm";
+import { DocumentActions, type DocAction } from "@/components/erp/document-actions";
 
-export function ExpenseClaimRowActions({ id, status, canManage }: { id: string; status: string; canManage: boolean }) {
+export function ExpenseClaimRowActions({ id, status, canManage, printHref }: { id: string; status: string; canManage: boolean; /** Detail page: header «إجراءات» menu. */ printHref?: string }) {
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
   const run = (fn: () => Promise<{ ok?: boolean; error?: string }>, ok: string) =>
     start(async () => { const r = await fn(); if (r.ok) { toast.success(ok); router.refresh(); } else toast.error(r.error ?? t("تعذّر التنفيذ")); });
 
+  const cancelClaim = () => void (async () => {
+    if (!(await confirm({ danger: true, title: t("إلغاء المطالبة"), description: t("هيتعمل قيد عكسي للمطالبة ويفضل المستند محفوظ بحالة «ملغي»."), confirmText: t("إلغاء المستند") }))) return;
+    run(() => cancelExpenseClaimAction(id), "تم إلغاء المطالبة وعكس قيدها");
+  })();
+
+  if (printHref) {
+    const items: DocAction[] = [];
+    if (canManage && status === "APPROVED") items.push({ label: "إلغاء المطالبة", icon: "Ban", danger: true, disabled: pending, onSelect: cancelClaim });
+    if (canManage && status === "DRAFT") items.push({ label: "حذف", icon: "Trash2", danger: true, disabled: pending, onSelect: () => void (async () => {
+      if (!(await confirm({ danger: true, description: t("حذف المطالبة؟") }))) return;
+      run(() => deleteExpenseClaimAction(id), "تم الحذف");
+    })() });
+    return (
+      <DocumentActions printHref={printHref} items={items}
+        primary={canManage && status === "DRAFT"
+          ? <Button size="sm" disabled={pending} onClick={() => run(() => approveExpenseClaimAction(id), "تم اعتماد وترحيل المطالبة")}><Icon name="Check" className="size-4" />{t("اعتماد وترحيل")}</Button>
+          : undefined} />
+    );
+  }
+
   if (status === "APPROVED" && canManage) {
     return (
       <Button size="sm" variant="outline" className="text-destructive" disabled={pending}
-        onClick={() => void (async () => {
-          if (!(await confirm({ danger: true, title: t("إلغاء المطالبة"), description: t("هيتعمل قيد عكسي للمطالبة ويفضل المستند محفوظ بحالة «ملغي»."), confirmText: t("إلغاء المستند") }))) return;
-          run(() => cancelExpenseClaimAction(id), "تم إلغاء المطالبة وعكس قيدها");
-        })()}>
+        onClick={cancelClaim}>
         <Icon name="Ban" className="size-4" />{t("إلغاء")}
       </Button>
     );

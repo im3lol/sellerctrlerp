@@ -12,7 +12,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Icon } from "@/components/icon";
 import { AssetDisposeForm } from "@/components/erp/asset-dispose-form";
 import { AssetActions } from "@/components/erp/asset-actions";
-import { PrintDocLink } from "@/components/erp/print/print-doc-link";
 
 const fmt = (n: number | string) =>
   Number(n).toLocaleString("ar-EG-u-nu-latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -79,7 +78,7 @@ export default async function AssetDetailPage({ params }: Params) {
           title={a.nameAr}
           subtitle={`${a.code} · ${t(CATEGORIES[a.category] ?? a.category)}`}
           backHref="/accounting/assets"
-          action={<div className="flex gap-2"><PrintDocLink href={`/erp/accounting/assets/${id}/print`} />{can("accounting.post") && <AssetActions id={id} status={a.status} hasDepreciation={deprecLines.length > 0} />}</div>}
+          action={<AssetActions id={id} status={a.status} hasDepreciation={deprecLines.length > 0} canManage={can("accounting.post")} printHref={`/erp/accounting/assets/${id}/print`} />}
         />
 
         {/* Summary tiles */}

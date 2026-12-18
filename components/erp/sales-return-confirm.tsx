@@ -8,6 +8,7 @@ import { confirmSalesReturnAction, deleteSalesReturnAction } from "@/app/actions
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/icon";
 import { confirm } from "@/components/erp/confirm";
+import { DocumentActions } from "@/components/erp/document-actions";
 import { selectCls } from "@/lib/utils";
 
 /**
@@ -16,8 +17,8 @@ import { selectCls } from "@/lib/utils";
  * go to a chosen damaged warehouse (segregated, kept on the books) or are written off (5301
  * loss, no restock) — never silently restocked as sellable.
  */
-export function SalesReturnConfirm({ id, defaultDisposition, warehouses, dest }: {
-  id: string; defaultDisposition: string | null; warehouses: { id: string; name: string }[]; dest: string;
+export function SalesReturnConfirm({ id, defaultDisposition, warehouses, dest, printHref }: {
+  id: string; defaultDisposition: string | null; warehouses: { id: string; name: string }[]; dest: string; printHref?: string;
 }) {
   const t = useT();
   const router = useRouter();
@@ -44,20 +45,27 @@ export function SalesReturnConfirm({ id, defaultDisposition, warehouses, dest }:
     });
   })();
 
+  // The disposition pickers belong to the confirm step, so they stay beside its button;
+  // print and delete live in the «إجراءات» menu.
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <select value={cond} onChange={(e) => setCond(e.target.value as "SELLABLE" | "DAMAGED")} className={`${selectCls} h-9 w-40`} aria-label={t("حالة البضاعة المرتجعة")}>
-        <option value="SELLABLE">{t("قابل للبيع")}</option>
-        <option value="DAMAGED">{t("تالف / غير قابل للبيع")}</option>
-      </select>
-      {cond === "DAMAGED" && (
-        <select value={dest2} onChange={(e) => setDest2(e.target.value)} className={`${selectCls} h-9 w-44`} aria-label={t("وجهة البضاعة التالفة")}>
-          <option value="">{t("شطب (خسارة)")}</option>
-          {warehouses.map((w) => <option key={w.id} value={w.id}>{t("مخزن:")} {t(w.name)}</option>)}
-        </select>
-      )}
-      <Button size="sm" disabled={pending} onClick={doConfirm}><Icon name="Check" className="size-4" />{t("تأكيد المرتجع")}</Button>
-      <Button size="sm" variant="ghost" disabled={pending} onClick={doDelete}><Icon name="Trash2" className="size-4 text-destructive" />{t("حذف")}</Button>
-    </div>
+    <DocumentActions
+      printHref={printHref}
+      primary={
+        <>
+          <select value={cond} onChange={(e) => setCond(e.target.value as "SELLABLE" | "DAMAGED")} className={`${selectCls} h-9 w-40`} aria-label={t("حالة البضاعة المرتجعة")}>
+            <option value="SELLABLE">{t("قابل للبيع")}</option>
+            <option value="DAMAGED">{t("تالف / غير قابل للبيع")}</option>
+          </select>
+          {cond === "DAMAGED" && (
+            <select value={dest2} onChange={(e) => setDest2(e.target.value)} className={`${selectCls} h-9 w-44`} aria-label={t("وجهة البضاعة التالفة")}>
+              <option value="">{t("شطب (خسارة)")}</option>
+              {warehouses.map((w) => <option key={w.id} value={w.id}>{t("مخزن:")} {t(w.name)}</option>)}
+            </select>
+          )}
+          <Button size="sm" disabled={pending} onClick={doConfirm}><Icon name="Check" className="size-4" />{t("تأكيد المرتجع")}</Button>
+        </>
+      }
+      items={[{ label: "حذف المرتجع", icon: "Trash2", danger: true, disabled: pending, onSelect: doDelete }]}
+    />
   );
 }

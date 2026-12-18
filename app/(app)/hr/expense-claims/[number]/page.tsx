@@ -10,7 +10,6 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpPageHeader } from "@/components/erp/page-header";
 import { ExpenseClaimRowActions } from "@/components/erp/expense-claim-row-actions";
-import { PrintDocLink } from "@/components/erp/print/print-doc-link";
 import { docNumberParam } from "@/lib/erp/doc-route";
 import { getEntityApproval } from "@/lib/erp/approvals";
 import { requireUser } from "@/lib/session";
@@ -41,8 +40,7 @@ export default async function ExpenseClaimDetailPage({ params }: { params: Promi
         <ErpPageHeader icon="ReceiptText" title={fill(t("مطالبة {0}"), [claim.number])} subtitle={fill(t("{0} · {1} · التعويض من {2}"), [claim.employee, dt(claim.date), claim.cashName ?? "—"])} backHref="/hr/expense-claims"
           action={
             <div className="flex gap-2">
-              <PrintDocLink href={`/erp/hr/expense-claims/${encodeURIComponent(claim.number)}/print`} />
-              <ExpenseClaimRowActions id={claim.id} status={claim.status} canManage={can("accounting.post")} />
+              <ExpenseClaimRowActions id={claim.id} status={claim.status} canManage={can("accounting.post")} printHref={`/erp/hr/expense-claims/${encodeURIComponent(claim.number)}/print`} />
             </div>
           } />
         <ApprovalBanner approval={approval} canDecide={can("approvals.decide")} currentUserId={me.id}

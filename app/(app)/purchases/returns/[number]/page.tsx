@@ -11,7 +11,6 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpPageHeader } from "@/components/erp/page-header";
 import { ReturnDetailActions } from "@/components/erp/return-detail-actions";
-import { PrintDocLink } from "@/components/erp/print/print-doc-link";
 import { Field, LinkedDocsCard, UUID_RE, type DocLink } from "@/components/erp/document-detail";
 import { DocChatter } from "@/components/erp/doc-chatter";
 import { getDocumentAudit } from "@/lib/erp/audit";
@@ -81,8 +80,7 @@ export default async function PurchaseReturnDetailPage({ params }: { params: Pro
           backHref={backHref}
           action={
             <div className="flex gap-2">
-              <PrintDocLink href={`/purchases/returns/${encodeURIComponent(ret.number)}/print`} />
-              <ReturnDetailActions id={ret.id} type="purchase" status={ret.status} canManage={canManage} dest={backHref} />
+              <ReturnDetailActions id={ret.id} type="purchase" status={ret.status} canManage={canManage} dest={backHref} printHref={`/purchases/returns/${encodeURIComponent(ret.number)}/print`} />
             </div>
           }
         />

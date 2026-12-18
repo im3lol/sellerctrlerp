@@ -5,12 +5,11 @@ import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
 import { toast } from "@/lib/i18n/toast";
 import { cancelAssetAction, undoAssetDisposalAction } from "@/app/actions/erp/fixed-assets";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/icon";
+import { DocumentActions, type DocAction } from "@/components/erp/document-actions";
 import { confirm } from "@/components/erp/confirm";
 
-/** Undo buttons on an asset: bring back a disposed asset, or cancel one registered by mistake. */
-export function AssetActions({ id, status, hasDepreciation }: { id: string; status: string; hasDepreciation: boolean }) {
+/** An asset's «إجراءات» menu: print, and the undo actions — bring back a disposed asset, or cancel one registered by mistake. */
+export function AssetActions({ id, status, hasDepreciation, canManage, printHref }: { id: string; status: string; hasDepreciation: boolean; canManage: boolean; printHref?: string }) {
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -25,21 +24,13 @@ export function AssetActions({ id, status, hasDepreciation }: { id: string; stat
       });
     })();
 
-  if (status === "DISPOSED") {
-    return (
-      <Button size="sm" variant="outline" disabled={pending}
-        onClick={() => run("إلغاء الاستبعاد", "هيتعكس قيد الاستبعاد والأصل يرجع للدفاتر زي ما كان.", () => undoAssetDisposalAction(id), "تم إلغاء الاستبعاد")}>
-        <Icon name="Undo2" className="size-4" />{t("إلغاء الاستبعاد")}
-      </Button>
-    );
+  const items: DocAction[] = [];
+  if (canManage && status === "DISPOSED") {
+    items.push({ label: "إلغاء الاستبعاد", icon: "Undo2", disabled: pending,
+      onSelect: () => run("إلغاء الاستبعاد", "هيتعكس قيد الاستبعاد والأصل يرجع للدفاتر زي ما كان.", () => undoAssetDisposalAction(id), "تم إلغاء الاستبعاد") });
+  } else if (canManage && status !== "CANCELLED" && !hasDepreciation) {
+    items.push({ label: "إلغاء الأصل", icon: "Ban", danger: true, disabled: pending,
+      onSelect: () => run("إلغاء الأصل", "هيتعكس قيد اقتناء الأصل (لو موجود) ويفضل الأصل محفوظ بحالة «ملغي».", () => cancelAssetAction(id), "تم إلغاء الأصل") });
   }
-  if (status !== "CANCELLED" && !hasDepreciation) {
-    return (
-      <Button size="sm" variant="outline" className="text-destructive" disabled={pending}
-        onClick={() => run("إلغاء الأصل", "هيتعكس قيد اقتناء الأصل (لو موجود) ويفضل الأصل محفوظ بحالة «ملغي».", () => cancelAssetAction(id), "تم إلغاء الأصل")}>
-        <Icon name="Ban" className="size-4" />{t("إلغاء الأصل")}
-      </Button>
-    );
-  }
-  return null;
+  return <DocumentActions printHref={printHref} items={items} />;
 }

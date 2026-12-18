@@ -5,8 +5,6 @@ import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
 import { fill } from "@/lib/i18n";
 import { toast } from "@/lib/i18n/toast";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/icon";
 import { confirm } from "@/components/erp/confirm";
 import { getSalesOrderChainAction, cancelSalesOrderChainAction, type ChainStepKind } from "@/app/actions/erp/sales-order-chain";
 import { getPurchaseOrderChainAction, cancelPurchaseOrderChainAction, type PurchaseChainStepKind } from "@/app/actions/erp/purchase-order-chain";
@@ -35,10 +33,11 @@ const STEP_LABEL: Record<ChainStepKind | PurchaseChainStepKind, string> = {
 };
 
 /**
- * «إلغاء السلسلة كلها»: shows every document hanging off the order, newest first,
- * and undoes them in that order after one confirmation.
+ * «إلغاء السلسلة كلها» as a hook, so the order's «إجراءات» menu can hold it: previews
+ * every document hanging off the order, newest first, and undoes them in that order
+ * after one confirmation.
  */
-export function SalesOrderChainCancel({ orderId, type = "sales" }: { orderId: string; type?: "sales" | "purchase" }) {
+export function useOrderChainCancel(orderId: string, type: "sales" | "purchase") {
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -72,11 +71,5 @@ export function SalesOrderChainCancel({ orderId, type = "sales" }: { orderId: st
       router.refresh();
     });
 
-  return (
-    <Button size="sm" variant="outline" disabled={pending} onClick={go}
-      className="text-destructive hover:text-destructive">
-      <Icon name={pending ? "Loader2" : "Undo2"} className={pending ? "size-4 animate-spin" : "size-4"} />
-      {t("إلغاء السلسلة كلها")}
-    </Button>
-  );
+  return { run: go, pending };
 }

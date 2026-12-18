@@ -14,7 +14,6 @@ import { ErpPageHeader } from "@/components/erp/page-header";
 import { StockRowActions } from "@/components/erp/stock-row-actions";
 import { AdjustmentLinesEditor, type EditorLine } from "@/components/erp/adjustment-lines-editor";
 import { DocChatter } from "@/components/erp/doc-chatter";
-import { PrintDocLink } from "@/components/erp/print/print-doc-link";
 import { getDocumentAudit } from "@/lib/erp/audit";
 import { getEntityApproval } from "@/lib/erp/approvals";
 import { requireUser } from "@/lib/session";
@@ -115,8 +114,7 @@ export default async function AdjustmentDetailPage({ params }: { params: Promise
           backHref="/inventory/adjustments"
           action={
             <div className="flex gap-2">
-              <PrintDocLink href={`/erp/inventory/adjustments/${encodeURIComponent(adj.number)}/print`} />
-              {((canManage && isDraft) || (adj.status === "POSTED" && can("inventory.confirm"))) && <StockRowActions docId={adj.id} docNumber={adj.number} type="adjustment" status={adj.status} canManage={canManage} canCancel={can("inventory.confirm")} dest={isDraft ? "/inventory/adjustments" : undefined} />}
+              <StockRowActions docId={adj.id} docNumber={adj.number} type="adjustment" status={adj.status} canManage={canManage} canCancel={can("inventory.confirm")} dest={isDraft ? "/inventory/adjustments" : undefined} printHref={`/erp/inventory/adjustments/${encodeURIComponent(adj.number)}/print`} />
             </div>
           }
         />

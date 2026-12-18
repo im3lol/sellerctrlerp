@@ -9,6 +9,7 @@ import { toast } from "@/lib/i18n/toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/icon";
+import { DocumentActions, type DocAction } from "@/components/erp/document-actions";
 import { confirm } from "@/components/erp/confirm";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -88,36 +89,42 @@ export function DistributionForm({ suggestedProfit }: { suggestedProfit: number 
 }
 
 /** Confirm (post) or delete a DRAFT distribution. */
-export function DistributionActions({ id, status }: { id: string; status: string }) {
+export function DistributionActions({ id, status, canManage, printHref }: { id: string; status: string; canManage: boolean; printHref?: string }) {
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
-  if (status === "POSTED") {
-    return (
-      <Button size="sm" variant="outline" className="text-destructive" disabled={pending} onClick={() => void (async () => {
-        if (!(await confirm({ danger: true, title: t("إلغاء التوزيع"), description: t("هيتعكس قيد توزيع الأرباح والمستحق للمستثمرين. لو اتصرف لحد من التوزيع ده، الإلغاء هيترفض."), confirmText: t("إلغاء المستند") }))) return;
-        start(async () => {
-          const res = await cancelDistributionAction(id);
-          if (res.ok) { toast.success("تم إلغاء التوزيع وعكس قيده"); router.refresh(); }
-          else toast.error(res.error ?? t("تعذّر التنفيذ"));
-        });
-      })()}><Icon name="Ban" className="size-4" />{t("إلغاء التوزيع")}</Button>
-    );
+  const items: DocAction[] = [];
+  if (canManage && status === "POSTED") {
+    items.push({ label: "إلغاء التوزيع", icon: "Ban", danger: true, disabled: pending, onSelect: () => void (async () => {
+      if (!(await confirm({ danger: true, title: t("إلغاء التوزيع"), description: t("هيتعكس قيد توزيع الأرباح والمستحق للمستثمرين. لو اتصرف لحد من التوزيع ده، الإلغاء هيترفض."), confirmText: t("إلغاء المستند") }))) return;
+      start(async () => {
+        const res = await cancelDistributionAction(id);
+        if (res.ok) { toast.success("تم إلغاء التوزيع وعكس قيده"); router.refresh(); }
+        else toast.error(res.error ?? t("تعذّر التنفيذ"));
+      });
+    })() });
   }
-  if (status !== "DRAFT") return null;
-
-  return (
-    <div className="flex gap-2">
-      <Button size="sm" disabled={pending} onClick={() => start(async () => {
-        const res = await confirmDistributionAction(id);
-        if (res.ok) { toast.success("تم ترحيل التوزيع"); router.refresh(); }
-        else toast.error(res.error ?? t("تعذّر الترحيل"));
-      })}>{t("تأكيد وترحيل")}</Button>
-      <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => {
+  if (canManage && status === "DRAFT") {
+    items.push({ label: "حذف المسودة", icon: "Trash2", danger: true, disabled: pending, onSelect: () => void (async () => {
+      if (!(await confirm({ danger: true, description: t("حذف المسودة؟") }))) return;
+      start(async () => {
         const res = await deleteDistributionAction(id);
         if (res.ok) { toast.success("تم حذف المسودة"); router.refresh(); }
         else toast.error(res.error ?? t("تعذّر الحذف"));
-      })}>{t("حذف")}</Button>
-    </div>
+      });
+    })() });
+  }
+  return (
+    <DocumentActions
+      printHref={printHref}
+      primary={canManage && status === "DRAFT" ? (
+        <Button size="sm" disabled={pending} onClick={() => start(async () => {
+          const res = await confirmDistributionAction(id);
+          if (res.ok) { toast.success("تم ترحيل التوزيع"); router.refresh(); }
+          else toast.error(res.error ?? t("تعذّر الترحيل"));
+        })}><Icon name="Check" className="size-4" />{t("تأكيد وترحيل")}</Button>
+      ) : undefined}
+      items={items}
+    />
   );
 }

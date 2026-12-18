@@ -13,9 +13,9 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpPageHeader } from "@/components/erp/page-header";
 import { StockRowActions } from "@/components/erp/stock-row-actions";
-import { BarcodePrintButton } from "@/components/erp/barcode-print-button";
+import { type BulkRow } from "@/components/erp/barcode-print";
+import { toPrintCodes } from "@/lib/erp/print-codes";
 import { DocChatter } from "@/components/erp/doc-chatter";
-import { PrintDocLink } from "@/components/erp/print/print-doc-link";
 import { getDocumentAudit } from "@/lib/erp/audit";
 import { docNumberParam } from "@/lib/erp/doc-route";
 import { PaginatedTableRows } from "@/components/erp/paginated-table-rows";
@@ -43,6 +43,7 @@ export default async function TransferDetailPage({ params }: { params: Promise<{
     const lines = await db
       .select({
         id: stockTransferLines.id,
+        itemId: stockTransferLines.itemId,
         itemCode: items.code,
         itemName: items.nameAr,
         from: fromWh.nameAr,
@@ -56,23 +57,17 @@ export default async function TransferDetailPage({ params }: { params: Promise<{
       .where(eq(stockTransferLines.stockTransferId, tr.id))
       .orderBy(asc(items.code));
 
-    const lineItemIds = lines.map((l) => l.id).filter(Boolean) as string[];
-    const barcodeRows = lineItemIds.length
-      ? await db.select({ itemId: itemCodes.itemId, barcode: itemCodes.code }).from(itemCodes).where(and(eq(itemCodes.organizationId, orgId), inArray(itemCodes.itemId, lineItemIds), eq(itemCodes.isPrimary, true)))
+    // Every code (SKU/ASIN/FNSKU/…) for the lines' items, so the label dialog can pick per line.
+    const lineItemIds = [...new Set(lines.map((l) => l.itemId).filter(Boolean) as string[])];
+    const codeRows = lineItemIds.length
+      ? await db.select({ itemId: itemCodes.itemId, codeType: itemCodes.codeType, code: itemCodes.code })
+          .from(itemCodes).where(and(eq(itemCodes.organizationId, orgId), inArray(itemCodes.itemId, lineItemIds)))
       : [];
-    const barcodeMap = Object.fromEntries(barcodeRows.map((r) => [r.itemId, r.barcode]));
-
-    // Map transfer lines: use itemId from stockTransferLines
-    const transferBarcodeItems = await (async () => {
-      const fullLines = await db
-        .select({ itemId: stockTransferLines.itemId, quantity: stockTransferLines.quantity, itemCode: items.code, itemName: items.nameAr })
-        .from(stockTransferLines)
-        .leftJoin(items, eq(items.id, stockTransferLines.itemId))
-        .where(eq(stockTransferLines.stockTransferId, tr.id));
-      return fullLines
-        .filter((l) => l.itemId && barcodeMap[l.itemId])
-        .map((l) => ({ barcode: barcodeMap[l.itemId!]!, itemCode: l.itemCode ?? "", itemName: l.itemName ?? "", quantity: Math.max(1, Math.round(Number(l.quantity ?? 1))) }));
-    })();
+    const barcodeRows: BulkRow[] = lines.filter((l) => l.itemId).map((l) => ({
+      itemName: l.itemName ?? l.itemCode ?? "",
+      qty: Math.max(1, Math.round(Number(l.quantity ?? 1))),
+      codes: toPrintCodes(l.itemCode, codeRows.filter((c) => c.itemId === l.itemId)),
+    })).filter((r) => r.codes.length);
 
     const isDraft = tr.status === "DRAFT";
 
@@ -85,9 +80,9 @@ export default async function TransferDetailPage({ params }: { params: Promise<{
           backHref="/inventory/transfers"
           action={
             <div className="flex gap-2">
-              <PrintDocLink href={`/erp/inventory/transfers/${encodeURIComponent(tr.number)}/print`} />
-              <BarcodePrintButton items={transferBarcodeItems} printPageHref={`/barcodes/transfer/${tr.id}`} />
-              {((canManage && isDraft) || (tr.status === "POSTED" && can("inventory.confirm"))) && <StockRowActions docId={tr.id} docNumber={tr.number} type="transfer" status={tr.status} canManage={canManage} canCancel={can("inventory.confirm")} dest={isDraft ? "/inventory/transfers" : undefined} />}
+              <StockRowActions docId={tr.id} docNumber={tr.number} type="transfer" status={tr.status} canManage={canManage} canCancel={can("inventory.confirm")} dest={isDraft ? "/inventory/transfers" : undefined}
+                printHref={`/erp/inventory/transfers/${encodeURIComponent(tr.number)}/print`}
+                barcode={barcodeRows.length ? { docTitle: fill(t("تحويل مخزني {0}"), [tr.number]), rows: barcodeRows } : undefined} />
             </div>
           }
         />

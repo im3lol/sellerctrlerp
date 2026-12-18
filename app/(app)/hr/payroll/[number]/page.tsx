@@ -4,8 +4,7 @@ import { loadErpPage } from "@/lib/erp/org";
 import { db } from "@/lib/db";
 import { payrollRuns, payrollLines, employees, users } from "@/db/schema";
 import { ErpPageHeader } from "@/components/erp/page-header";
-import { PrintDocLink } from "@/components/erp/print/print-doc-link";
-import { PayrollRunDetail } from "@/components/erp/payroll-run-detail";
+import { PayrollRunDetail, PayrollRunActions } from "@/components/erp/payroll-run-detail";
 import { docNumberParam } from "@/lib/erp/doc-route";
 import { date, fill } from "@/lib/i18n";
 import { getLocale, getT } from "@/lib/i18n/server";
@@ -55,7 +54,7 @@ export default async function PayrollRunPage({ params }: { params: Promise<{ num
           title={fill(t("مسير الرواتب — {0}"), [run.number])}
           subtitle={fill(t("الفترة: {0} — {1}"), [date(run.periodStart, locale), date(run.periodEnd, locale)])}
           backHref="/hr/payroll"
-          action={<PrintDocLink href={`/erp/hr/payroll/${encodeURIComponent(run.number)}/print`} />}
+          action={<PayrollRunActions runId={run.id} status={run.status} printHref={`/erp/hr/payroll/${encodeURIComponent(run.number)}/print`} />}
         />
         <PayrollRunDetail run={run} lines={lines} />
       </div>

@@ -21,7 +21,7 @@ import { ItemDetailActions } from "@/components/erp/item-detail-actions";
 import { ItemFamilyManager } from "@/components/erp/item-family-manager";
 import { ItemUnitsManager } from "@/components/erp/item-units-manager";
 import { SupplierItemsManager } from "@/components/erp/supplier-items-manager";
-import { BarcodePrintButton, type PrintCode } from "@/components/erp/barcode-print";
+import { type PrintCode } from "@/components/erp/barcode-print";
 
 const money = (v: string | number | null) => Number(v ?? 0).toLocaleString("ar-EG-u-nu-latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const qf = (v: string | number | null) => Number(v ?? 0).toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 3 });
@@ -80,8 +80,7 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
           backHref="/inventory/items"
           action={
             <div className="flex flex-wrap items-center gap-2">
-              <BarcodePrintButton itemName={item.nameAr ?? item.code} codes={printCodes} />
-              <ItemDetailActions itemId={item.id} itemCode={item.code} canEdit={can("inventory.edit")} canDelete={can("inventory.delete")} />
+              <ItemDetailActions itemId={item.id} itemCode={item.code} itemName={item.nameAr ?? item.code} codes={printCodes} canEdit={can("inventory.edit")} canDelete={can("inventory.delete")} />
             </div>
           }
         />

@@ -10,7 +10,7 @@ import { BankStatementClient } from "@/components/erp/bank-statement-client";
 import { BankImport, MatchButton } from "@/components/erp/bank-import";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { matchPayouts } from "@/lib/erp/bank-import";
-import { PrintDocLink } from "@/components/erp/print/print-doc-link";
+import { DocumentActions } from "@/components/erp/document-actions";
 
 const fmt = (n: number) =>
   n.toLocaleString("ar-EG-u-nu-latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -111,7 +111,7 @@ export default async function BankAccountDetailPage({ params }: Params) {
           title={ba.nameAr}
           subtitle={[ba.bankName, ba.iban].filter(Boolean).join(" · ") || t("كشف الحساب البنكي")}
           backHref="/accounting/banks"
-          action={<PrintDocLink href={`/erp/accounting/banks/${id}/print`} />}
+          action={<DocumentActions printHref={`/erp/accounting/banks/${id}/print`} />}
         />
 
         {/* Summary tiles */}

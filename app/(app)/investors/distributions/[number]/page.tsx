@@ -9,7 +9,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ErpPageHeader } from "@/components/erp/page-header";
 import { DistributionActions } from "@/components/erp/distribution-form";
-import { PrintDocLink } from "@/components/erp/print/print-doc-link";
 import { docNumberParam } from "@/lib/erp/doc-route";
 
 const money = (n: number) => n.toLocaleString("ar-EG-u-nu-latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -49,8 +48,7 @@ export default async function DistributionDetailPage({ params }: { params: Promi
           backHref="/investors/distributions"
           action={
             <div className="flex gap-2">
-              <PrintDocLink href={`/erp/investors/distributions/${encodeURIComponent(dist.number)}/print`} />
-              {can("accounting.post") && <DistributionActions id={dist.id} status={dist.status} />}
+              <DistributionActions id={dist.id} status={dist.status} canManage={can("accounting.post")} printHref={`/erp/investors/distributions/${encodeURIComponent(dist.number)}/print`} />
             </div>
           }
         />
