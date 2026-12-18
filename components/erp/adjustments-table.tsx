@@ -10,6 +10,7 @@ import { bulkStockAdjustmentsAction, type AdjustmentsFilter } from "@/app/action
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Icon } from "@/components/icon";
+import { StockRowActions } from "@/components/erp/stock-row-actions";
 import { useSelection, BulkBar, SelectBox } from "@/components/erp/bulk-select";
 
 type Row = {
@@ -86,11 +87,14 @@ export function AdjustmentsTable({ rows, canConfirm, canCreate, total, filter }:
                 <TableCell>{intl(r.count)}</TableCell>
                 <TableCell className={r.delta < 0 ? "text-destructive" : r.delta > 0 ? "text-emerald-700 dark:text-emerald-400" : ""}>{r.delta > 0 ? "+" : ""}{intl(r.delta)}</TableCell>
                 <TableCell>{fmt(r.totalValue)}</TableCell>
-                <TableCell><Badge variant={r.status === "POSTED" ? "default" : "secondary"}>{r.status === "POSTED" ? t("مرحّل") : t("مسودة")}</Badge></TableCell>
+                <TableCell><Badge variant={r.status === "POSTED" ? "default" : r.status === "CANCELLED" ? "destructive" : "secondary"}>{r.status === "POSTED" ? t("مرحّل") : r.status === "CANCELLED" ? t("ملغي") : t("مسودة")}</Badge></TableCell>
                 <TableCell>
-                  <Link href={`/inventory/adjustments/${encodeURIComponent(r.number)}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
-                    {r.status === "DRAFT" ? t("مراجعة وتأكيد") : t("عرض")}<Icon name="ChevronLeft" className="size-4" />
-                  </Link>
+                  <div className="flex items-center gap-2">
+                    <Link href={`/inventory/adjustments/${encodeURIComponent(r.number)}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
+                      {r.status === "DRAFT" ? t("مراجعة وتأكيد") : t("عرض")}<Icon name="ChevronLeft" className="size-4" />
+                    </Link>
+                    {r.status === "POSTED" && canConfirm && <StockRowActions docId={r.id} docNumber={r.number} type="adjustment" status={r.status} canManage={false} canCancel />}
+                  </div>
                 </TableCell>
               </TableRow>
             );

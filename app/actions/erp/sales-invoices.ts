@@ -7,11 +7,13 @@ import { and, eq, gte, ilike, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { nextDocumentNumber } from "@/lib/erp/sequence";
-import { salesInvoices, salesInvoiceLines, customers, warehouses, deliveryNotes, deliveryNoteLines, salesOrders, salesOrderLines, accountingConfigurations, items } from "@/db/schema";
+import { salesInvoices, salesInvoiceLines, customers, warehouses, deliveryNotes, deliveryNoteLines, salesOrders, salesOrderLines, accountingConfigurations, items, stockMovements } from "@/db/schema";
 import { createReceiptVoucherAction } from "@/app/actions/erp/receipts";
 import { authorizeErp, type ActionState } from "@/lib/erp/action-auth";
 import { resolveAccountIds } from "@/lib/erp/accounting-config";
-import { postEntry } from "@/lib/erp/posting";
+import { postEntry, cancellationDate, reverseDocumentEntries } from "@/lib/erp/posting";
+import { salesInvoiceDependents, dependentsList } from "@/lib/erp/doc-dependents";
+import { movementBatches, putBackOutbound } from "@/lib/erp/stock-reversal";
 import { postStockMovement } from "@/lib/erp/inventory";
 import { recordAudit, tryRecordAudit } from "@/lib/erp/audit";
 import { linkDocuments } from "@/lib/erp/links";
@@ -284,6 +286,102 @@ export async function postSalesInvoiceAction(id: string): Promise<ActionState & 
     } catch (e) {
       const msg = e instanceof Error ? e.message : "تعذّر الترحيل";
       return { error: msg.includes("unique") || msg.includes("23505") ? "الفاتورة مُرحّلة بالفعل" : msg };
+    }
+  });
+}
+
+/**
+ * Cancel a POSTED sales invoice — the "wrong invoice" undo. Reverses its revenue (and,
+ * for a standalone invoice, its COGS + puts the goods back into the lots they left),
+ * drops the customer receivable, and hands the delivery note back to "تم التسليم" so it
+ * can be billed again. The reversal is dated on the invoice's own date while its period
+ * is open, otherwise today. Refuses — naming the documents — once a receipt, a return or
+ * a marketplace settlement touched it: those must be undone first (or use a return).
+ */
+export async function cancelSalesInvoiceAction(id: string): Promise<ActionState> {
+  const auth = await authorizeErp("accounting.post");
+  if ("error" in auth) return auth;
+
+  return withOrgScope(auth.orgId, false, async () => {
+    const [inv] = await db.select().from(salesInvoices)
+      .where(and(eq(salesInvoices.id, id), eq(salesInvoices.organizationId, auth.orgId))).limit(1);
+    if (!inv) return { error: "الفاتورة غير موجودة" };
+    if (inv.status === "DRAFT") return { error: "المسودة تُحذف مباشرة — لا تحتاج إلغاء" };
+    if (inv.status === "CANCELLED") return { error: "الفاتورة ملغية بالفعل" };
+
+    const deps = await salesInvoiceDependents(auth.orgId, inv.id);
+    if (deps.length) {
+      return { error: `لا يمكن إلغاء الفاتورة — مرتبطة بمستندات أخرى: ${dependentsList(deps)}. ألغِ/عالِج هذه المستندات أولاً.` };
+    }
+
+    const total = Number(inv.totalAmount);
+    const reason = `إلغاء فاتورة بيع ${inv.number}`;
+    try {
+      await db.transaction(async (tx) => {
+        const [locked] = await tx.select({ status: salesInvoices.status, paid: salesInvoices.paidAmount })
+          .from(salesInvoices).where(eq(salesInvoices.id, inv.id)).for("update").limit(1);
+        if (locked?.status !== "POSTED" && locked?.status !== "PARTIAL_PAID" && locked?.status !== "PAID") {
+          throw new Error("يمكن إلغاء فاتورة مُرحّلة فقط");
+        }
+        if (Number(locked.paid) > 0.004) throw new Error("الفاتورة محصّلة جزئياً أو كلياً — ألغِ سند القبض أولاً");
+
+        const d = await cancellationDate(tx, auth.orgId, inv.date);
+        await reverseDocumentEntries(tx, { orgId: auth.orgId, sourceTypes: ["SALES_INVOICE", "SALES_COGS"], sourceId: inv.id, date: d, userId: auth.userId, reason });
+
+        // Standalone invoice: put the goods back into the exact lots they left, at their cost.
+        // At the value they left with, so the reversed COGS entry matches the stock exactly.
+        const moves = await tx.select({ id: stockMovements.id, itemId: stockMovements.itemId, quantity: stockMovements.quantity, unitCost: stockMovements.unitCost, totalCost: stockMovements.totalCost, warehouseId: stockMovements.warehouseId })
+          .from(stockMovements)
+          .where(and(eq(stockMovements.organizationId, auth.orgId), eq(stockMovements.referenceType, "SALES_INVOICE"), eq(stockMovements.referenceId, inv.id)));
+        for (const m of moves) {
+          const smb = await movementBatches(tx, [m.id]);
+          await putBackOutbound(tx, {
+            orgId: auth.orgId, itemId: m.itemId, warehouseId: m.warehouseId,
+            quantity: Math.abs(Number(m.quantity)), unitCost: Number(m.unitCost),
+            pinned: smb.map((s) => ({ batchId: s.batchId, quantity: Math.abs(s.quantity) })),
+            originalValue: Number(m.totalCost), date: d,
+            referenceType: "SALES_INVOICE_REVERSE", referenceId: inv.id, reason,
+          });
+        }
+
+        if (inv.deliveryNoteId) {
+          // Hand the delivery back so it can be billed again, and un-bill the order lines.
+          const [dn] = await tx.select({ id: deliveryNotes.id, salesOrderId: deliveryNotes.salesOrderId }).from(deliveryNotes)
+            .where(and(eq(deliveryNotes.id, inv.deliveryNoteId), eq(deliveryNotes.organizationId, auth.orgId))).limit(1);
+          if (dn) {
+            await tx.update(deliveryNotes).set({ salesInvoiceId: null, status: "DELIVERED" })
+              .where(and(eq(deliveryNotes.id, dn.id), eq(deliveryNotes.salesInvoiceId, inv.id)));
+            if (dn.salesOrderId) {
+              const dnLines = await tx.select({ itemId: deliveryNoteLines.itemId, quantity: deliveryNoteLines.quantity })
+                .from(deliveryNoteLines).where(eq(deliveryNoteLines.deliveryNoteId, dn.id));
+              const soLines = await tx.select({ id: salesOrderLines.id, itemId: salesOrderLines.itemId })
+                .from(salesOrderLines).where(eq(salesOrderLines.salesOrderId, dn.salesOrderId));
+              const soByItem = new Map(soLines.map((l) => [l.itemId, l]));
+              for (const dl of dnLines) {
+                const sol = soByItem.get(dl.itemId);
+                if (sol) await tx.update(salesOrderLines).set({ invoicedQty: sql`GREATEST(0, ${salesOrderLines.invoicedQty} - ${Number(dl.quantity)})` }).where(eq(salesOrderLines.id, sol.id));
+              }
+              await recomputeSalesOrderStatus(tx, dn.salesOrderId);
+            }
+          }
+        } else if (inv.salesOrderId) {
+          // Direct order → invoice conversion: reopen the order so it can be billed again.
+          await tx.update(salesOrders).set({ status: "CONFIRMED" })
+            .where(and(eq(salesOrders.id, inv.salesOrderId), eq(salesOrders.organizationId, auth.orgId), eq(salesOrders.status, "INVOICED")));
+        }
+
+        await tx.update(customers).set({ balance: sql`${customers.balance} - ${total}` }).where(eq(customers.id, inv.customerId));
+        await tx.update(salesInvoices).set({ status: "CANCELLED", balanceDue: "0" }).where(eq(salesInvoices.id, inv.id));
+        await recordAudit(tx, { orgId: auth.orgId, userId: auth.userId, action: "CANCEL", entityType: "SALES_INVOICE", entityId: inv.id, entityNumber: inv.number, summary: `${reason} وعكس أثرها`, metadata: { total, reversalDate: d.toISOString().slice(0, 10) } });
+      });
+      revalidatePath("/sales/invoices");
+      revalidatePath(`/sales/invoices/${encodeURIComponent(inv.number)}`);
+      revalidatePath("/sales/deliveries");
+      revalidatePath("/sales/orders");
+      revalidatePath("/accounting/journal");
+      return { ok: true };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "تعذّر إلغاء الفاتورة" };
     }
   });
 }

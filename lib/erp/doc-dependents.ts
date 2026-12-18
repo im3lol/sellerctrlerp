@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import {
   stockMovements, purchaseInvoices, purchaseReturns, salesInvoices, salesReturns,
   deliveryNotes, purchaseReceipts, stockAdjustments, stockTransfers, landedCostVouchers,
-  landedCostVoucherLines, stockBatches, paymentVouchers,
+  landedCostVoucherLines, stockBatches, paymentVouchers, receiptVouchers, receiptLines, posSaleRefs,
 } from "@/db/schema";
 
 /**
@@ -181,6 +181,41 @@ export async function deliveryDependents(orgId: string, deliveryId: string): Pro
   const rets = await db.select({ number: salesReturns.number }).from(salesReturns)
     .where(and(eq(salesReturns.deliveryNoteId, dn.id), eq(salesReturns.organizationId, orgId), ne(salesReturns.status, "CANCELLED")));
   for (const r of rets) deps.push({ label: "مرتجع بيع", number: r.number, href: `/sales/returns/${encodeURIComponent(r.number)}` });
+
+  return deps;
+}
+
+/**
+ * Everything standing in the way of cancelling a posted sales invoice: its returns
+ * (credit notes), receipts applied to it (drafts too — posting one later would collect
+ * on a cancelled invoice), and the POS sale it came from (paid at the till).
+ */
+export async function salesInvoiceDependents(orgId: string, invoiceId: string): Promise<Dependent[]> {
+  const [inv] = await db.select({ id: salesInvoices.id, number: salesInvoices.number, paidAmount: salesInvoices.paidAmount, refundedAmount: salesInvoices.refundedAmount })
+    .from(salesInvoices)
+    .where(and(eq(salesInvoices.id, invoiceId), eq(salesInvoices.organizationId, orgId))).limit(1);
+  if (!inv) return [];
+
+  const deps: Dependent[] = [];
+
+  const rets = await db.select({ number: salesReturns.number }).from(salesReturns)
+    .where(and(eq(salesReturns.salesInvoiceId, inv.id), eq(salesReturns.organizationId, orgId), ne(salesReturns.status, "CANCELLED")));
+  for (const r of rets) deps.push({ label: "مرتجع بيع", number: r.number, href: `/sales/returns/${encodeURIComponent(r.number)}` });
+
+  const rvs = await db.selectDistinct({ number: receiptVouchers.number }).from(receiptVouchers)
+    .leftJoin(receiptLines, eq(receiptLines.receiptVoucherId, receiptVouchers.id))
+    .where(and(eq(receiptVouchers.organizationId, orgId), ne(receiptVouchers.status, "CANCELLED"),
+      sql`(${receiptVouchers.salesInvoiceId} = ${inv.id} or ${receiptLines.salesInvoiceId} = ${inv.id})`));
+  for (const r of rvs) deps.push({ label: "سند قبض", number: r.number, href: `/sales/receipts/${encodeURIComponent(r.number)}` });
+
+  const [pos] = await db.select({ id: posSaleRefs.id }).from(posSaleRefs)
+    .where(and(eq(posSaleRefs.organizationId, orgId), eq(posSaleRefs.salesInvoiceId, inv.id))).limit(1);
+  if (pos) deps.push({ label: "بيع نقطة بيع (استخدم مرتجع بيع)", number: inv.number, href: `/sales/invoices/${encodeURIComponent(inv.number)}` });
+
+  // Paid through something that isn't a receipt voucher (a marketplace settlement).
+  if (!rvs.length && (Number(inv.paidAmount) > 0.004 || Number(inv.refundedAmount) > 0.004)) {
+    deps.push({ label: "تحصيل/تسوية منصة (استخدم مرتجع بيع)", number: inv.number, href: `/sales/invoices/${encodeURIComponent(inv.number)}` });
+  }
 
   return deps;
 }

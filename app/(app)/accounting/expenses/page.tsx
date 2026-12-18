@@ -97,6 +97,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
               <option value="">{t("الكل")}</option>
               <option value="POSTED">{t("مرحّل")}</option>
               <option value="DRAFT">{t("مسودة")}</option>
+              <option value="CANCELLED">{t("ملغي")}</option>
             </select>
           </div>
           <div className="space-y-2">

@@ -46,8 +46,8 @@ export function ExpenseClaimsTable({ rows, canApprove, canCreate }: { rows: Row[
                 <TableCell>{dt(r.date)}</TableCell>
                 <TableCell>{r.employee}</TableCell>
                 <TableCell className="text-end tabular-nums font-medium">{fmt(r.total)}</TableCell>
-                <TableCell><Badge variant={r.status === "APPROVED" ? "default" : "secondary"}>{r.status === "APPROVED" ? t("معتمد") : t("مسودة")}</Badge></TableCell>
-                {showSelect && <TableCell><ExpenseClaimRowActions id={r.id} status={r.status} canManage={showSelect} /></TableCell>}
+                <TableCell><Badge variant={r.status === "APPROVED" ? "default" : r.status === "CANCELLED" ? "destructive" : "secondary"}>{r.status === "APPROVED" ? t("معتمد") : r.status === "CANCELLED" ? t("ملغي") : t("مسودة")}</Badge></TableCell>
+                {showSelect && <TableCell><ExpenseClaimRowActions id={r.id} status={r.status} canManage={r.status === "DRAFT" ? showSelect : canApprove} /></TableCell>}
               </TableRow>
             );
           })}

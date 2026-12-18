@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import { useT } from "@/lib/i18n/client";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/i18n/toast";
-import { postSalesInvoiceAction, deleteSalesInvoiceAction } from "@/app/actions/erp/sales-invoices";
+import { postSalesInvoiceAction, deleteSalesInvoiceAction, cancelSalesInvoiceAction } from "@/app/actions/erp/sales-invoices";
 import { DocumentActions, type DocAction } from "@/components/erp/document-actions";
 import { confirm } from "@/components/erp/confirm";
 
@@ -37,6 +37,11 @@ export function SalesInvoiceRowMenu({ id, number, status, canPost, canManage }: 
     if (canManage) items.push({ label: "حذف المسودة", icon: "Trash2", danger: true, disabled: pending, onSelect: () => run(() => deleteSalesInvoiceAction(id), "تم حذف المسودة", "/sales/invoices") });
   } else if (status !== "CANCELLED" && canManage) {
     items.push({ label: "مرتجع", icon: "Undo2", href: `/sales/invoices/${encodeURIComponent(number)}/return` });
+  }
+  // Data-entry undo — refuses (naming them) once a receipt, return or settlement touched it.
+  if (status !== "DRAFT" && status !== "CANCELLED" && canPost) {
+    items.push({ label: "إلغاء الفاتورة", icon: "Ban", danger: true, disabled: pending,
+      onSelect: () => run(() => cancelSalesInvoiceAction(id), "تم إلغاء الفاتورة وعكس أثرها") });
   }
 
   return <DocumentActions items={items} compact />;

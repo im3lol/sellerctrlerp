@@ -37,12 +37,12 @@ export default async function RequisitionDetailPage({ params }: { params: Promis
     return (
       <div className="space-y-6">
         <ErpPageHeader icon="ClipboardList" title={fill(t("طلب مواد {0}"), [mr.number])} subtitle={`${mr.requester ?? "—"} · ${dt(mr.date)}`} backHref="/purchases/requisitions"
-          action={<div className="flex gap-2"><PrintDocLink href={`/purchases/requisitions/${encodeURIComponent(mr.number)}/print`} /><RequisitionRowActions id={mr.id} number={mr.number} status={mr.status} canManage={can("purchases.create")} /></div>} />
+          action={<div className="flex gap-2"><PrintDocLink href={`/purchases/requisitions/${encodeURIComponent(mr.number)}/print`} /><RequisitionRowActions id={mr.id} number={mr.number} status={mr.status} canManage={can("purchases.create")} canCancel={can("purchases.confirm")} /></div>} />
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle>{t("البنود المطلوبة")}</CardTitle>
             <Badge variant={mr.status === "DRAFT" ? "secondary" : "default"}>
-              {mr.status === "ORDERED" ? t("تم التحويل لأمر شراء") : mr.status === "APPROVED" ? t("معتمد") : t("مسودة")}
+              {mr.status === "ORDERED" ? t("تم التحويل لأمر شراء") : mr.status === "APPROVED" ? t("معتمد") : mr.status === "CANCELLED" ? t("ملغي") : t("مسودة")}
             </Badge>
           </CardHeader>
           <CardContent>

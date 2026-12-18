@@ -10,6 +10,7 @@ import { bulkStockTransfersAction, type TransfersFilter } from "@/app/actions/er
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Icon } from "@/components/icon";
+import { StockRowActions } from "@/components/erp/stock-row-actions";
 import { useSelection, BulkBar, SelectBox } from "@/components/erp/bulk-select";
 
 type Row = {
@@ -77,11 +78,14 @@ export function TransfersTable({ rows, canConfirm, canCreate, total, filter }: {
                 <TableCell className="whitespace-nowrap">{dt(r.date, locale)}</TableCell>
                 <TableCell>{intl(r.count)}</TableCell>
                 <TableCell className="max-w-[200px] truncate text-muted-foreground">{r.notes ?? "—"}</TableCell>
-                <TableCell><Badge variant={r.status === "POSTED" ? "default" : "secondary"}>{r.status === "POSTED" ? t("مرحّل") : t("مسودة")}</Badge></TableCell>
+                <TableCell><Badge variant={r.status === "POSTED" ? "default" : r.status === "CANCELLED" ? "destructive" : "secondary"}>{r.status === "POSTED" ? t("مرحّل") : r.status === "CANCELLED" ? t("ملغي") : t("مسودة")}</Badge></TableCell>
                 <TableCell>
-                  <Link href={`/inventory/transfers/${encodeURIComponent(r.number)}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
-                    {r.status === "DRAFT" ? t("مراجعة وتأكيد") : t("عرض")}<Icon name="ChevronLeft" className="size-4" />
-                  </Link>
+                  <div className="flex items-center gap-2">
+                    <Link href={`/inventory/transfers/${encodeURIComponent(r.number)}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
+                      {r.status === "DRAFT" ? t("مراجعة وتأكيد") : t("عرض")}<Icon name="ChevronLeft" className="size-4" />
+                    </Link>
+                    {r.status === "POSTED" && canConfirm && <StockRowActions docId={r.id} docNumber={r.number} type="transfer" status={r.status} canManage={false} canCancel />}
+                  </div>
                 </TableCell>
               </TableRow>
             );

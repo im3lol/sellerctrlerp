@@ -9,7 +9,7 @@ import { nextDocumentNumber } from "@/lib/erp/sequence";
 import { expenseClaims, expenseClaimLines, accounts } from "@/db/schema";
 import { authorizeErp, type ActionState } from "@/lib/erp/action-auth";
 import { bulkOp, type BulkOpResult } from "@/lib/erp/bulk-delete";
-import { postEntry } from "@/lib/erp/posting";
+import { postEntry, cancellationDate, reverseDocumentEntries } from "@/lib/erp/posting";
 import { recordAudit, tryRecordAudit } from "@/lib/erp/audit";
 import { approvalGate, cancelApprovals } from "@/lib/erp/approvals";
 import { round2 } from "@/lib/erp/money";
@@ -109,6 +109,36 @@ export async function approveExpenseClaimAction(id: string): Promise<ActionState
     } catch (e) {
       const msg = e instanceof Error ? e.message : "تعذّر الاعتماد";
       return { error: msg.includes("unique") || msg.includes("23505") ? "المطالبة معتمدة بالفعل" : msg };
+    }
+  });
+}
+
+/** Cancel an APPROVED claim: reverse its entry (on the claim's date while that period is open). */
+export async function cancelExpenseClaimAction(id: string): Promise<ActionState> {
+  const auth = await authorizeErp("accounting.post");
+  if ("error" in auth) return auth;
+  return withOrgScope(auth.orgId, false, async () => {
+    const [claim] = await db.select().from(expenseClaims)
+      .where(and(eq(expenseClaims.id, id), eq(expenseClaims.organizationId, auth.orgId))).limit(1);
+    if (!claim) return { error: "المطالبة غير موجودة" };
+    if (claim.status === "DRAFT") return { error: "المسودة تُحذف مباشرة — لا تحتاج إلغاء" };
+    if (claim.status === "CANCELLED") return { error: "المطالبة ملغية بالفعل" };
+    const reason = `إلغاء مطالبة مصروفات ${claim.number}`;
+    try {
+      await db.transaction(async (tx) => {
+        const [claimed] = await tx.update(expenseClaims).set({ status: "CANCELLED", updatedAt: new Date() })
+          .where(and(eq(expenseClaims.id, claim.id), eq(expenseClaims.status, "APPROVED"))).returning({ id: expenseClaims.id });
+        if (!claimed) throw new Error("المطالبة ملغية بالفعل");
+        const d = await cancellationDate(tx, auth.orgId, claim.date);
+        await reverseDocumentEntries(tx, { orgId: auth.orgId, sourceTypes: ["EXPENSE_CLAIM"], sourceId: claim.id, date: d, userId: auth.userId, reason });
+        await recordAudit(tx, { orgId: auth.orgId, userId: auth.userId, action: "CANCEL", entityType: "EXPENSE_CLAIM", entityId: claim.id, entityNumber: claim.number, summary: `${reason} وعكس قيدها` });
+      });
+      revalidatePath("/hr/expense-claims");
+      revalidatePath(`/hr/expense-claims/${claim.number}`);
+      revalidatePath("/accounting/journal");
+      return { ok: true };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "تعذّر إلغاء المطالبة" };
     }
   });
 }

@@ -116,7 +116,7 @@ export default async function AdjustmentDetailPage({ params }: { params: Promise
           action={
             <div className="flex gap-2">
               <PrintDocLink href={`/erp/inventory/adjustments/${encodeURIComponent(adj.number)}/print`} />
-              {canManage && isDraft && <StockRowActions docId={adj.id} docNumber={adj.number} type="adjustment" status={adj.status} canManage={canManage} dest="/inventory/adjustments" />}
+              {((canManage && isDraft) || (adj.status === "POSTED" && can("inventory.confirm"))) && <StockRowActions docId={adj.id} docNumber={adj.number} type="adjustment" status={adj.status} canManage={canManage} canCancel={can("inventory.confirm")} dest={isDraft ? "/inventory/adjustments" : undefined} />}
             </div>
           }
         />
@@ -129,7 +129,7 @@ export default async function AdjustmentDetailPage({ params }: { params: Promise
             <div><div className="text-muted-foreground">{t("الرقم")}</div><div className="font-mono font-medium">{adj.number}</div></div>
             <div><div className="text-muted-foreground">{t("التاريخ")}</div><div className="font-medium">{dt(adj.date, locale)}</div></div>
             <div><div className="text-muted-foreground">{t("الوصف / السبب")}</div><div className="font-medium">{t(adj.reason)}</div></div>
-            <div><div className="text-muted-foreground">{t("الحالة")}</div><Badge variant={adj.status === "POSTED" ? "default" : "secondary"}>{adj.status === "POSTED" ? t("مرحّل") : t("مسودة")}</Badge></div>
+            <div><div className="text-muted-foreground">{t("الحالة")}</div><Badge variant={adj.status === "POSTED" ? "default" : adj.status === "CANCELLED" ? "destructive" : "secondary"}>{adj.status === "POSTED" ? t("مرحّل") : adj.status === "CANCELLED" ? t("ملغي") : t("مسودة")}</Badge></div>
           </CardContent>
         </Card>
 

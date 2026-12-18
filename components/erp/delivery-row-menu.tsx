@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import { useT } from "@/lib/i18n/client";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/i18n/toast";
-import { confirmDeliveryAction, deleteDeliveryAction, convertDeliveryToInvoiceAction } from "@/app/actions/erp/deliveries";
+import { confirmDeliveryAction, deleteDeliveryAction, convertDeliveryToInvoiceAction, cancelDeliveryAction } from "@/app/actions/erp/deliveries";
 import { DocumentActions, type DocAction } from "@/components/erp/document-actions";
 import { confirm, doneAsQuestion } from "@/components/erp/confirm";
 
@@ -49,6 +49,7 @@ export function DeliveryRowMenu({ id, number, status, canManage }: { id: string;
     } else if (status === "DELIVERED" || status === "INVOICED") {
       if (status === "DELIVERED") items.push({ label: "تحويل لفاتورة", icon: "FileText", disabled: pending, onSelect: bill });
       items.push({ label: "مرتجع (إرجاع للمخزن)", icon: "Undo2", danger: true, disabled: pending, onSelect: () => router.push(`/sales/deliveries/${encoded}/return`) });
+      if (status === "DELIVERED") items.push({ label: "إلغاء إذن الصرف", icon: "Ban", danger: true, disabled: pending, onSelect: () => run(() => cancelDeliveryAction(id), "تم إلغاء إذن الصرف وعكس أثره") });
     }
   }
 

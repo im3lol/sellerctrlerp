@@ -6,8 +6,8 @@ import { useT } from "@/lib/i18n/client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/i18n/toast";
-import { confirmStockTransferAction, deleteStockTransferAction } from "@/app/actions/erp/stock-transfers";
-import { confirmStockAdjustmentAction, deleteStockAdjustmentAction } from "@/app/actions/erp/stock-adjustments";
+import { confirmStockTransferAction, deleteStockTransferAction, cancelStockTransferAction } from "@/app/actions/erp/stock-transfers";
+import { confirmStockAdjustmentAction, deleteStockAdjustmentAction, cancelStockAdjustmentAction } from "@/app/actions/erp/stock-adjustments";
 import { confirm } from "@/components/erp/confirm";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/icon";
@@ -18,6 +18,7 @@ export function StockRowActions({
   type,
   status,
   canManage,
+  canCancel = false,
   dest,
 }: {
   docId: string;
@@ -26,12 +27,13 @@ export function StockRowActions({
   type: "transfer" | "adjustment";
   status: string;
   canManage: boolean;
+  /** inventory.confirm — may cancel a posted document (reverses its stock movements). */
+  canCancel?: boolean;
   dest?: string; // navigate here after a successful action (e.g. from a detail page)
 }) {
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
-  if (!canManage || status !== "DRAFT") return null;
   const isTransfer = type === "transfer";
 
   const run = (opts: Parameters<typeof confirm>[0], fn: () => Promise<{ ok?: boolean; error?: string }>, ok: string) =>
@@ -41,6 +43,25 @@ export function StockRowActions({
       if (r.ok) { toast.success(ok); if (dest) router.push(dest); router.refresh(); }
       else toast.error(r.error ?? t("تعذّر التنفيذ"));
     });
+
+  if (status === "POSTED" && canCancel) {
+    return (
+      <Button size="sm" variant="outline" disabled={pending} className="text-destructive"
+        onClick={() => run(
+          {
+            title: isTransfer ? t("إلغاء التحويل") : t("إلغاء التسوية"),
+            description: isTransfer
+              ? t("هترجع البضاعة من المخزن الوجهة للمخزن المصدر. لو البضاعة اتصرفت من المخزن الوجهة، الإلغاء هيترفض.")
+              : t("هتتعكس حركات المخزون والقيد المحاسبي للتسوية. لو الكمية الزيادة اتصرفت، الإلغاء هيترفض."),
+            confirmText: t("إلغاء المستند"), danger: true,
+          },
+          () => isTransfer ? cancelStockTransferAction(docId) : cancelStockAdjustmentAction(docId),
+          isTransfer ? "تم إلغاء التحويل وإرجاع البضاعة" : "تم إلغاء التسوية وعكس أثرها")}>
+        <Icon name="Ban" className="size-4" />{t("إلغاء")}
+      </Button>
+    );
+  }
+  if (!canManage || status !== "DRAFT") return null;
 
   const label = isTransfer ? t("التحويل") : t("التسوية");
 

@@ -87,7 +87,7 @@ export default async function TransferDetailPage({ params }: { params: Promise<{
             <div className="flex gap-2">
               <PrintDocLink href={`/erp/inventory/transfers/${encodeURIComponent(tr.number)}/print`} />
               <BarcodePrintButton items={transferBarcodeItems} printPageHref={`/barcodes/transfer/${tr.id}`} />
-              {canManage && isDraft && <StockRowActions docId={tr.id} docNumber={tr.number} type="transfer" status={tr.status} canManage={canManage} dest="/inventory/transfers" />}
+              {((canManage && isDraft) || (tr.status === "POSTED" && can("inventory.confirm"))) && <StockRowActions docId={tr.id} docNumber={tr.number} type="transfer" status={tr.status} canManage={canManage} canCancel={can("inventory.confirm")} dest={isDraft ? "/inventory/transfers" : undefined} />}
             </div>
           }
         />
@@ -98,7 +98,7 @@ export default async function TransferDetailPage({ params }: { params: Promise<{
             <div><div className="text-muted-foreground">{t("الرقم")}</div><div className="font-mono font-medium">{tr.number}</div></div>
             <div><div className="text-muted-foreground">{t("التاريخ")}</div><div className="font-medium">{dt(tr.date, locale)}</div></div>
             <div><div className="text-muted-foreground">{t("ملاحظات")}</div><div className="font-medium">{tr.notes ?? "—"}</div></div>
-            <div><div className="text-muted-foreground">{t("الحالة")}</div><Badge variant={tr.status === "POSTED" ? "default" : "secondary"}>{tr.status === "POSTED" ? t("مرحّل") : t("مسودة")}</Badge></div>
+            <div><div className="text-muted-foreground">{t("الحالة")}</div><Badge variant={tr.status === "POSTED" ? "default" : tr.status === "CANCELLED" ? "destructive" : "secondary"}>{tr.status === "POSTED" ? t("مرحّل") : tr.status === "CANCELLED" ? t("ملغي") : t("مسودة")}</Badge></div>
           </CardContent>
         </Card>
 

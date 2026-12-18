@@ -2,11 +2,13 @@
 
 import { withOrgScope } from "@/lib/db-scope";
 import { revalidatePath } from "@/lib/safe-revalidate";
-import { and, eq, gte, ilike, inArray, lte } from "drizzle-orm";
+import { and, asc, eq, gte, ilike, inArray, lte } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { nextDocumentNumber } from "@/lib/erp/sequence";
-import { stockTransfers, stockTransferLines, warehouses } from "@/db/schema";
+import { stockTransfers, stockTransferLines, stockMovements, warehouses } from "@/db/schema";
+import { cancellationDate } from "@/lib/erp/posting";
+import { movementBatches, takeBackInbound } from "@/lib/erp/stock-reversal";
 import { authorizeErp, type ActionState } from "@/lib/erp/action-auth";
 import { bulkOp, type BulkOpResult } from "@/lib/erp/bulk-delete";
 import { postStockMovement } from "@/lib/erp/inventory";
@@ -195,6 +197,93 @@ export async function confirmStockTransferAction(id: string): Promise<ActionStat
       const msg = e instanceof Error ? e.message : "";
       if (msg === "ALREADY_POSTED") return { error: "التحويل مُرحّل بالفعل" };
       return { error: msg || "تعذّر ترحيل التحويل" };
+    }
+  });
+}
+
+/**
+ * Cancel a POSTED transfer: move the goods back from the destination to the source,
+ * from the exact lots the transfer created when they're still there. Value-neutral —
+ * each lot comes back at the cost it left with, so the GL never moves. Refuses when
+ * the goods were already sold/used at the destination.
+ */
+export async function cancelStockTransferAction(id: string): Promise<ActionState> {
+  const auth = await authorizeErp("inventory.confirm");
+  if ("error" in auth) return auth;
+
+  return withOrgScope(auth.orgId, false, async () => {
+    const [tr] = await db.select().from(stockTransfers)
+      .where(and(eq(stockTransfers.id, id), eq(stockTransfers.organizationId, auth.orgId))).limit(1);
+    if (!tr) return { error: "التحويل غير موجود" };
+    if (tr.status === "DRAFT") return { error: "المسودة تُحذف مباشرة — لا تحتاج إلغاء" };
+    if (tr.status === "CANCELLED") return { error: "التحويل ملغي بالفعل" };
+
+    const reason = `إلغاء تحويل ${tr.number}`;
+    try {
+      await db.transaction(async (tx) => {
+        const [claimed] = await tx.update(stockTransfers).set({ status: "CANCELLED" })
+          .where(and(eq(stockTransfers.id, tr.id), eq(stockTransfers.status, "POSTED")))
+          .returning({ id: stockTransfers.id });
+        if (!claimed) throw new Error("التحويل ملغي بالفعل");
+        const d = await cancellationDate(tx, auth.orgId, tr.date);
+
+        const moves = await tx.select({ id: stockMovements.id, type: stockMovements.type, itemId: stockMovements.itemId, warehouseId: stockMovements.warehouseId, quantity: stockMovements.quantity, totalCost: stockMovements.totalCost })
+          .from(stockMovements)
+          .where(and(eq(stockMovements.organizationId, auth.orgId), eq(stockMovements.referenceType, "TRANSFER"), eq(stockMovements.referenceId, tr.id)))
+          .orderBy(asc(stockMovements.createdAt), asc(stockMovements.number));
+
+        // Pair each OUT (source) with the INs (destination) that followed it — confirm
+        // posts them in that order, one OUT then one IN per consumed lot.
+        type Leg = { itemId: string; from: string; to: string; qty: number; value: number; inIds: string[] };
+        const legs: Leg[] = [];
+        for (const m of moves) {
+          if (m.type === "OUT") legs.push({ itemId: m.itemId, from: m.warehouseId, to: "", qty: Number(m.quantity), value: 0, inIds: [] });
+          else if (m.type === "IN") {
+            const leg = legs[legs.length - 1];
+            if (!leg || leg.itemId !== m.itemId) throw new Error("تعذّر قراءة حركات التحويل");
+            leg.to = m.warehouseId;
+            leg.inIds.push(m.id);
+            leg.value += Number(m.totalCost);
+          }
+        }
+
+        for (const leg of legs) {
+          if (!leg.to) continue;
+          const pinned = (await movementBatches(tx, leg.inIds)).filter((b) => b.quantity > 0);
+          const back = await takeBackInbound(tx, {
+            orgId: auth.orgId, itemId: leg.itemId, warehouseId: leg.to, quantity: leg.qty, pinned, originalValue: leg.value, date: d,
+            referenceType: "TRANSFER_REVERSE", referenceId: tr.id, reason,
+          });
+          // Back into the source with exactly the value the destination gave up — a
+          // transfer never touches the GL, so the two legs must net to zero.
+          let putBack = 0;
+          for (const a of back.result.batchAllocations) {
+            const r = await postStockMovement(tx, {
+              orgId: auth.orgId, itemId: leg.itemId, warehouseId: leg.from, type: "IN",
+              quantity: Math.abs(a.quantity), unitCost: a.unitCost, date: d,
+              batchNo: a.batchNo, expiryDate: a.expiryDate,
+              referenceType: "TRANSFER_REVERSE", referenceId: tr.id, reason,
+            });
+            putBack += r.totalCost;
+          }
+          const gap = Math.round((back.removed - putBack) * 100) / 100;
+          if (Math.abs(gap) >= 0.01) {
+            await postStockMovement(tx, {
+              orgId: auth.orgId, itemId: leg.itemId, warehouseId: leg.from, type: "REVALUE",
+              quantity: 0, valueDelta: gap, date: d,
+              referenceType: "TRANSFER_REVERSE", referenceId: tr.id, reason,
+            });
+          }
+        }
+        await recordAudit(tx, { orgId: auth.orgId, userId: auth.userId, action: "CANCEL", entityType: "STOCK_TRANSFER", entityId: tr.id, entityNumber: tr.number, summary: `${reason} وإرجاع البضاعة للمخزن المصدر` });
+      });
+      revalidatePath("/inventory/transfers");
+      revalidatePath(`/inventory/transfers/${encodeURIComponent(tr.number)}`);
+      revalidatePath("/inventory/stock");
+      revalidatePath("/inventory/ledger");
+      return { ok: true };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "تعذّر إلغاء التحويل" };
     }
   });
 }
