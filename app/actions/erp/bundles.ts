@@ -6,7 +6,9 @@ import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { nextDocumentNumber } from "@/lib/erp/sequence";
-import { itemComponents, stockAssemblies, items, warehouses } from "@/db/schema";
+import { itemComponents, stockAssemblies, items, warehouses, stockMovements } from "@/db/schema";
+import { cancellationDate } from "@/lib/erp/posting";
+import { movementBatches, putBackOutbound, takeBackInbound } from "@/lib/erp/stock-reversal";
 import { authorizeErp, type ActionState } from "@/lib/erp/action-auth";
 import { postStockMovement } from "@/lib/erp/inventory";
 import { recordAudit } from "@/lib/erp/audit";
@@ -128,6 +130,54 @@ export async function assembleAction(input: unknown): Promise<ActionState & { id
     } catch (e) {
       const msg = e instanceof Error ? e.message : "تعذّر التجميع";
       return { error: msg.includes("رصيد") || msg.includes("سالب") || msg.includes("negative") ? "لا يوجد رصيد كافٍ من أحد المكوّنات" : msg };
+    }
+  });
+}
+
+/**
+ * Cancel an assembly: take the kits back apart — the kits leave stock and every
+ * component goes back into the lots it came from, each at exactly the value it moved
+ * with, so the warehouse value doesn't change (no GL either way). Refused once the
+ * kits were sold or used.
+ */
+export async function cancelAssemblyAction(number: string): Promise<ActionState> {
+  const auth = await authorizeErp("inventory.confirm");
+  if ("error" in auth) return auth;
+  return withOrgScope(auth.orgId, false, async () => {
+    const [asm] = await db.select().from(stockAssemblies)
+      .where(and(eq(stockAssemblies.organizationId, auth.orgId), eq(stockAssemblies.number, number))).limit(1);
+    if (!asm) return { error: "عملية التجميع غير موجودة" };
+    if (asm.status === "CANCELLED") return { error: "عملية التجميع ملغية بالفعل" };
+    const reason = `إلغاء تجميع ${asm.number}`;
+    try {
+      await db.transaction(async (tx) => {
+        const [claimed] = await tx.update(stockAssemblies).set({ status: "CANCELLED", updatedAt: new Date() })
+          .where(and(eq(stockAssemblies.id, asm.id), eq(stockAssemblies.status, "POSTED"))).returning({ id: stockAssemblies.id });
+        if (!claimed) throw new Error("عملية التجميع ملغية بالفعل");
+        const d = await cancellationDate(tx, auth.orgId, asm.date);
+        const moves = await tx.select().from(stockMovements)
+          .where(and(eq(stockMovements.organizationId, auth.orgId), eq(stockMovements.referenceType, "ASSEMBLY"), eq(stockMovements.referenceId, asm.id)));
+        for (const m of moves.filter((x) => x.type === "IN")) {
+          const pinned = (await movementBatches(tx, [m.id])).filter((b) => b.quantity > 0);
+          await takeBackInbound(tx, {
+            orgId: auth.orgId, itemId: m.itemId, warehouseId: m.warehouseId, quantity: Number(m.quantity), pinned,
+            originalValue: Number(m.totalCost), date: d, referenceType: "ASSEMBLY_REVERSE", referenceId: asm.id, reason,
+          });
+        }
+        for (const m of moves.filter((x) => x.type === "OUT")) {
+          const pinned = (await movementBatches(tx, [m.id])).map((b) => ({ batchId: b.batchId, quantity: Math.abs(b.quantity) }));
+          await putBackOutbound(tx, {
+            orgId: auth.orgId, itemId: m.itemId, warehouseId: m.warehouseId, quantity: Number(m.quantity), unitCost: Number(m.unitCost),
+            pinned, originalValue: Number(m.totalCost), date: d, referenceType: "ASSEMBLY_REVERSE", referenceId: asm.id, reason,
+          });
+        }
+        await recordAudit(tx, { orgId: auth.orgId, userId: auth.userId, action: "CANCEL", entityType: "ASSEMBLY", entityId: asm.id, entityNumber: asm.number, summary: `${reason} وإرجاع المكوّنات للمخزون` });
+      });
+      revalidatePath("/inventory/bundles");
+      revalidatePath("/inventory/stock");
+      return { ok: true };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "تعذّر إلغاء التجميع" };
     }
   });
 }

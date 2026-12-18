@@ -6,7 +6,7 @@ import { useT } from "@/lib/i18n/client";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/i18n/toast";
 import { Loader2, Plus, Pencil, Trash2, Boxes, Hammer } from "lucide-react";
-import { setBundleComponentsAction, deleteBundleAction, assembleAction, bulkDeleteBundlesAction } from "@/app/actions/erp/bundles";
+import { setBundleComponentsAction, deleteBundleAction, assembleAction, bulkDeleteBundlesAction, cancelAssemblyAction } from "@/app/actions/erp/bundles";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -17,11 +17,12 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { ItemPicker } from "@/components/erp/item-picker";
 import { useSelection, BulkDeleteBar, SelectBox } from "@/components/erp/bulk-select";
 import { selectCls } from "@/lib/utils";
+import { confirm } from "@/components/erp/confirm";
 
 type Wh = { id: string; name: string };
 type Comp = { id: string; name: string | null; code: string | null; quantity: number };
 export type Bundle = { parentItemId: string; name: string; code: string | null; components: Comp[] };
-type Assembly = { number: string; date: string; quantity: number; totalCost: number; kit: string; warehouse: string };
+type Assembly = { number: string; status: string; date: string; quantity: number; totalCost: number; kit: string; warehouse: string };
 
 const fmt = (n: number) => n.toLocaleString("ar-EG-u-nu-latn", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -202,16 +203,17 @@ export function BundlesManager({ bundles, warehouses, assemblies, canManage }: {
             <div className="px-4 pb-6 text-sm text-muted-foreground">{t("لا توجد عمليات تجميع بعد.")}</div>
           ) : (
             <Table>
-              <TableHeader><TableRow><TableHead className="text-start">{t("الرقم")}</TableHead><TableHead className="text-start">{t("التاريخ")}</TableHead><TableHead className="text-start">{t("الحزمة")}</TableHead><TableHead className="text-start">{t("المستودع")}</TableHead><TableHead className="text-end">{t("الكمية")}</TableHead><TableHead className="text-end">{t("التكلفة")}</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead className="text-start">{t("الرقم")}</TableHead><TableHead className="text-start">{t("التاريخ")}</TableHead><TableHead className="text-start">{t("الحزمة")}</TableHead><TableHead className="text-start">{t("المستودع")}</TableHead><TableHead className="text-end">{t("الكمية")}</TableHead><TableHead className="text-end">{t("التكلفة")}</TableHead>{canManage && <TableHead />}</TableRow></TableHeader>
               <TableBody>
                 {assemblies.map((a) => (
                   <TableRow key={a.number}>
-                    <TableCell className="font-mono">{a.number}</TableCell>
+                    <TableCell className="font-mono">{a.number}{a.status === "CANCELLED" && <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{t("ملغي")}</span>}</TableCell>
                     <TableCell>{a.date}</TableCell>
                     <TableCell>{a.kit}</TableCell>
                     <TableCell>{translateName(a.warehouse ?? "", t)}</TableCell>
                     <TableCell className="text-end tabular-nums">{a.quantity.toLocaleString("ar-EG-u-nu-latn")}</TableCell>
                     <TableCell className="text-end tabular-nums">{fmt(a.totalCost)}</TableCell>
+                    {canManage && <TableCell>{a.status !== "CANCELLED" && <AssemblyCancelButton number={a.number} />}</TableCell>}
                   </TableRow>
                 ))}
               </TableBody>
@@ -239,5 +241,25 @@ export function BundlesManager({ bundles, warehouses, assemblies, canManage }: {
         )}
       </Dialog>
     </>
+  );
+}
+
+/** Undo an assembly: the kits come apart and the components go back to stock. */
+function AssemblyCancelButton({ number }: { number: string }) {
+  const t = useT();
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  return (
+    <Button size="sm" variant="ghost" className="text-destructive" disabled={pending}
+      onClick={() => void (async () => {
+        if (!(await confirm({ danger: true, title: t("إلغاء التجميع"), description: t("الحزم هتتفك والمكوّنات ترجع المخزون بنفس تكلفتها. لو الحزم اتباعت، الإلغاء هيترفض."), confirmText: t("إلغاء المستند") }))) return;
+        start(async () => {
+          const r = await cancelAssemblyAction(number);
+          if (r.ok) { toast.success("تم إلغاء التجميع"); router.refresh(); }
+          else toast.error(r.error ?? t("تعذّر التنفيذ"));
+        });
+      })()}>
+      {t("إلغاء")}
+    </Button>
   );
 }

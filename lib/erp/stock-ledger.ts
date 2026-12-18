@@ -31,6 +31,10 @@ export const MOVE_REF: Record<string, string> = {
   LANDED_COST_CANCEL: "إلغاء تكاليف استيراد",
   PURCHASE_INVOICE_VARIANCE: "فرق سعر فاتورة شراء",
   PURCHASE_INVOICE_VARIANCE_CANCEL: "إلغاء فرق سعر فاتورة",
+  SALES_INVOICE_REVERSE: "إلغاء فاتورة بيع",
+  TRANSFER_REVERSE: "إلغاء تحويل مخزني",
+  ADJUSTMENT_REVERSE: "إلغاء تسوية مخزون",
+  ASSEMBLY_REVERSE: "إلغاء تجميع حزمة",
 };
 
 // Numeric tail of a movement number (SM-2026-0042 → 42): the tie-breaker the totals' lag() uses.
@@ -188,11 +192,11 @@ export async function getStockLedger(orgId: string, filters: StockLedgerFilters)
     { types: ["GOODS_RECEIPT", "GOODS_RECEIPT_REVERSE"], table: purchaseReceipts, href: (r: { id: string; number: string }) => `/purchases/receipts/${encodeURIComponent(r.number)}` },
     { types: ["PURCHASE_INVOICE", "PURCHASE_INVOICE_VARIANCE", "PURCHASE_INVOICE_VARIANCE_CANCEL"], table: purchaseInvoices, href: (r: { id: string; number: string }) => `/purchases/invoices/${encodeURIComponent(r.number)}` },
     { types: ["LANDED_COST", "LANDED_COST_CANCEL"], table: landedCostVouchers, href: (r: { id: string; number: string }) => `/purchases/landed-costs/${encodeURIComponent(r.number)}` },
-    { types: ["SALES_INVOICE"], table: salesInvoices, href: (r: { id: string; number: string }) => `/sales/invoices/${encodeURIComponent(r.number)}` },
+    { types: ["SALES_INVOICE", "SALES_INVOICE_REVERSE"], table: salesInvoices, href: (r: { id: string; number: string }) => `/sales/invoices/${encodeURIComponent(r.number)}` },
     { types: ["PURCHASE_RETURN", "PURCHASE_RETURN_CANCEL"], table: purchaseReturns, href: (r: { id: string; number: string }) => `/purchases/returns/${encodeURIComponent(r.number)}` },
     { types: ["SALES_RETURN", "SALES_RETURN_CANCEL"], table: salesReturns, href: (r: { id: string; number: string }) => `/sales/returns/${encodeURIComponent(r.number)}` },
-    { types: ["ADJUSTMENT"], table: stockAdjustments, href: (r: { id: string; number: string }) => `/inventory/adjustments/${r.id}` },
-    { types: ["TRANSFER"], table: stockTransfers, href: (r: { id: string; number: string }) => `/inventory/transfers/${r.id}` },
+    { types: ["ADJUSTMENT", "ADJUSTMENT_REVERSE"], table: stockAdjustments, href: (r: { id: string; number: string }) => `/inventory/adjustments/${r.id}` },
+    { types: ["TRANSFER", "TRANSFER_REVERSE"], table: stockTransfers, href: (r: { id: string; number: string }) => `/inventory/transfers/${r.id}` },
   ] as const;
   const docBy = new Map<string, { number: string; href: string }>();
   await Promise.all(DOC_SOURCES.map(async (src) => {

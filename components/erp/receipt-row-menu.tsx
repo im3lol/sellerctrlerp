@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import { useT } from "@/lib/i18n/client";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/i18n/toast";
-import { confirmReceiptAction, deleteReceiptAction, convertReceiptToInvoiceAction } from "@/app/actions/erp/goods-receipts";
+import { confirmReceiptAction, deleteReceiptAction, convertReceiptToInvoiceAction, cancelReceiptAction } from "@/app/actions/erp/goods-receipts";
 import { DocumentActions, type DocAction } from "@/components/erp/document-actions";
 import { confirm } from "@/components/erp/confirm";
 
@@ -53,6 +53,7 @@ export function ReceiptRowMenu({ id, number, status, canManage, canReceive }: { 
       if (status === "RECEIVED") items.push({ label: "تحويل لفاتورة", icon: "FileText", disabled: pending, onSelect: bill });
       items.push({ label: "تكاليف استيراد", icon: "Ship", onSelect: () => router.push(`/purchases/landed-costs/new?receipt=${encodeURIComponent(id)}`) });
       items.push({ label: "مرتجع (إرجاع للمخزن)", icon: "Undo2", danger: true, disabled: pending, onSelect: () => router.push(`/purchases/receipts/${encoded}/return`) });
+      if (status === "RECEIVED") items.push({ label: "إلغاء الاستلام", icon: "Ban", danger: true, disabled: pending, onSelect: () => run(() => cancelReceiptAction(id), "تم إلغاء الاستلام وعكس أثره") });
     }
   }
 

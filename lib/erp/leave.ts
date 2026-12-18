@@ -9,7 +9,7 @@ export const LEAVE_TYPES = [
 
 export const LEAVE_TYPE_LABEL: Record<string, string> = Object.fromEntries(LEAVE_TYPES.map((t) => [t.value, t.label]));
 
-export const LEAVE_STATUS_LABEL: Record<string, string> = { DRAFT: "مسودة", APPROVED: "معتمدة", REJECTED: "مرفوضة" };
+export const LEAVE_STATUS_LABEL: Record<string, string> = { DRAFT: "مسودة", APPROVED: "معتمدة", REJECTED: "مرفوضة", CANCELLED: "ملغاة" };
 
 /** Inclusive calendar-day span between two ISO dates (both ends counted).
  *  ponytail: calendar days, not working days — add a holidays/weekend calendar if payroll needs net working days. */

@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { landedCostVouchers, suppliers } from "@/db/schema";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { LandedCostDetailActions } from "@/components/erp/landed-cost-detail-actions";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/icon";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -82,6 +83,7 @@ export default async function LandedCostsPage({ searchParams }: { searchParams: 
                       <TableHead className="text-start">{t("طريقة التوزيع")}</TableHead>
                       <TableHead className="text-start">{t("الإجمالي")}</TableHead>
                       <TableHead className="text-start">{t("الحالة")}</TableHead>
+                      <TableHead className="text-start"></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -97,6 +99,7 @@ export default async function LandedCostsPage({ searchParams }: { searchParams: 
                           <TableCell>{r.method === "weight" ? t("بالوزن") : r.method === "qty" ? t("بالكمية") : t("بالقيمة")}</TableCell>
                           <TableCell className="tabular-nums">{fmt(r.totalAmount)}</TableCell>
                           <TableCell><Badge variant={st.variant}>{t(st.label)}</Badge></TableCell>
+                          <TableCell><LandedCostDetailActions id={r.id} number={r.number} status={r.status} canManage={canManage} canPost={can("purchases.confirm")} compact /></TableCell>
                         </TableRow>
                       );
                     })}

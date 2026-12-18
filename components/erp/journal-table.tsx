@@ -6,10 +6,11 @@ import Link from "next/link";
 import { useT } from "@/lib/i18n/client";
 import { bulkJournalAction, type JournalFilter } from "@/app/actions/erp/journal";
 import { Badge } from "@/components/ui/badge";
+import { JournalReverseButton } from "@/components/erp/journal-reverse-button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSelection, BulkBar, SelectBox } from "@/components/erp/bulk-select";
 
-type Row = { id: string; number: string; date: Date; description: string | null; status: string; sourceType: string | null; total: string };
+type Row = { id: string; number: string; date: Date; description: string | null; status: string; sourceType: string | null; total: string; reversed?: boolean };
 
 const STATUS: Record<string, { label: string; variant: "default" | "secondary" | "destructive" }> = {
   DRAFT: { label: "مسودة", variant: "secondary" },
@@ -34,7 +35,7 @@ const fmt = (v: string | null) => Number(v ?? 0).toLocaleString("ar-EG-u-nu-latn
 const dt = (d: Date) => formatErpDate(d, "en-GB", { year: "numeric", month: "2-digit", day: "2-digit" });
 
 // Only DRAFT entries are deletable — deleteDraftEntryAction rejects posted ones.
-export function JournalTable({ rows, canPost, canCreate, total, filter }: { rows: Row[]; canPost: boolean; canCreate: boolean; total: number; filter: JournalFilter }) {
+export function JournalTable({ rows, canPost, canCreate, canReverse = false, total, filter }: { rows: Row[]; canPost: boolean; canCreate: boolean; canReverse?: boolean; total: number; filter: JournalFilter }) {
   const t = useT();
   const sel = useSelection(total);
   const pageIds = rows.map((r) => r.id);
@@ -70,6 +71,7 @@ export function JournalTable({ rows, canPost, canCreate, total, filter }: { rows
             <TableHead className="text-start">{t("المصدر")}</TableHead>
             <TableHead className="text-start">{t("المبلغ")}</TableHead>
             <TableHead className="text-start">{t("الحالة")}</TableHead>
+            {canReverse && <TableHead className="text-start"></TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -90,7 +92,8 @@ export function JournalTable({ rows, canPost, canCreate, total, filter }: { rows
                 <TableCell className="max-w-72 truncate">{t(r.description ?? "—")}</TableCell>
                 <TableCell className="text-muted-foreground">{t(SOURCE[r.sourceType ?? ""] ?? "—")}</TableCell>
                 <TableCell className="tabular-nums">{fmt(r.total)}</TableCell>
-                <TableCell><Badge variant={st.variant}>{t(st.label)}</Badge></TableCell>
+                <TableCell><Badge variant={r.reversed ? "destructive" : st.variant}>{r.reversed ? t("معكوس") : t(st.label)}</Badge></TableCell>
+                {canReverse && <TableCell>{r.status === "POSTED" && !r.reversed && (r.sourceType === "MANUAL" || r.sourceType === "RECURRING" || !r.sourceType) && <JournalReverseButton id={r.id} />}</TableCell>}
               </TableRow>
             );
           })}

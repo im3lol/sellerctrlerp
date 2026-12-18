@@ -9,6 +9,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/i18n/toast";
 import { bulkSalesReturnsAction } from "@/app/actions/erp/sales-returns";
+import { ReturnRowActions } from "@/components/erp/return-row-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -87,6 +88,7 @@ export function SalesReturnsTable({ rows, canConfirm, canCreate }: { rows: Retur
               <TableHead className="text-start">{t("الحالة")}</TableHead>
               <TableHead className="text-start">{t("القيمة")}</TableHead>
               <TableHead className="text-start">{t("المستند")}</TableHead>
+              {canConfirm && <TableHead className="text-start">{t("إجراءات")}</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -111,6 +113,7 @@ export function SalesReturnsTable({ rows, canConfirm, canCreate }: { rows: Retur
                 </TableCell>
                 <TableCell className="tabular-nums text-destructive">−{fmt(r.total)}</TableCell>
                 <TableCell><Badge variant={DOC_STATUS[r.status]?.variant ?? "secondary"}>{t(DOC_STATUS[r.status]?.label ?? r.status)}</Badge></TableCell>
+                {canConfirm && <TableCell>{r.status === "POSTED" && <ReturnRowActions returnId={r.id} type="sales" status={r.status} canManage />}</TableCell>}
               </TableRow>
             ))}
           </TableBody>

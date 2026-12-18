@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getT } from "@/lib/i18n/server";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { loadErpPage } from "@/lib/erp/org";
 import { db } from "@/lib/db";
 import { investors, investments, profitDistributions, withdrawals } from "@/db/schema";
@@ -37,9 +37,9 @@ export default async function InvestorsPage() {
         .where(and(eq(investors.organizationId, orgId), eq(investors.status, "active"))),
       db.select({ n: sql<number>`count(*)` }).from(profitDistributions)
         .where(and(eq(profitDistributions.organizationId, orgId), eq(profitDistributions.status, "DRAFT"))),
-      db.select({ n: sql<number>`count(*)` }).from(investments).where(eq(investments.organizationId, orgId)),
+      db.select({ n: sql<number>`count(*)` }).from(investments).where(and(eq(investments.organizationId, orgId), ne(investments.status, "CANCELLED"))),
       db.select({ v: sql<string>`coalesce(sum(${withdrawals.amount}), 0)` }).from(withdrawals)
-        .where(and(eq(withdrawals.organizationId, orgId), eq(withdrawals.type, "profit"))),
+        .where(and(eq(withdrawals.organizationId, orgId), eq(withdrawals.type, "profit"), ne(withdrawals.status, "CANCELLED"))),
       orgOwnership(orgId),
       accountBalances({ orgId }),
     ]);

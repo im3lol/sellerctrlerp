@@ -8,7 +8,8 @@ import { ErpPageHeader } from "@/components/erp/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { postMonthlyDepreciationAction } from "@/app/actions/erp/fixed-assets";
+import { postMonthlyDepreciationAction, reverseDepreciationAction } from "@/app/actions/erp/fixed-assets";
+import { confirm } from "@/components/erp/confirm";
 import { Icon } from "@/components/icon";
 
 export default function PostDepreciationPage() {
@@ -32,6 +33,17 @@ export default function PostDepreciationPage() {
         toast.error(res.error ?? t("تعذّر الترحيل"));
       }
     });
+  }
+
+  function handleReverse() {
+    void (async () => {
+      if (!(await confirm({ danger: true, title: t("عكس إهلاك الشهر"), description: t("هيتعكس قيد الإهلاك لكل الأصول في الشهر ده ويرجع الإهلاك المتراكم زي ما كان. ينفع بس لآخر شهر مُرحّل لكل أصل."), confirmText: t("عكس") }))) return;
+      start(async () => {
+        const res = await reverseDepreciationAction({ year, month });
+        if (res.ok) { const msg = fill(t("تم عكس إهلاك {0} أصل."), [res.count ?? 0]); setResult(msg); toast.success(msg); }
+        else toast.error(res.error ?? t("تعذّر عكس الإهلاك"));
+      });
+    })();
   }
 
   const months = [
@@ -85,6 +97,11 @@ export default function PostDepreciationPage() {
           <Button onClick={handlePost} disabled={pending} className="w-full">
             {pending ? <Icon name="Loader2" className="size-4 animate-spin" /> : <Icon name="CalendarCheck" className="size-4" />}
             {fill(t("ترحيل إهلاك {0} {1}"), [t(months[month - 1]), year])}
+          </Button>
+
+          <Button onClick={handleReverse} disabled={pending} variant="outline" className="w-full text-destructive">
+            <Icon name="Undo2" className="size-4" />
+            {fill(t("عكس إهلاك {0} {1}"), [t(months[month - 1]), year])}
           </Button>
 
           {result && (

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useT } from "@/lib/i18n/client";
 import { bulkReceiptVouchersAction, type ReceiptVouchersFilter } from "@/app/actions/erp/receipts";
 import { bulkPaymentVouchersAction } from "@/app/actions/erp/payments";
+import { VoucherDetailActions } from "@/components/erp/voucher-detail-actions";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSelection, BulkBar, SelectBox } from "@/components/erp/bulk-select";
@@ -59,6 +60,7 @@ export function VouchersTable({ rows, canManage, type, total, filter }: { rows: 
             <TableHead className="text-start">{t("الطريقة")}</TableHead>
             <TableHead className="text-start">{t("المبلغ")}</TableHead>
             <TableHead className="text-start">{t("الحالة")}</TableHead>
+            {canManage && <TableHead className="text-start"></TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -78,6 +80,7 @@ export function VouchersTable({ rows, canManage, type, total, filter }: { rows: 
                 <TableCell>{t(METHOD[r.method] ?? r.method)}</TableCell>
                 <TableCell>{fmt(r.amount)}</TableCell>
                 <TableCell><Badge variant={r.status === "POSTED" ? "default" : r.status === "REVERSED" ? "destructive" : "secondary"}>{r.status === "POSTED" ? t("مرحّل") : r.status === "REVERSED" ? t("معكوس") : t("مسودة")}</Badge></TableCell>
+                {canManage && <TableCell><VoucherDetailActions id={r.id} number={r.number} type={type} status={r.status} canManage compact /></TableCell>}
               </TableRow>
             );
           })}

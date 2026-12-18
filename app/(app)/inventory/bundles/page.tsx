@@ -25,7 +25,7 @@ export default async function BundlesPage() {
         .orderBy(asc(p.nameAr)),
       db.select({ id: warehouses.id, name: warehouses.nameAr })
         .from(warehouses).where(eq(warehouses.organizationId, orgId)).orderBy(asc(warehouses.nameAr)),
-      db.select({ number: stockAssemblies.number, date: stockAssemblies.date, quantity: stockAssemblies.quantity, totalCost: stockAssemblies.totalCost, kit: items.nameAr, warehouse: warehouses.nameAr })
+      db.select({ number: stockAssemblies.number, status: stockAssemblies.status, date: stockAssemblies.date, quantity: stockAssemblies.quantity, totalCost: stockAssemblies.totalCost, kit: items.nameAr, warehouse: warehouses.nameAr })
         .from(stockAssemblies)
         .leftJoin(items, eq(items.id, stockAssemblies.kitItemId))
         .leftJoin(warehouses, eq(warehouses.id, stockAssemblies.warehouseId))
@@ -42,7 +42,7 @@ export default async function BundlesPage() {
     }
 
     const bundles = [...bundleMap.values()];
-    const assemblies = asmRows.map((a) => ({ number: a.number, date: dt(a.date), quantity: Number(a.quantity), totalCost: Number(a.totalCost), kit: a.kit ?? "—", warehouse: a.warehouse ?? "—" }));
+    const assemblies = asmRows.map((a) => ({ number: a.number, status: a.status, date: dt(a.date), quantity: Number(a.quantity), totalCost: Number(a.totalCost), kit: a.kit ?? "—", warehouse: a.warehouse ?? "—" }));
 
     return (
       <div className="space-y-6">

@@ -1,14 +1,15 @@
 "use server";
 
 import { withOrgScope } from "@/lib/db-scope";
-import { and, eq, inArray, lte } from "drizzle-orm";
+import { and, eq, inArray, isNull, like, lte, or, sql } from "drizzle-orm";
 import { round2 } from "@/lib/erp/money";
 import { revalidatePath } from "@/lib/safe-revalidate";
 import { db } from "@/lib/db";
 import { requireErpModule } from "@/lib/erp/org";
-import { fixedAssets, assetDepreciationLines, accounts } from "@/db/schema";
-import type { ActionState } from "@/lib/erp/action-auth";
-import { postEntry } from "@/lib/erp/posting";
+import { fixedAssets, assetDepreciationLines, accounts, journalEntries } from "@/db/schema";
+import { authorizeErp, type ActionState } from "@/lib/erp/action-auth";
+import { postEntry, reverseEntry, cancellationDate } from "@/lib/erp/posting";
+import { recordAudit } from "@/lib/erp/audit";
 import { resolveAccountIds } from "@/lib/erp/accounting-config";
 import { buildDisposalLines } from "@/lib/erp/asset-disposal";
 import { planAssetAcquisition, type AssetAcquisition } from "@/lib/erp/asset-acquisition";
@@ -101,12 +102,35 @@ export async function createAssetAction(input: {
   });
 }
 
+/**
+ * A source id no earlier (reversed) entry holds. The ledger keeps one entry per
+ * (source type, source id), and a reversed entry stays in the books — so posting the
+ * same month's depreciation (or the same asset's disposal) again after an undo needs
+ * its own id: the base id first, then base#2, base#3…
+ */
+async function freshSourceId(tx: Tx, orgId: string, sourceType: string, base: string): Promise<string> {
+  const taken = await tx.select({ id: journalEntries.sourceId }).from(journalEntries)
+    .where(and(eq(journalEntries.organizationId, orgId), eq(journalEntries.sourceType, sourceType),
+      or(eq(journalEntries.sourceId, base), like(journalEntries.sourceId, `${base}#%`))));
+  return taken.length ? `${base}#${taken.length + 1}` : base;
+}
+
+/** Live (posted, not reversed) entries of a source type for this base id or its re-posts. */
+async function liveEntries(tx: Tx, orgId: string, sourceType: string, base: string) {
+  return tx.select({ id: journalEntries.id, date: journalEntries.date }).from(journalEntries)
+    .where(and(eq(journalEntries.organizationId, orgId), eq(journalEntries.sourceType, sourceType),
+      eq(journalEntries.status, "POSTED"), isNull(journalEntries.reversedById),
+      or(eq(journalEntries.sourceId, base), like(journalEntries.sourceId, `${base}#%`))));
+}
+
 /* ── Post depreciation for one period ─────────────────────── */
 export async function postMonthlyDepreciationAction(input: {
   year: number;
   month: number; // 1-12
 }): Promise<ActionState & { count?: number; skipped?: string[] }> {
-  const { orgId, userId } = await requireErpModule("accounting.post");
+  const auth = await authorizeErp("accounting.post");
+  if ("error" in auth) return auth;
+  const { orgId, userId } = auth;
   return withOrgScope(orgId, false, async () => {
     const { year, month } = input;
 
@@ -174,7 +198,7 @@ export async function postMonthlyDepreciationAction(input: {
             orgId,
             userId,
             sourceType: "DEPRECIATION",
-            sourceId: `${asset.id}:${year}:${month}`,
+            sourceId: await freshSourceId(tx, orgId, "DEPRECIATION", `${asset.id}:${year}:${month}`),
             date: periodDate,
             description: `إهلاك: ${asset.nameAr} (${year}/${String(month).padStart(2, "0")})`,
             lines: [
@@ -275,8 +299,10 @@ export async function disposeAssetAction(input: {
   proceedsAccountId?: string;
   notes?: string;
 }): Promise<ActionState> {
-  const { orgId, userId } = await requireErpModule("accounting.post");
-  return withOrgScope(orgId, false, async () => { // requireErpModule does not surface the user — as in postMonthlyDepreciationAction.
+  const auth = await authorizeErp("accounting.post");
+  if ("error" in auth) return auth;
+  const { orgId, userId } = auth;
+  return withOrgScope(orgId, false, async () => {
 
     const [asset] = await db
       .select()
@@ -323,7 +349,7 @@ export async function disposeAssetAction(input: {
             orgId,
             userId,
             sourceType: "ASSET_DISPOSAL",
-            sourceId: asset.id,
+            sourceId: await freshSourceId(tx, orgId, "ASSET_DISPOSAL", asset.id),
             date: disposalDate,
             description: `استبعاد أصل: ${asset.nameAr} (${asset.code})`,
             journalType: "GENERAL",
@@ -347,6 +373,123 @@ export async function disposeAssetAction(input: {
 
     revalidatePath("/accounting/assets");
     revalidatePath(`/accounting/assets/${input.id}`);
+    revalidatePath("/accounting/journal");
+    return { ok: true };
+  });
+}
+
+/* ── Undo: reverse one month's depreciation ───────────────── */
+/**
+ * Take back the depreciation posted for one month — the "posted the wrong month / ran it
+ * twice by mistake" undo. Only the LATEST month on each asset can go (the schedule is a
+ * running total), and never on a disposed asset (undo the disposal first). Each entry is
+ * reversed on its own date while the period is open, otherwise today.
+ */
+export async function reverseDepreciationAction(input: { year: number; month: number }): Promise<ActionState & { count?: number }> {
+  const auth = await authorizeErp("accounting.post");
+  if ("error" in auth) return auth;
+  const { orgId, userId } = auth;
+  return withOrgScope(orgId, false, async () => {
+    const { year, month } = input;
+    const lines = await db.select().from(assetDepreciationLines)
+      .where(and(eq(assetDepreciationLines.organizationId, orgId), eq(assetDepreciationLines.periodYear, year), eq(assetDepreciationLines.periodMonth, month)));
+    if (!lines.length) return { error: "لا يوجد إهلاك مُرحّل لهذه الفترة" };
+
+    try {
+      await db.transaction(async (tx) => {
+        for (const ln of lines) {
+          const [asset] = await tx.select().from(fixedAssets).where(eq(fixedAssets.id, ln.assetId)).for("update").limit(1);
+          if (!asset) continue;
+          if (asset.status === "DISPOSED") throw new Error(`الأصل «${asset.nameAr}» مُستبعَد — ألغِ الاستبعاد أولاً`);
+          const [later] = await tx.select({ id: assetDepreciationLines.id }).from(assetDepreciationLines)
+            .where(and(eq(assetDepreciationLines.assetId, asset.id),
+              sql`${assetDepreciationLines.periodYear} * 12 + ${assetDepreciationLines.periodMonth} > ${year * 12 + month}`)).limit(1);
+          if (later) throw new Error(`الأصل «${asset.nameAr}» عليه إهلاك لشهر بعد ده — اعكس الشهور الأحدث أولاً`);
+
+          for (const e of await liveEntries(tx, orgId, "DEPRECIATION", `${asset.id}:${year}:${month}`)) {
+            const d = await cancellationDate(tx, orgId, e.date);
+            await reverseEntry(tx, { orgId, entryId: e.id, date: d, userId, reason: `عكس إهلاك ${year}/${month}` });
+          }
+          await tx.delete(assetDepreciationLines).where(eq(assetDepreciationLines.id, ln.id));
+          const accum = round2(Number(asset.accumulatedDepreciation) - Number(ln.amount));
+          await tx.update(fixedAssets).set({
+            accumulatedDepreciation: String(accum),
+            netBookValue: String(round2(Number(asset.purchaseCost) - accum)),
+            status: "ACTIVE",
+            updatedAt: new Date(),
+          }).where(eq(fixedAssets.id, asset.id));
+        }
+        await recordAudit(tx, { orgId, userId, action: "REVERSE", entityType: "DEPRECIATION", entityId: `${year}-${month}`, summary: `عكس إهلاك ${year}/${String(month).padStart(2, "0")} (${lines.length} أصل)` });
+      });
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "تعذّر عكس الإهلاك" };
+    }
+    revalidatePath("/accounting/assets");
+    revalidatePath("/accounting/journal");
+    return { ok: true, count: lines.length };
+  });
+}
+
+/* ── Undo: bring a disposed asset back ────────────────────── */
+/** Reverse a disposal entered by mistake: the asset is back on the books as it was. */
+export async function undoAssetDisposalAction(id: string): Promise<ActionState> {
+  const auth = await authorizeErp("accounting.post");
+  if ("error" in auth) return auth;
+  const { orgId, userId } = auth;
+  return withOrgScope(orgId, false, async () => {
+    const [asset] = await db.select().from(fixedAssets).where(and(eq(fixedAssets.id, id), eq(fixedAssets.organizationId, orgId))).limit(1);
+    if (!asset) return { error: "الأصل غير موجود" };
+    if (asset.status !== "DISPOSED") return { error: "الأصل غير مُستبعَد" };
+    try {
+      await db.transaction(async (tx) => {
+        for (const e of await liveEntries(tx, orgId, "ASSET_DISPOSAL", asset.id)) {
+          const d = await cancellationDate(tx, orgId, e.date);
+          await reverseEntry(tx, { orgId, entryId: e.id, date: d, userId, reason: `إلغاء استبعاد ${asset.code}` });
+        }
+        const nbv = round2(Number(asset.purchaseCost) - Number(asset.accumulatedDepreciation));
+        await tx.update(fixedAssets).set({
+          status: nbv <= Number(asset.salvageValue) + 0.01 ? "FULLY_DEPRECIATED" : "ACTIVE",
+          disposalDate: null, disposalProceeds: null, netBookValue: String(nbv), updatedAt: new Date(),
+        }).where(eq(fixedAssets.id, asset.id));
+        await recordAudit(tx, { orgId, userId, action: "REVERSE", entityType: "FIXED_ASSET", entityId: asset.id, entityNumber: asset.code, summary: `إلغاء استبعاد الأصل ${asset.code} وعكس قيده` });
+      });
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "تعذّر إلغاء الاستبعاد" };
+    }
+    revalidatePath("/accounting/assets");
+    revalidatePath(`/accounting/assets/${id}`);
+    revalidatePath("/accounting/journal");
+    return { ok: true };
+  });
+}
+
+/* ── Cancel an asset registered by mistake ────────────────── */
+/** Only before any depreciation: reverses the acquisition entry and keeps the asset as CANCELLED. */
+export async function cancelAssetAction(id: string): Promise<ActionState> {
+  const auth = await authorizeErp("accounting.post");
+  if ("error" in auth) return auth;
+  const { orgId, userId } = auth;
+  return withOrgScope(orgId, false, async () => {
+    const [asset] = await db.select().from(fixedAssets).where(and(eq(fixedAssets.id, id), eq(fixedAssets.organizationId, orgId))).limit(1);
+    if (!asset) return { error: "الأصل غير موجود" };
+    if (asset.status === "CANCELLED") return { error: "الأصل ملغي بالفعل" };
+    if (asset.status === "DISPOSED") return { error: "الأصل مُستبعَد — ألغِ الاستبعاد أولاً" };
+    const [dep] = await db.select({ id: assetDepreciationLines.id }).from(assetDepreciationLines).where(eq(assetDepreciationLines.assetId, id)).limit(1);
+    if (dep) return { error: "الأصل عليه إهلاك مُرحّل — اعكس الإهلاك أولاً" };
+    try {
+      await db.transaction(async (tx) => {
+        for (const e of await liveEntries(tx, orgId, "ASSET_ACQUISITION", asset.id)) {
+          const d = await cancellationDate(tx, orgId, e.date);
+          await reverseEntry(tx, { orgId, entryId: e.id, date: d, userId, reason: `إلغاء الأصل ${asset.code}` });
+        }
+        await tx.update(fixedAssets).set({ status: "CANCELLED", netBookValue: "0", updatedAt: new Date() }).where(eq(fixedAssets.id, asset.id));
+        await recordAudit(tx, { orgId, userId, action: "CANCEL", entityType: "FIXED_ASSET", entityId: asset.id, entityNumber: asset.code, summary: `إلغاء الأصل ${asset.code}` });
+      });
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "تعذّر إلغاء الأصل" };
+    }
+    revalidatePath("/accounting/assets");
+    revalidatePath(`/accounting/assets/${id}`);
     revalidatePath("/accounting/journal");
     return { ok: true };
   });
