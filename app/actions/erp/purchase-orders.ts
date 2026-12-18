@@ -321,7 +321,7 @@ export async function cancelPurchaseOrderAction(id: string): Promise<ActionState
     const [po] = await db.select({ status: purchaseOrders.status, number: purchaseOrders.number }).from(purchaseOrders)
       .where(and(eq(purchaseOrders.id, id), eq(purchaseOrders.organizationId, auth.orgId))).limit(1);
     if (!po) return { error: "الأمر غير موجود" };
-    if (po.status === "INVOICED") return { error: "لا يمكن إلغاء أمر محوّل لفاتورة" };
+    if (po.status === "INVOICED") return { error: "الأمر محوّل لفاتورة — ألغِ الفاتورة ثم إذن الاستلام أولاً" };
     // See cancelSalesOrderAction: blocking INVOICED alone lets a part-received order
     // (which never reaches INVOICED) be cancelled while carrying posted stock.
     const moved = await db.select({ r: purchaseOrderLines.receivedQty, inv: purchaseOrderLines.invoicedQty })

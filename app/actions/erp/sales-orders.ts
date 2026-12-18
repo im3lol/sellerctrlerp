@@ -506,7 +506,7 @@ export async function cancelSalesOrderAction(id: string): Promise<ActionState> {
     const [so] = await db.select({ status: salesOrders.status, number: salesOrders.number }).from(salesOrders)
       .where(and(eq(salesOrders.id, id), eq(salesOrders.organizationId, auth.orgId))).limit(1);
     if (!so) return { error: "الأمر غير موجود" };
-    if (so.status === "INVOICED") return { error: "لا يمكن إلغاء أمر محوّل لفاتورة" };
+    if (so.status === "INVOICED") return { error: "الأمر محوّل لفاتورة — ألغِ الفاتورة ثم إذن الصرف أولاً" };
     // Cancelling says the order never happened, so it cannot be squared with stock
     // that has already shipped or been invoiced — those post COGS/revenue that a
     // cancel does not reverse. Blocking INVOICED alone missed the partial case: a

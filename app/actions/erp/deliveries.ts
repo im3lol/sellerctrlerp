@@ -332,6 +332,7 @@ export async function cancelDeliveryAction(deliveryId: string): Promise<ActionSt
       .where(and(eq(deliveryNotes.id, deliveryId), eq(deliveryNotes.organizationId, auth.orgId))).limit(1);
     if (!dn) return { error: "التسليم غير موجود" };
     if (dn.status === "DRAFT") return { error: "المسودة تُحذف مباشرة — لا تحتاج إلغاء" };
+    if (dn.status === "INVOICED") return { error: "إذن الصرف محوّل لفاتورة — ألغِ الفاتورة أولاً" };
     if (dn.status !== "DELIVERED") return { error: "يمكن إلغاء إذن صرف مؤكّد فقط" };
 
     const deps = await deliveryDependents(auth.orgId, dn.id);
