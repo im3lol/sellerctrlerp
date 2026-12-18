@@ -5,7 +5,7 @@ import {
   stockMovements, stockMovementBatches, journalEntries, journalEntryLines, documentLinks, auditLogs,
   purchaseReceipts, purchaseReceiptLines, purchaseInvoices, purchaseInvoiceLines,
   purchaseReturns, purchaseReturnLines, purchaseOrders, purchaseOrderLines,
-  deliveryNotes, deliveryNoteLines, salesInvoices, salesReturns, salesReturnLines,
+  deliveryNotes, deliveryNoteLines, salesInvoices, salesInvoiceLines, salesReturns, salesReturnLines,
   salesOrders, salesOrderLines, paymentVouchers, paymentLines, receiptVouchers, receiptLines,
   landedCostVouchers, landedCostVoucherLines,
 } from "@/db/schema";
@@ -14,14 +14,13 @@ import type { Dependent } from "@/lib/erp/doc-dependents";
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
- * Every document in the system that can reach a cancelled/reversed state. A document
- * with no cancel path (sales invoice, stock adjustment, transfer, quotation, expense)
- * can never be purged and is deliberately absent.
+ * Every document in the system that can reach a cancelled/reversed state and be erased
+ * from here. Documents purged elsewhere (stock adjustment, transfer, expense) are absent.
  */
 export type DocKind =
   | "receipt" | "invoice" | "delivery" | "landedCost"
   | "purchaseOrder" | "salesOrder" | "purchaseReturn" | "salesReturn"
-  | "paymentVoucher" | "receiptVoucher";
+  | "paymentVoucher" | "receiptVoucher" | "salesInvoice";
 
 export const DOC_LABEL: Record<DocKind, string> = {
   receipt: "إذن الاستلام",
@@ -34,6 +33,7 @@ export const DOC_LABEL: Record<DocKind, string> = {
   salesReturn: "مرتجع البيع",
   paymentVoucher: "سند الصرف",
   receiptVoucher: "سند القبض",
+  salesInvoice: "فاتورة البيع",
 };
 
 /** A document is purgeable only from one of these terminal, zero-effect states. */
@@ -110,6 +110,23 @@ export async function cancelledDocReferences(orgId: string, kind: DocKind, id: s
     const inv = await db.select({ number: salesInvoices.number }).from(salesInvoices)
       .where(and(eq(salesInvoices.salesOrderId, id), eq(salesInvoices.organizationId, orgId), ne(salesInvoices.status, "CANCELLED")));
     for (const r of inv) deps.push({ label: "فاتورة بيع", number: r.number, href: `/sales/invoices/${encodeURIComponent(r.number)}` });
+  }
+
+  if (kind === "salesInvoice") {
+    const rets = await db.select({ number: salesReturns.number }).from(salesReturns)
+      .where(and(eq(salesReturns.salesInvoiceId, id), eq(salesReturns.organizationId, orgId), ne(salesReturns.status, "CANCELLED")));
+    for (const r of rets) deps.push({ label: "مرتجع بيع", number: r.number, href: `/sales/returns/${encodeURIComponent(r.number)}` });
+
+    // Any receipt voucher still on file — even a reversed one keeps a row pointing here.
+    const rvs = await db.selectDistinct({ number: receiptVouchers.number }).from(receiptVouchers)
+      .leftJoin(receiptLines, eq(receiptLines.receiptVoucherId, receiptVouchers.id))
+      .where(and(eq(receiptVouchers.organizationId, orgId),
+        sql`(${receiptVouchers.salesInvoiceId} = ${id} or ${receiptLines.salesInvoiceId} = ${id})`));
+    for (const r of rvs) deps.push({ label: "سند قبض", number: r.number, href: `/sales/receipts/${encodeURIComponent(r.number)}` });
+
+    const dn = await db.select({ number: deliveryNotes.number }).from(deliveryNotes)
+      .where(and(eq(deliveryNotes.salesInvoiceId, id), eq(deliveryNotes.organizationId, orgId)));
+    for (const r of dn) deps.push({ label: "إذن صرف", number: r.number, href: `/sales/deliveries/${encodeURIComponent(r.number)}` });
   }
 
   // Vouchers and returns are leaves — nothing is ever raised from them, so only the
@@ -199,9 +216,13 @@ export function binPurgeVerdict(rows: BinRow[], docId: string): BinVerdict {
  * nothing remaining holds no quantity or value.
  */
 export async function purgeDocument(tx: Tx, orgId: string, kind: DocKind, id: string): Promise<void> {
-  // Journal entries: this doc's own, plus the reversals that point at them.
+  const moves = await tx.select({ id: stockMovements.id }).from(stockMovements)
+    .where(and(eq(stockMovements.organizationId, orgId), eq(stockMovements.referenceId, id)));
+
+  // Journal entries: this doc's own (and any keyed to one of its stock movements, e.g. a
+  // landed-cost recapture), plus the reversals that point at them.
   const mine = await tx.select({ id: journalEntries.id }).from(journalEntries)
-    .where(and(eq(journalEntries.organizationId, orgId), eq(journalEntries.sourceId, id)));
+    .where(and(eq(journalEntries.organizationId, orgId), inArray(journalEntries.sourceId, [id, ...moves.map((m) => m.id)])));
   const mineIds = mine.map((e) => e.id);
   const reversals = mineIds.length
     ? await tx.select({ id: journalEntries.id }).from(journalEntries)
@@ -215,8 +236,6 @@ export async function purgeDocument(tx: Tx, orgId: string, kind: DocKind, id: st
     await tx.delete(journalEntries).where(inArray(journalEntries.id, allEntryIds));
   }
 
-  const moves = await tx.select({ id: stockMovements.id }).from(stockMovements)
-    .where(and(eq(stockMovements.organizationId, orgId), eq(stockMovements.referenceId, id)));
   if (moves.length) {
     await tx.delete(stockMovementBatches).where(inArray(stockMovementBatches.movementId, moves.map((m) => m.id)));
     await tx.delete(stockMovements).where(inArray(stockMovements.id, moves.map((m) => m.id)));
@@ -261,6 +280,10 @@ export async function purgeDocument(tx: Tx, orgId: string, kind: DocKind, id: st
     case "paymentVoucher":
       await tx.delete(paymentLines).where(eq(paymentLines.paymentVoucherId, id));
       await tx.delete(paymentVouchers).where(and(eq(paymentVouchers.id, id), eq(paymentVouchers.organizationId, orgId)));
+      break;
+    case "salesInvoice":
+      await tx.delete(salesInvoiceLines).where(eq(salesInvoiceLines.salesInvoiceId, id));
+      await tx.delete(salesInvoices).where(and(eq(salesInvoices.id, id), eq(salesInvoices.organizationId, orgId)));
       break;
     case "receiptVoucher":
       await tx.delete(receiptLines).where(eq(receiptLines.receiptVoucherId, id));

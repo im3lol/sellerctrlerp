@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { withOrgScope } from "@/lib/db-scope";
 import { revalidatePath } from "@/lib/safe-revalidate";
 import { db } from "@/lib/db";
-import { purchaseReceipts, purchaseInvoices, deliveryNotes, landedCostVouchers, purchaseOrders, salesOrders, purchaseReturns, salesReturns, paymentVouchers, receiptVouchers } from "@/db/schema";
+import { purchaseReceipts, purchaseInvoices, deliveryNotes, landedCostVouchers, purchaseOrders, salesOrders, purchaseReturns, salesReturns, paymentVouchers, receiptVouchers, salesInvoices } from "@/db/schema";
 import { authorizeErp, type ActionState } from "@/lib/erp/action-auth";
 import { recordAudit } from "@/lib/erp/audit";
 import { dependentsList } from "@/lib/erp/doc-dependents";
@@ -22,6 +22,7 @@ const KINDS = {
   salesReturn: { table: salesReturns, cap: "sales.confirm", path: "/sales/returns", entity: "SALES_RETURN" },
   paymentVoucher: { table: paymentVouchers, cap: "purchases.pay", path: "/purchases/payments", entity: "PAYMENT_VOUCHER" },
   receiptVoucher: { table: receiptVouchers, cap: "sales.collect", path: "/sales/receipts", entity: "RECEIPT_VOUCHER" },
+  salesInvoice: { table: salesInvoices, cap: "accounting.post", path: "/sales/invoices", entity: "SALES_INVOICE" },
 } as const;
 
 /**
@@ -75,6 +76,7 @@ export async function deleteCancelledDocumentAction(kind: DocKind, id: string): 
       });
       revalidatePath(cfg.path);
       revalidatePath("/purchases/orders");
+      revalidatePath("/sales/orders");
       revalidatePath("/accounting/journal");
       return { ok: true };
     } catch (e) {

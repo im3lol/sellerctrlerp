@@ -14,6 +14,7 @@ import { resolveAccountIds } from "@/lib/erp/accounting-config";
 import { postEntry, cancellationDate, reverseDocumentEntries } from "@/lib/erp/posting";
 import { salesInvoiceDependents, dependentsList } from "@/lib/erp/doc-dependents";
 import { movementBatches, putBackOutbound } from "@/lib/erp/stock-reversal";
+import { recaptureLandedCost } from "@/lib/erp/cost-adjust";
 import { postStockMovement } from "@/lib/erp/inventory";
 import { recordAudit, tryRecordAudit } from "@/lib/erp/audit";
 import { linkDocuments } from "@/lib/erp/links";
@@ -330,7 +331,7 @@ export async function cancelSalesInvoiceAction(id: string): Promise<ActionState>
 
         // Standalone invoice: put the goods back into the exact lots they left, at their cost.
         // At the value they left with, so the reversed COGS entry matches the stock exactly.
-        const moves = await tx.select({ id: stockMovements.id, itemId: stockMovements.itemId, quantity: stockMovements.quantity, unitCost: stockMovements.unitCost, totalCost: stockMovements.totalCost, warehouseId: stockMovements.warehouseId })
+        const moves = await tx.select({ id: stockMovements.id, itemId: stockMovements.itemId, quantity: stockMovements.quantity, unitCost: stockMovements.unitCost, totalCost: stockMovements.totalCost, warehouseId: stockMovements.warehouseId, createdAt: stockMovements.createdAt })
           .from(stockMovements)
           .where(and(eq(stockMovements.organizationId, auth.orgId), eq(stockMovements.referenceType, "SALES_INVOICE"), eq(stockMovements.referenceId, inv.id)));
         for (const m of moves) {
@@ -341,6 +342,11 @@ export async function cancelSalesInvoiceAction(id: string): Promise<ActionState>
             pinned: smb.map((s) => ({ batchId: s.batchId, quantity: Math.abs(s.quantity) })),
             originalValue: Number(m.totalCost), date: d,
             referenceType: "SALES_INVOICE_REVERSE", referenceId: inv.id, reason,
+          });
+          // Landed cost posted while these goods were out went to COGS — it belongs on them again.
+          await recaptureLandedCost(tx, {
+            orgId: auth.orgId, itemId: m.itemId, warehouseId: m.warehouseId, quantity: Math.abs(Number(m.quantity)),
+            soldAt: m.createdAt, date: d, userId: auth.userId, reason,
           });
         }
 

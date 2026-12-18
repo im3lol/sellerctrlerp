@@ -3,7 +3,7 @@
 import { withOrgScope } from "@/lib/db-scope";
 import { revalidatePath } from "@/lib/safe-revalidate";
 import { round2 } from "@/lib/erp/money";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { nextDocumentNumber } from "@/lib/erp/sequence";
@@ -14,7 +14,7 @@ import {
 import { authorizeErp, type ActionState } from "@/lib/erp/action-auth";
 import { resolveAccountIds } from "@/lib/erp/accounting-config";
 import { postEntry, reverseEntry } from "@/lib/erp/posting";
-import { applyCostAdjustment } from "@/lib/erp/cost-adjust";
+import { applyCostAdjustment, LANDED_UPLIFT_REFS } from "@/lib/erp/cost-adjust";
 import { allocateVoucherLines, groupLandedAdjustments, landedLineKey } from "@/lib/erp/landed-cost";
 import { recordAudit } from "@/lib/erp/audit";
 import { linkDocuments } from "@/lib/erp/links";
@@ -380,8 +380,16 @@ async function cancelOrCorrectLandedCost(auth: { orgId: string; userId: string }
         if (locked?.status !== "POSTED") throw new Error("تم إلغاء المستند بالفعل");
 
         for (const key of [...new Set(lines.map(l => `${auth.orgId}:${l.itemId}:${l.warehouseId}`))].sort()) await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`);
+        // Its own posting, plus every recapture (cost moved back from COGS onto goods a
+        // cancelled sale returned) — those are keyed to their own stock movement.
+        const recaptureMoves = await tx.select({ id: stockMovements.id }).from(stockMovements).where(and(
+          eq(stockMovements.organizationId, auth.orgId), eq(stockMovements.referenceType, "LANDED_COST_RECAPTURE"), eq(stockMovements.referenceId, v.id)));
         const entries = await tx.select({ id: journalEntries.id }).from(journalEntries)
-          .where(and(eq(journalEntries.organizationId, auth.orgId), eq(journalEntries.sourceType, "LANDED_COST"), eq(journalEntries.sourceId, v.id), eq(journalEntries.status, "POSTED")));
+          .where(and(eq(journalEntries.organizationId, auth.orgId), eq(journalEntries.status, "POSTED"),
+            or(
+              and(eq(journalEntries.sourceType, "LANDED_COST"), eq(journalEntries.sourceId, v.id)),
+              recaptureMoves.length ? and(eq(journalEntries.sourceType, "LANDED_COST_RECAPTURE"), inArray(journalEntries.sourceId, recaptureMoves.map((m) => m.id))) : undefined,
+            )));
         const A = await resolveAccountIds(auth.orgId, ["1104", "5101"], tx);
         const [oldInventory] = entries.length ? await tx.select({ amount: sql<string>`coalesce(sum(${journalEntryLines.debit} - ${journalEntryLines.credit}), 0)` })
           .from(journalEntryLines).where(and(eq(journalEntryLines.organizationId, auth.orgId), inArray(journalEntryLines.journalEntryId, entries.map(e => e.id)), eq(journalEntryLines.accountId, A["1104"]))) : [];
@@ -394,7 +402,7 @@ async function cancelOrCorrectLandedCost(auth: { orgId: string; userId: string }
 
         // Take the uplift back off whatever is on hand now — same helper, negated.
         const originalMoves = await tx.select().from(stockMovements).where(and(
-          eq(stockMovements.organizationId, auth.orgId), eq(stockMovements.referenceType, "LANDED_COST"),
+          eq(stockMovements.organizationId, auth.orgId), inArray(stockMovements.referenceType, LANDED_UPLIFT_REFS),
           eq(stockMovements.referenceId, v.id), eq(stockMovements.type, "REVALUE")));
         const reversalGroups = groupLandedAdjustments(lines.map(l => ({
           itemId: l.itemId, warehouseId: l.warehouseId, quantity: Number(l.quantity), amount: -Number(l.allocatedAmount),
