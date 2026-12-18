@@ -16,6 +16,7 @@ import { resolveAccountIds } from "@/lib/erp/accounting-config";
 import { postEntry, reverseEntry } from "@/lib/erp/posting";
 import { deliveryDependents, dependentsList } from "@/lib/erp/doc-dependents";
 import { movementBatches, putBackOutbound } from "@/lib/erp/stock-reversal";
+import { recaptureLandedCost } from "@/lib/erp/cost-adjust";
 import { postStockMovement } from "@/lib/erp/inventory";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -350,7 +351,7 @@ export async function cancelDeliveryAction(deliveryId: string): Promise<ActionSt
 
         // Put the goods back into the exact lots they were taken from, at their own cost.
         // At the value they left with, so the reversed COGS entry matches the stock exactly.
-        const moves = await tx.select({ id: stockMovements.id, itemId: stockMovements.itemId, quantity: stockMovements.quantity, unitCost: stockMovements.unitCost, totalCost: stockMovements.totalCost, warehouseId: stockMovements.warehouseId })
+        const moves = await tx.select({ id: stockMovements.id, itemId: stockMovements.itemId, quantity: stockMovements.quantity, unitCost: stockMovements.unitCost, totalCost: stockMovements.totalCost, warehouseId: stockMovements.warehouseId, createdAt: stockMovements.createdAt })
           .from(stockMovements)
           .where(and(eq(stockMovements.organizationId, auth.orgId), eq(stockMovements.referenceType, "DELIVERY"), eq(stockMovements.referenceId, dn.id)));
         for (const m of moves) {
@@ -361,6 +362,11 @@ export async function cancelDeliveryAction(deliveryId: string): Promise<ActionSt
             pinned: smb.map((s) => ({ batchId: s.batchId, quantity: Math.abs(s.quantity) })),
             originalValue: Number(m.totalCost), date: d,
             referenceType: "DELIVERY_REVERSE", referenceId: dn.id, reason: `إلغاء إذن صرف ${dn.number}`,
+          });
+          // Landed cost posted while these goods were out went to COGS — it belongs on them again.
+          await recaptureLandedCost(tx, {
+            orgId: auth.orgId, itemId: m.itemId, warehouseId: m.warehouseId, quantity: Math.abs(Number(m.quantity)),
+            soldAt: m.createdAt, date: d, userId: auth.userId, reason: `إلغاء إذن صرف ${dn.number}`,
           });
         }
 

@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "@/lib/i18n/toast";
 import { postSalesInvoiceAction, deleteSalesInvoiceAction, cancelSalesInvoiceAction } from "@/app/actions/erp/sales-invoices";
+import { deleteCancelledDocumentAction } from "@/app/actions/erp/doc-purge";
+import { confirmPurge } from "@/components/erp/purge-confirm";
 import { Button } from "@/components/ui/button";
 import { DocumentActions, type DocAction } from "@/components/erp/document-actions";
 import { Icon } from "@/components/icon";
@@ -73,6 +75,19 @@ export function SalesInvoiceDetailActions({
   if (status !== "DRAFT" && status !== "CANCELLED" && canPost) {
     items.push({ label: "إلغاء الفاتورة", icon: "Ban", danger: true, disabled: pending,
       onSelect: () => run(() => cancelSalesInvoiceAction(id), "تم إلغاء الفاتورة وعكس أثرها") });
+  }
+
+  // A cancelled invoice nets to zero — it can be erased if entered by mistake.
+  if (status === "CANCELLED" && canPost) {
+    items.push({ label: "حذف نهائي", icon: "Trash2", danger: true, disabled: pending,
+      onSelect: () => void (async () => {
+        if (!(await confirmPurge("فاتورة البيع"))) return;
+        start(async () => {
+          const r = await deleteCancelledDocumentAction("salesInvoice", id);
+          if (r.ok) { toast.success("تم حذف الفاتورة نهائياً"); router.push("/sales/invoices"); router.refresh(); }
+          else toast.error(r.error ?? t("تعذّر الحذف"));
+        });
+      })() });
   }
 
   // Collecting a payment is the next step on an unpaid posted invoice, so it stays visible.

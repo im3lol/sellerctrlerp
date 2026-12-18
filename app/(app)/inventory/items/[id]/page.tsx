@@ -113,6 +113,8 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
               <Field label={t("حد إعادة الطلب")}>{qf(item.minStock)}</Field>
               <Field label={t("سعر البيع")}>{money(item.sellPrice)}</Field>
               <Field label={t("قيمة المخزون")}>{money(totalVal)}</Field>
+              {/* Includes any landed cost (freight/customs) already on the stock. */}
+              {totalQty > 0 && <Field label={t("متوسط التكلفة")}>{money(totalVal / totalQty)}</Field>}
               {item.brand && <Field label={t("العلامة التجارية")}>{item.brand}</Field>}
               {/* The number is the truth; the catalogue's own wording is only a fallback for
                   a unit we could not convert. Showing "0.37 pounds" to an Egyptian seller
