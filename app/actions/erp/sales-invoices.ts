@@ -14,7 +14,7 @@ import { resolveAccountIds } from "@/lib/erp/accounting-config";
 import { postEntry, cancellationDate, reverseDocumentEntries } from "@/lib/erp/posting";
 import { salesInvoiceDependents, dependentsList } from "@/lib/erp/doc-dependents";
 import { movementBatches, putBackOutbound } from "@/lib/erp/stock-reversal";
-import { recaptureLandedCost } from "@/lib/erp/cost-adjust";
+import { settleLandedCostOnSaleCancel } from "@/lib/erp/cost-adjust";
 import { postStockMovement } from "@/lib/erp/inventory";
 import { recordAudit, tryRecordAudit } from "@/lib/erp/audit";
 import { linkDocuments } from "@/lib/erp/links";
@@ -343,8 +343,9 @@ export async function cancelSalesInvoiceAction(id: string): Promise<ActionState>
             originalValue: Number(m.totalCost), date: d,
             referenceType: "SALES_INVOICE_REVERSE", referenceId: inv.id, reason,
           });
-          // Landed cost posted while these goods were out went to COGS — it belongs on them again.
-          await recaptureLandedCost(tx, {
+          // Landed cost posted while these goods were out belongs on them again; one cancelled
+          // while they were out must come off them.
+          await settleLandedCostOnSaleCancel(tx, {
             orgId: auth.orgId, itemId: m.itemId, warehouseId: m.warehouseId, quantity: Math.abs(Number(m.quantity)),
             soldAt: m.createdAt, date: d, userId: auth.userId, reason,
           });
