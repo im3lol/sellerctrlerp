@@ -23,6 +23,10 @@ async function lwaToken(params: Record<string, string>): Promise<TokenResponse |
   if (!res.ok) {
     // `code` = the raw LWA error (invalid_grant, invalid_client, ...) so the
     // client can classify revoked tokens.
+    if (json?.error === "invalid_client") {
+      const { reportAmazonKeyRejected } = await import("@/lib/saas/amazon-key-alerts");
+      void reportAmazonKeyRejected();
+    }
     return { error: json?.error_description || json?.error || `فشل تبادل التوكن (${res.status})`, code: json?.error };
   }
   return json as TokenResponse;

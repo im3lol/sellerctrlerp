@@ -23,6 +23,7 @@ import { purgeDueOrganizations } from "@/lib/erp/org-deletion";
 import { localeForEmail } from "@/lib/saas/email";
 import { DEFAULT_LOCALE, dirOf, fill, isLocale, translator, type Locale } from "@/lib/i18n";
 import { recordCronRun } from "@/lib/system-health";
+import { remindAmazonKeyRotation } from "@/lib/saas/amazon-key-alerts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -121,6 +122,9 @@ export async function GET(req: Request) {
     await db.update(orgSubscriptions).set({ dunningStage: 999 })
       .where(and(eq(orgSubscriptions.status, "ACTIVE"), gte(orgSubscriptions.expiresAt, soon)));
   } catch (e) { log.error("cron.expiry_reminders_failed", { err: e }); }
+
+  // 1e2) Telegram reminder before the Amazon app key's 180-day rotation deadline.
+  try { await remindAmazonKeyRotation(now); } catch (e) { log.warn("cron.amazon_key_reminder_failed", { err: e }); }
 
   // 1f) Overdue-invoice reminders (lib/erp/reminders.ts): for each company that switched them
   // on, one email per stage to the customer, carrying the invoice's customer link. The stage
