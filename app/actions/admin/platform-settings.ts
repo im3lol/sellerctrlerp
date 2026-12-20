@@ -55,6 +55,28 @@ export async function getIntegrationSettingsAdmin(code: string): Promise<Integra
   };
 }
 
+/**
+ * Amazon's one app key serves every company, so a mistyped secret stops all syncing. When the
+ * id or secret changes, Amazon must accept the pair first. Returns an error message, or null.
+ */
+async function rejectedAmazonKeys(clientId: string | undefined, secret: string | undefined): Promise<string | null> {
+  const [row] = await withPlatformScope(() => db.select({ clientId: platformIntegrations.clientId, clientSecret: platformIntegrations.clientSecret })
+    .from(platformIntegrations).where(eq(platformIntegrations.code, "AMAZON")).limit(1));
+  const idChanged = clientId !== undefined && clientId.trim() !== (row?.clientId ?? "");
+  if (!secret?.trim() && !idChanged) return null; // e.g. only the on/off switch changed
+  // Same DB → env resolution as getAmazonConfig, applied to what the row WILL hold.
+  const id = (clientId === undefined ? row?.clientId : clientId.trim()) || process.env.SPAPI_LWA_CLIENT_ID;
+  const sec = secret?.trim() || (row?.clientSecret && decryptSecret(row.clientSecret)) || process.env.SPAPI_LWA_CLIENT_SECRET;
+  if (!id || !sec) return null; // still half-configured, nothing to test
+  const { checkClientCredentials } = await import("@/lib/erp/marketplace/amazon/lwa");
+  const result = await checkClientCredentials(id, sec);
+  if (result === "valid") return null;
+  const t = await getT();
+  return result === "invalid"
+    ? t("أمازون رفضت المفتاح، فلم يُحفظ شيء. انسخ الـ Client ID والـ Client Secret كاملين من تطبيقك في أمازون وحاول مرة أخرى")
+    : t("تعذّر اختبار المفتاح مع أمازون، فلم يُحفظ شيء. حاول مرة أخرى بعد قليل");
+}
+
 /** Save a connector's config. Text fields set as-is; secret fields (clientSecret,
  *  webhookSecret) encrypted, a BLANK secret keeps the stored value. Upsert on code. */
 export async function saveIntegrationSettingsAction(
@@ -64,6 +86,10 @@ export async function saveIntegrationSettingsAction(
   await requireCapability("employee.manage");
   const c = code.toUpperCase();
   try {
+    if (c === "AMAZON") {
+      const rejected = await rejectedAmazonKeys(input.text?.clientId, input.clientSecret);
+      if (rejected) return { error: rejected };
+    }
     const set: Record<string, unknown> = { code: c, updatedAt: new Date() };
     for (const k of TEXT_KEYS) if (input.text && k in input.text) set[k] = input.text[k]?.trim() || null;
     if (input.clientSecret?.trim()) set.clientSecret = encryptSecret(input.clientSecret.trim());
