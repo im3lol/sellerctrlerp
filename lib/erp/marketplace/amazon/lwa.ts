@@ -42,3 +42,26 @@ export function refreshAccessToken(refreshToken: string) {
 export function grantlessToken(scope = "sellingpartnerapi::notifications") {
   return lwaToken({ grant_type: "client_credentials", scope });
 }
+
+/**
+ * Ask Amazon whether a client id/secret pair is valid, BEFORE it is saved. A dummy refresh
+ * token is enough: Amazon authenticates the app first, so a wrong pair answers
+ * invalid_client and a right one gets as far as rejecting the token (invalid_grant).
+ * "unknown" = Amazon was unreachable or answered something else, so nothing was proven.
+ */
+export async function checkClientCredentials(clientId: string, clientSecret: string): Promise<"valid" | "invalid" | "unknown"> {
+  try {
+    const res = await fetch(LWA_TOKEN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: "Atzr|credential-check", client_id: clientId, client_secret: clientSecret }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (json?.error === "invalid_client") return "invalid";
+    return res.ok || json?.error === "invalid_grant" ? "valid" : "unknown";
+  } catch {
+    return "unknown";
+  }
+}

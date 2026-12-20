@@ -9048,4 +9048,6 @@ export const EN: Record<string, string> = {
   "هيتعمل قيد عكسي بنفس الحسابات والمبالغ، والقيد الأصلي يفضل موجود.": "A reversing entry with the same accounts and amounts will be posted; the original stays.",
   "هيتعمل قيد عكسي ويفضل السطر محفوظ بحالة «ملغي».": "A reversing entry will be posted and the row kept as \"Cancelled\".",
   "يمكن إلغاء إجازة معتمدة فقط": "Only an approved leave can be cancelled",
+  "أمازون رفضت المفتاح، فلم يُحفظ شيء. انسخ الـ Client ID والـ Client Secret كاملين من تطبيقك في أمازون وحاول مرة أخرى": "Amazon rejected the key, so nothing was saved. Copy the full Client ID and Client Secret from your Amazon app and try again",
+  "تعذّر اختبار المفتاح مع أمازون، فلم يُحفظ شيء. حاول مرة أخرى بعد قليل": "Could not test the key with Amazon, so nothing was saved. Try again shortly",
 };
