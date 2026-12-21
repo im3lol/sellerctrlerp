@@ -198,7 +198,14 @@ export async function runReturnsJob(d: SyncJob): Promise<void> {
   const runId = await startRun(d.orgId, d.provider, "RETURNS", d.marketplaceId);
   const prep = await prepareSync(d.orgId, d.provider.toUpperCase());
   if ("error" in prep) { await finishRun(d.orgId, runId, "FAILED", {}, prep.error); return; }
-  if (!prep.flags.returns) { await finishRun(d.orgId, runId, "OK", {}); return; } // source toggled off
+  if (!prep.flags.returns) {
+    // Source toggled off: still advance the cadence timer, or the scheduler sees it overdue
+    // and re-runs it every tick (it did, every minute). The pull re-scans a fixed window,
+    // so turning it back on loses nothing.
+    await markSync(d.orgId, d.provider, { returnsSyncedAt: new Date() });
+    await finishRun(d.orgId, runId, "OK", {});
+    return;
+  }
   const ctx = await workerErpContext(d.orgId);
   if (!ctx) { await finishRun(d.orgId, runId, "FAILED", {}, "لا يوجد عضو نشط في المؤسسة لتشغيل المزامنة"); return; }
   await markSync(d.orgId, d.provider, { returnsSyncedAt: new Date() });
@@ -236,7 +243,14 @@ export async function runRemovalsJob(d: SyncJob): Promise<void> {
   const runId = await startRun(d.orgId, d.provider, "REMOVALS", d.marketplaceId);
   const prep = await prepareSync(d.orgId, d.provider.toUpperCase());
   if ("error" in prep) { await finishRun(d.orgId, runId, "FAILED", {}, prep.error); return; }
-  if (!prep.flags.removals) { await finishRun(d.orgId, runId, "OK", {}); return; } // source toggled off
+  if (!prep.flags.removals) {
+    // Source toggled off: still advance the cadence timer, or the scheduler sees it overdue
+    // and re-runs it every tick (it did, every minute). The pull re-scans a fixed window,
+    // so turning it back on loses nothing.
+    await markSync(d.orgId, d.provider, { removalsSyncedAt: new Date() });
+    await finishRun(d.orgId, runId, "OK", {});
+    return;
+  }
   await markSync(d.orgId, d.provider, { removalsSyncedAt: new Date() });
   try {
     const from = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
