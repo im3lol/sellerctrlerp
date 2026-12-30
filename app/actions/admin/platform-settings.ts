@@ -4,7 +4,7 @@ import { and, eq, gte, sql } from "drizzle-orm";
 import { withPlatformScope } from "@/lib/db-scope";
 import { revalidatePath } from "@/lib/safe-revalidate";
 import { db } from "@/lib/db";
-import { platformSettings, platformIntegrations, platformCredentials, aiCaptures } from "@/db/schema";
+import { platformSettings, platformIntegrations, platformCredentials, aiCaptures, organizations } from "@/db/schema";
 import { requireCapability } from "@/lib/session";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { isAiModel } from "@/lib/erp/ai-bill";
@@ -13,6 +13,7 @@ import { sendEmail } from "@/lib/erp/email";
 import { bustTelegramConfig, getTelegramConfig } from "@/lib/saas/telegram";
 import { tg, webhookSecretForToken } from "@/lib/erp/telegram";
 import { getT } from "@/lib/i18n/server";
+import { isAmazonAppId } from "@/lib/erp/marketplace/amazon/constants";
 
 const SINGLETON = "singleton";
 type Res = { ok: true } | { error: string };
@@ -77,6 +78,40 @@ async function rejectedAmazonKeys(clientId: string | undefined, secret: string |
     : t("تعذّر اختبار المفتاح مع أمازون، فلم يُحفظ شيء. حاول مرة أخرى بعد قليل");
 }
 
+export type AmazonConnectionTest = {
+  app: "valid" | "invalid" | "unknown";
+  appIdOk: boolean;
+  sellers: { company: string; status: "ok" | "reauth" | "error"; detail?: string }[];
+};
+
+/**
+ * «اختبار الاتصال»: check the Amazon app keys with Amazon, then every connected company's
+ * access end to end. Uses what's typed in the form, else what's saved (else env), and saves
+ * nothing.
+ */
+export async function testAmazonConnectionAction(input: { clientId?: string; clientSecret?: string; appId?: string }): Promise<AmazonConnectionTest | { error: string }> {
+  await requireCapability("employee.manage");
+  const [row] = await withPlatformScope(() => db.select({ clientId: platformIntegrations.clientId, clientSecret: platformIntegrations.clientSecret, appId: platformIntegrations.appId })
+    .from(platformIntegrations).where(eq(platformIntegrations.code, "AMAZON")).limit(1));
+  const id = input.clientId?.trim() || row?.clientId || process.env.SPAPI_LWA_CLIENT_ID || "";
+  const sec = input.clientSecret?.trim() || (row?.clientSecret && decryptSecret(row.clientSecret)) || process.env.SPAPI_LWA_CLIENT_SECRET || "";
+  const appId = (input.appId ?? row?.appId ?? process.env.SPAPI_APP_ID ?? "").trim();
+  if (!id || !sec) return { error: (await getT())("أدخل الـ Client ID والـ Client Secret الأول") };
+  const { checkClientCredentials, checkSellerAccess } = await import("@/lib/erp/marketplace/amazon/lwa");
+  const app = await checkClientCredentials(id, sec);
+  const result: AmazonConnectionTest = { app, appIdOk: isAmazonAppId(appId), sellers: [] };
+  if (app !== "valid") return result;
+  const creds = await withPlatformScope(() => db.select({ company: organizations.nameAr, token: platformCredentials.refreshToken, region: platformCredentials.region })
+    .from(platformCredentials).innerJoin(organizations, eq(organizations.id, platformCredentials.organizationId))
+    .where(eq(platformCredentials.provider, "amazon")));
+  result.sellers = await Promise.all(creds.map(async (c) => {
+    const token = decryptSecret(c.token);
+    if (!token) return { company: c.company, status: "error" as const, detail: "token" };
+    return { company: c.company, ...(await checkSellerAccess(id, sec, token, c.region)) };
+  }));
+  return result;
+}
+
 /** Save a connector's config. Text fields set as-is; secret fields (clientSecret,
  *  webhookSecret) encrypted, a BLANK secret keeps the stored value. Upsert on code. */
 export async function saveIntegrationSettingsAction(
@@ -86,6 +121,9 @@ export async function saveIntegrationSettingsAction(
   await requireCapability("employee.manage");
   const c = code.toUpperCase();
   try {
+    if (c === "AMAZON" && input.text?.appId?.trim() && !isAmazonAppId(input.text.appId)) {
+      return { error: (await getT())("الـ Application ID مش صحيح، فلم يُحفظ شيء. لازم يبدأ بـ amzn1.sp.solution وتنسخه من صفحة التطبيق في أمازون") };
+    }
     if (c === "AMAZON") {
       const rejected = await rejectedAmazonKeys(input.text?.clientId, input.clientSecret);
       if (rejected) return { error: rejected };

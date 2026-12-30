@@ -41,8 +41,8 @@ export function SettingsTile({ label, icon, brandCls, configured, enabled, dialo
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader>
+        <DialogContent className="max-h-[90vh] overflow-y-auto overflow-x-hidden sm:max-w-lg [&>*]:min-w-0">
+          <DialogHeader className="text-start sm:text-start ltr:pe-8 rtl:ps-8">
             <DialogTitle className="flex items-center gap-2">
               <span className={`flex size-8 items-center justify-center rounded-lg ${brandCls}`}><Icon name={icon} className="size-4" /></span>
               {dialogTitle}

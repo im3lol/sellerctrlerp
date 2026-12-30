@@ -10,6 +10,9 @@ export const SPAPI_ENDPOINT: Record<Region, string> = {
   fe: "https://sellingpartnerapi-fe.amazon.com",
 };
 
+/** An SP-API app id (what the consent link needs), never a client secret pasted by mistake. */
+export const isAmazonAppId = (v: string) => /^amzn1\.(sp\.solution|sellerapps\.app)\.[0-9a-f-]{36}$/i.test(v.trim());
+
 // LWA token exchange is global (not region-specific).
 export const LWA_TOKEN_URL = "https://api.amazon.com/auth/o2/token";
 

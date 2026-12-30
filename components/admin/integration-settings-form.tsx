@@ -1,13 +1,12 @@
 "use client";
-import { PageActions } from "@/components/erp/page-actions";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { fill } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/client";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/i18n/toast";
-import { Loader2, Copy } from "lucide-react";
-import { saveIntegrationSettingsAction } from "@/app/actions/admin/platform-settings";
+import { Loader2, Copy, CheckCircle2, XCircle, AlertTriangle, PlugZap } from "lucide-react";
+import { saveIntegrationSettingsAction, testAmazonConnectionAction, type AmazonConnectionTest } from "@/app/actions/admin/platform-settings";
 import { getNoonWebhookInfo, regenerateNoonWebhookAction } from "@/app/actions/erp/noon-webhook";
 import type { IntegrationField } from "@/lib/erp/marketplace/connector";
 import { Button } from "@/components/ui/button";
@@ -89,12 +88,20 @@ export function IntegrationSettingsForm({ code, label, fields, hasOAuth, appUrl,
     else toast.error(r.error);
   });
 
+  const [testing, setTesting] = useState(false);
+  const [test, setTest] = useState<AmazonConnectionTest | null>(null);
+  const runTest = async () => {
+    setTesting(true); setTest(null);
+    const r = await testAmazonConnectionAction({ clientId: text.clientId, clientSecret: secrets.clientSecret, appId: text.appId }).catch(() => null);
+    setTesting(false);
+    if (!r) toast.error(t("تعذّر تشغيل الاختبار، حاول مرة أخرى"));
+    else if ("error" in r) toast.error(r.error);
+    else setTest(r);
+  };
+
   // Rendered inside the connector dialog (chrome + title live there).
   return (
     <div className="space-y-5">
-      <PageActions className="static">
-        <Button onClick={save} disabled={pending}>{pending && <Loader2 className="size-4 animate-spin" />}{t("حفظ الإعدادات")}</Button>
-      </PageActions>
 
       <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/20 px-3 py-2">
         <span className="text-sm text-muted-foreground">{t("حالة التكامل")}</span>
@@ -147,6 +154,55 @@ export function IntegrationSettingsForm({ code, label, fields, hasOAuth, appUrl,
 
       <p className="text-xs text-muted-foreground">{t("مفاتيح التطبيق (تطبيق واحد يخدم كل العملاء). تُخزَّن الأسرار مشفّرة. اترك حقل السر فارغًا للإبقاء على المحفوظ.")}</p>
 
+      {test && <ConnectionResult test={test} />}
+
+      <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-wrap items-center justify-end gap-2 border-t bg-background px-6 py-3">
+        {code === "AMAZON" && (
+          <Button type="button" variant="outline" onClick={runTest} disabled={testing || pending}>
+            {testing ? <Loader2 className="size-4 animate-spin" /> : <PlugZap className="size-4" />}{t("اختبار الاتصال")}
+          </Button>
+        )}
+        <Button type="button" onClick={save} disabled={pending || testing}>{pending && <Loader2 className="size-4 animate-spin" />}{t("حفظ الإعدادات")}</Button>
+      </div>
+    </div>
+  );
+}
+
+function ResultLine({ ok, warn, children }: { ok: boolean; warn?: boolean; children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-2">
+      {ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+        : warn ? <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+        : <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" />}
+      <span className="min-w-0 break-words">{children}</span>
+    </li>
+  );
+}
+
+/** Outcome of «اختبار الاتصال»: the app keys first, then each connected company. */
+function ConnectionResult({ test }: { test: AmazonConnectionTest }) {
+  const t = useT();
+  return (
+    <div role="status" className="rounded-lg border bg-muted/20 p-3 text-sm">
+      <div className="mb-2 font-medium">{t("نتيجة الاختبار")} <span className="text-xs font-normal text-muted-foreground">{t("(لم يُحفظ شيء)")}</span></div>
+      <ul className="space-y-1.5">
+        <ResultLine ok={test.app === "valid"} warn={test.app === "unknown"}>
+          {test.app === "valid" ? t("أمازون قبلت مفاتيح التطبيق")
+            : test.app === "invalid" ? t("أمازون رفضت مفاتيح التطبيق: الـ Client ID أو الـ Client Secret غلط")
+            : t("تعذّر الوصول لأمازون، حاول مرة أخرى بعد قليل")}
+        </ResultLine>
+        <ResultLine ok={test.appIdOk}>
+          {test.appIdOk ? t("الـ Application ID صحيح") : t("الـ Application ID مش صحيح: لازم يبدأ بـ amzn1.sp.solution. ومن غيره الشركات مش هتقدر تربط حساباتها")}
+        </ResultLine>
+        {test.app === "valid" && test.sellers.length === 0 && <ResultLine ok warn>{t("مفيش شركات مربوطة بأمازون لسه")}</ResultLine>}
+        {test.sellers.map((s, i) => (
+          <ResultLine key={i} ok={s.status === "ok"}>
+            <b>{s.company}</b>: {s.status === "ok" ? t("متصل، وسحب البيانات شغال")
+              : s.status === "reauth" ? t("أمازون لغت ربط الشركة دي، ولازم تعيد ربط حسابها")
+              : `${t("فشل الاتصال")} (${s.detail ?? ""})`}
+          </ResultLine>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import { LWA_TOKEN_URL } from "./constants";
+import { LWA_TOKEN_URL, SPAPI_ENDPOINT, type Region } from "./constants";
 import { getAmazonConfig } from "@/lib/saas/amazon-config";
 
 // Login-with-Amazon (LWA) token exchange. The app-level client id/secret serve
@@ -67,5 +67,32 @@ export async function checkClientCredentials(clientId: string, clientSecret: str
     return res.ok || json?.error === "invalid_grant" ? "valid" : "unknown";
   } catch {
     return "unknown";
+  }
+}
+
+/**
+ * Prove one connected seller works end to end with the given app keys: mint an access
+ * token from their refresh token, then make one cheap SP-API call. Read-only.
+ * "reauth" = Amazon no longer honours this seller's authorization (they must reconnect).
+ */
+export async function checkSellerAccess(clientId: string, clientSecret: string, refreshToken: string, region: string): Promise<{ status: "ok" | "reauth" | "error"; detail?: string }> {
+  try {
+    const res = await fetch(LWA_TOKEN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refreshToken, client_id: clientId, client_secret: clientSecret }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (json?.error === "invalid_grant") return { status: "reauth" };
+    if (!res.ok || !json?.access_token) return { status: "error", detail: json?.error_description || json?.error || `LWA ${res.status}` };
+    const base = SPAPI_ENDPOINT[region as Region] ?? SPAPI_ENDPOINT.eu;
+    const sp = await fetch(`${base}/sellers/v1/marketplaceParticipations`, {
+      headers: { "x-amz-access-token": json.access_token }, cache: "no-store", signal: AbortSignal.timeout(15_000),
+    });
+    return sp.ok ? { status: "ok" } : { status: "error", detail: `SP-API ${sp.status}` };
+  } catch (e) {
+    return { status: "error", detail: e instanceof Error ? e.message : "network" };
   }
 }
