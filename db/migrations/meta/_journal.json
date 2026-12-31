@@ -1121,6 +1121,13 @@
       "when": 1792000007000,
       "tag": "0159_investor_txn_status",
       "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1792000008000,
+      "tag": "0160_manual_expenses",
+      "breakpoints": true
     }
   ]
 }

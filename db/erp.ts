@@ -4051,3 +4051,23 @@ export const feedback = pgTable(
     index("feedback_status_idx").on(t.status, t.createdAt),
   ],
 );
+
+/**
+ * Expenses entered by hand for the platforms' P&L (/sales/reports/account-pnl): ads paid outside the
+ * marketplace, salaries, packaging… `channel` is the platform code it belongs to; null = shared, split
+ * equally between the platforms in the report. Migration 0160.
+ */
+export const manualExpenses = pgTable(
+  "manual_expenses",
+  {
+    id: pk(),
+    organizationId: orgId(),
+    date: date("date", { mode: "string" }).notNull(),
+    amount: money("amount").notNull(),
+    channel: text("channel"),
+    description: text("description").notNull().default(""),
+    createdBy: text("created_by"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("manual_expenses_org_date_idx").on(t.organizationId, t.date)],
+);

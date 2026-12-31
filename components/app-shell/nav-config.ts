@@ -68,6 +68,7 @@ export const NAV: NavSection[] = [
       // settlement import. Keeps the row working without hard-coding a platform code.
       { label: "تسويات المنصات", href: "/sales/orders/settlements", icon: "Scale", capability: "erp.accounting.create", group: "المال والمخزون" },
       { label: "ربحية المنصات", href: "/sales/reports/marketplace-pnl", icon: "Wallet", capability: "erp.reports.view", group: "المال والمخزون" },
+      { label: "أرباح المنصات", href: "/sales/reports/account-pnl", icon: "Calculator", capability: "erp.reports.view", group: "المال والمخزون" },
       { label: "مطابقة FBA", href: "/inventory/reconciliation", icon: "ClipboardCheck", capability: "erp.inventory.view", group: "المال والمخزون" },
     ],
   },
