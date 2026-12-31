@@ -98,11 +98,12 @@ async function compute(orgId: string, sinceIso?: string, perms?: Set<string>, us
       ? db.select({ n: sql<number>`count(*)::int` }).from(auditLogs)
           .where(and(eq(auditLogs.organizationId, orgId), inArray(auditLogs.action, ["CREATE", "CONFIRM", "POST"]), gt(auditLogs.createdAt, since)))
       : Promise.resolve([{ n: 0 }]),
-    // New marketplace (Amazon/Noon/…) sales orders since the user last looked.
+    // New marketplace (Amazon/Noon/…) sales orders since the user last looked. An order made by hand has
+    // channel 'MANUAL' (the column's default), never null — it isn't a marketplace order.
     since && can("sales.view")
       ? db.execute<{ n: number }>(sql`
           SELECT count(*)::int AS n FROM sales_orders
-          WHERE organization_id = ${orgId} AND channel IS NOT NULL AND created_at > ${since}`)
+          WHERE organization_id = ${orgId} AND channel IS NOT NULL AND channel <> 'MANUAL' AND created_at > ${since}`)
       : ZERO,
     // Items auto-created from marketplace orders with an unknown SKU — need a cost/review.
     can("inventory.view") ? db.execute<{ n: number }>(sql`
@@ -127,7 +128,7 @@ async function compute(orgId: string, sinceIso?: string, perms?: Set<string>, us
     // credit notes) → /sales/marketplace-returns.
     can("sales.view") ? db.execute<{ n: number }>(sql`
       SELECT count(*)::int AS n FROM sales_returns
-      WHERE organization_id = ${orgId} AND status = 'DRAFT' AND channel IS NOT NULL AND sales_invoice_id IS NOT NULL`) : ZERO,
+      WHERE organization_id = ${orgId} AND status = 'DRAFT' AND channel IS NOT NULL AND channel <> 'MANUAL' AND sales_invoice_id IS NOT NULL`) : ZERO,
     // Synced removal orders awaiting the received/disposed decision → /sales/marketplace-removals.
     can("sales.view") ? db.execute<{ n: number }>(sql`
       SELECT count(*)::int AS n FROM platform_removals
