@@ -3,7 +3,7 @@ import Link from "next/link";
 import { fill } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { redirect } from "next/navigation";
-import { and, eq, ilike, or } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { withOrgScope } from "@/lib/db-scope";
 import { items, customers, suppliers } from "@/db/schema";
@@ -11,6 +11,7 @@ import { getActiveOrg } from "@/lib/erp/org";
 import { ErpPageHeader } from "@/components/erp/page-header";
 import { Boxes, Users, Truck, FileText, Search as SearchIcon, type LucideIcon } from "lucide-react";
 import { itemMatches } from "@/lib/erp/item-match";
+import { partyMatches } from "@/lib/erp/search-terms";
 import { searchDocuments, searchPermissions, notesSnippet, isolateNumbers, type DocHit } from "@/lib/erp/document-search";
 import { formatDateAr } from "@/lib/format";
 
@@ -30,14 +31,13 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const perms = query ? await searchPermissions(org.id, user) : new Set<string>();
   const { groups, docs }: { groups: Group[]; docs: DocHit[] } = query
     ? await withOrgScope(org.id, false, async () => {
-        const like = `%${query}%`;
         const [it, cu, su, docs] = await Promise.all([
           db.select({ id: items.id, code: items.code, name: items.nameAr }).from(items)
             .where(and(eq(items.organizationId, org.id), itemMatches(org.id, query))).limit(25),
           db.select({ id: customers.id, code: customers.code, name: customers.nameAr }).from(customers)
-            .where(and(eq(customers.organizationId, org.id), or(ilike(customers.nameAr, like), ilike(customers.code, like)))).limit(25),
+            .where(and(eq(customers.organizationId, org.id), partyMatches(customers, query))).limit(25),
           db.select({ id: suppliers.id, code: suppliers.code, name: suppliers.nameAr }).from(suppliers)
-            .where(and(eq(suppliers.organizationId, org.id), or(ilike(suppliers.nameAr, like), ilike(suppliers.code, like)))).limit(25),
+            .where(and(eq(suppliers.organizationId, org.id), partyMatches(suppliers, query))).limit(25),
           searchDocuments(org.id, query, perms, 25),
         ]);
         return { docs, groups: [
@@ -57,7 +57,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       {!query ? (
         <div className="rounded-xl border border-dashed py-16 text-center text-muted-foreground">
           <SearchIcon className="mx-auto mb-3 size-8 opacity-40" />
-          {t("اكتب كلمة في خانة البحث بالأعلى — بنبحث في الأصناف والعملاء والموردين بالاسم أو الكود، وفي المستندات بالرقم أو الملاحظات.")}
+          {t("اكتب كلمة في خانة البحث بالأعلى — بنبحث في الأصناف بالاسم أو أي كود (SKU، ASIN، باركود…) أو كلمات منه، وفي العملاء والموردين بالاسم أو الكود أو التليفون، وفي المستندات بالرقم أو رقم الأوردر أو الملاحظات أو التعليقات.")}
         </div>
       ) : total === 0 ? (
         <div className="rounded-xl border border-dashed py-16 text-center text-muted-foreground">

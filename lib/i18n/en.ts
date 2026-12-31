@@ -5033,7 +5033,7 @@ export const EN: Record<string, string> = {
   "اضبط الحساب البنكي للمنصة أولًا (من تعديل المنصة) قبل استيراد المدفوعات.": "Set the platform's bank account first (in Edit platform) before importing payments.",
   "اطلب حذف الشركة": "Request company deletion",
   "اعتمادات المدير — المستند اللي فوق الحد يستنى موافقة حد عنده صلاحية «الاعتماد» قبل ما يتأكد": "Manager approvals — a document over the threshold waits for someone with \"Approve\" permission before it can be confirmed",
-  "اكتب كلمة في خانة البحث بالأعلى — بنبحث في الأصناف والعملاء والموردين بالاسم أو الكود، وفي المستندات بالرقم أو الملاحظات.": "Type a word in the search box above — we search items, customers and suppliers by name or code, and documents by number or notes.",
+  "اكتب كلمة في خانة البحث بالأعلى — بنبحث في الأصناف بالاسم أو أي كود (SKU، ASIN، باركود…) أو كلمات منه، وفي العملاء والموردين بالاسم أو الكود أو التليفون، وفي المستندات بالرقم أو رقم الأوردر أو الملاحظات أو التعليقات.": "Type a word in the search box above — we search items by name, any code (SKU, ASIN, barcode…) or words from them, customers and suppliers by name, code or phone, and documents by number, order no., notes or comments.",
   "المستندات": "Documents",
   "اكتب وزن الشحن الفعلي. لو سِبته فاضي، الصنف ده مش هياخد نصيبه من مصاريف الشحن الموزّعة بالوزن.": "Enter the actual shipping weight. If you leave it empty, this item won't get its share of shipping costs allocated by weight.",
   "الأقصى": "Maximum",

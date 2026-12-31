@@ -1,12 +1,13 @@
 "use server";
 
 import { itemHref } from "@/lib/erp/item-href";
-import { and, eq, ilike, or } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { withOrgScope } from "@/lib/db-scope";
 import { items, customers, suppliers } from "@/db/schema";
 import { getActiveOrg } from "@/lib/erp/org";
 import { itemMatches } from "@/lib/erp/item-match";
+import { partyMatches } from "@/lib/erp/search-terms";
 import { isolateNumbers, searchDocuments, searchPermissions } from "@/lib/erp/document-search";
 
 export type QuickHit = {
@@ -38,15 +39,14 @@ export async function quickSearchAction(query: string): Promise<QuickHit[]> {
   if (!user || !org) return [];
 
   return withOrgScope(org.id, false, async () => {
-    const like = `%${q}%`;
     const perms = await searchPermissions(org.id, user);
     const [it, cu, su, docs] = await Promise.all([
       db.select({ id: items.id, code: items.code, name: items.nameAr }).from(items)
         .where(and(eq(items.organizationId, org.id), itemMatches(org.id, q))).limit(5),
       db.select({ id: customers.id, code: customers.code, name: customers.nameAr }).from(customers)
-        .where(and(eq(customers.organizationId, org.id), or(ilike(customers.nameAr, like), ilike(customers.code, like)))).limit(5),
+        .where(and(eq(customers.organizationId, org.id), partyMatches(customers, q))).limit(5),
       db.select({ id: suppliers.id, code: suppliers.code, name: suppliers.nameAr }).from(suppliers)
-        .where(and(eq(suppliers.organizationId, org.id), or(ilike(suppliers.nameAr, like), ilike(suppliers.code, like)))).limit(5),
+        .where(and(eq(suppliers.organizationId, org.id), partyMatches(suppliers, q))).limit(5),
       searchDocuments(org.id, q, perms, 5),
     ]);
     return [

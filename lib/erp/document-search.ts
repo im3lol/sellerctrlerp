@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, inArray, or, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, or, type SQL } from "drizzle-orm";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/lib/db";
 import type { SessionUser } from "@/lib/session";
@@ -11,9 +11,11 @@ import {
   expenses, journalEntries, stockTransfers, stockAdjustments, items,
   salesInvoiceLines, salesOrderLines, salesQuotationLines, salesReturnLines, deliveryNoteLines,
   purchaseInvoiceLines, purchaseOrderLines, purchaseReturnLines, purchaseReceiptLines,
-  stockTransferLines, stockAdjustmentLines,
+  stockTransferLines, stockAdjustmentLines, docComments,
 } from "@/db/schema";
 import { itemMatches } from "@/lib/erp/item-match";
+import { CHATTER_DOCS, isChatterKind } from "@/lib/erp/chatter";
+import { allWordsIn, searchWords } from "@/lib/erp/search-terms";
 
 /**
  * Find documents by their number, their notes, an outside reference written on them
@@ -84,17 +86,18 @@ export async function searchDocuments(
   orgId: string, query: string, permissions: ReadonlySet<string>, limit: number,
 ): Promise<DocHit[]> {
   const q = query.trim();
-  if (q.length < 2) return [];
-  const like = `%${q}%`;
+  if (q.length < 2 || !searchWords(q).length) return [];
   // Products the term names, once for every source. Capped: a name fragment that matches
   // hundreds of products is not a way to find one document.
   const itemIds = (await db.select({ id: items.id }).from(items)
     .where(and(eq(items.organizationId, orgId), itemMatches(orgId, q))).limit(50)).map((r) => r.id);
   const per = await Promise.all(allowedDocumentSources(permissions).map(async (s) => {
-    const conds: SQL[] = [s.cols.number, s.cols.notes, ...(s.extra ?? [])].map((col) => ilike(col, like));
+    // Every word in the number, the notes or a reference — in any order.
+    const conds: SQL[] = [allWordsIn(q, [s.cols.number, s.cols.notes, ...(s.extra ?? [])])].filter((x): x is SQL => !!x);
     if (s.lines && itemIds.length) {
       conds.push(inArray(s.cols.id, db.select({ id: s.lines.doc }).from(s.lines.table).where(inArray(s.lines.item, itemIds))));
     }
+    if (!conds.length) return [];
     const rows = await db
       .select({ id: s.cols.id, number: s.cols.number, date: s.cols.date, notes: s.cols.notes })
       .from(s.table)
@@ -110,7 +113,20 @@ export async function searchDocuments(
       notes: (r.notes as string | null) ?? null,
     }));
   }));
-  return per.flat().sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, limit);
+  // Comments on a document find the document; the comment shows as the snippet.
+  const kinds = Object.entries(CHATTER_DOCS).filter(([, d]) => permissions.has(d.perm)).map(([k]) => k);
+  const onComment = kinds.length ? allWordsIn(q, [docComments.body]) : undefined;
+  const said = onComment ? await db.select({ kind: docComments.kind, id: docComments.entityId, number: docComments.entityNumber, body: docComments.body, at: docComments.createdAt })
+    .from(docComments).where(and(eq(docComments.organizationId, orgId), inArray(docComments.kind, kinds), onComment))
+    .orderBy(desc(docComments.createdAt)).limit(limit) : [];
+  const seen = new Set(per.flat().map((h) => h.id));
+  const comments = said.flatMap((c): DocHit[] => {
+    if (!c.number || !isChatterKind(c.kind) || seen.has(c.id)) return [];
+    seen.add(c.id);
+    const d = CHATTER_DOCS[c.kind];
+    return [{ id: c.id, label: d.label, number: c.number, href: `${d.path}/${encodeURIComponent(c.number)}`, date: c.at, notes: `💬 ${c.body}` }];
+  });
+  return [...per.flat(), ...comments].sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, limit);
 }
 
 /**
@@ -131,7 +147,8 @@ export function notesSnippet(notes: string | null, query: string, width = 80): s
   if (!notes) return null;
   const flat = notes.replace(/\s+/g, " ").trim();
   if (flat.length <= width) return flat;
-  const at = flat.toLowerCase().indexOf(query.trim().toLowerCase());
+  const low = flat.toLowerCase();
+  const at = [query.trim().toLowerCase(), ...searchWords(query)].map((w) => low.indexOf(w)).find((i) => i >= 0) ?? -1;
   if (at < 0) return flat.slice(0, width) + "…";
   const start = Math.max(0, Math.min(at - Math.floor(width / 3), flat.length - width));
   return (start > 0 ? "…" : "") + flat.slice(start, start + width) + (start + width < flat.length ? "…" : "");
