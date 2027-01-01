@@ -7,6 +7,7 @@ import { withPlatformScope } from "@/lib/db-scope";
 import { enqueue, QUEUES } from "./queues";
 import { incrementalFrom } from "@/lib/erp/marketplace/sync-core";
 import { getConnector } from "@/lib/erp/marketplace/registry";
+import { orgMaySync } from "./org-gate";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // A RUNNING order/settlement sync older than this is treated as dead. Generous on
@@ -82,7 +83,12 @@ export async function enqueueDueSyncs(now = Date.now()): Promise<{ orders: numbe
     };
 
     let orders = 0, discovery = 0, settlements = 0, feeds = 0;
+    // A suspended / expired company, or one whose plan has no marketplace module, is not synced at all.
+    // Its watermarks stay where they are, so a reactivated company picks up from there.
+    const allowed = new Map<string, boolean>();
     for (const c of creds) {
+      if (!allowed.has(c.orgId)) allowed.set(c.orgId, await orgMaySync(c.orgId).catch(() => false));
+      if (!allowed.get(c.orgId)) continue;
       const connectedAt = c.connectedAt ? new Date(c.connectedAt) : null;
       // The finance feeds below are Amazon-shaped. A connector that doesn't implement a
       // feed (Woo/Jumia/Noon have no settlements/returns/reimbursements/…) must NOT be
