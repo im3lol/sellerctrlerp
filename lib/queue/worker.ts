@@ -6,6 +6,7 @@ import { syncRuns } from "@/db/schema";
 import { withPlatformScope } from "@/lib/db-scope";
 import { redisConnection } from "./redis";
 import { QUEUES, type QueueName, type SyncJob } from "./queues";
+import { orgIsLive, orgMaySync } from "./org-gate";
 import { runImportJob, runDiscoveryJob, runDetailsJob, runImagesJob, runFbaCodesJob, runOrdersJob, runSettlementsJob, runInventoryAuditJob, runReturnsJob, runRemovalsJob, runReimbursementsJob, runLedgerJob, runPricingJob, runMaintenanceJob } from "./handlers";
 
 // BullMQ workers — run ONLY in the worker container (WORKER=1, booted from
@@ -60,7 +61,17 @@ export function startWorkers(): void {
   ).catch((e) => console.error("[queue] orphan-run reap failed:", e));
 
   const make = (name: QueueName, handler: (data: SyncJob, job: Job<SyncJob>) => Promise<void>) => {
-    const w = new Worker(name, (job: Job<SyncJob>) => handler(job.data, job), { connection, concurrency: CONC[name] ?? 2, limiter: LIMITER });
+    // A job already queued (by hand, an Amazon notification, or before the subscription stopped) is
+    // dropped when the company may no longer use it. Backups and maintenance still run.
+    const gate = name.startsWith("amazon-") ? orgMaySync : name === QUEUES.automation ? orgIsLive : null;
+    const run = async (job: Job<SyncJob>) => {
+      if (gate && job.data.orgId && !(await gate(job.data.orgId))) {
+        console.log(`[queue] ${name} job ${job.id} skipped: org ${job.data.orgId} has no active subscription for it`);
+        return;
+      }
+      await handler(job.data, job);
+    };
+    const w = new Worker(name, run, { connection, concurrency: CONC[name] ?? 2, limiter: LIMITER });
     w.on("failed", (job, err) => console.error(`[queue] ${name} job ${job?.id} failed:`, err?.message));
     workers.push(w);
     return w;
